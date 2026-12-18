@@ -2,6 +2,7 @@
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
+using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -22,6 +23,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private readonly ILogger<NguoiDungController> _logger;
         private readonly AppDbContext _context;
         private readonly IRankingService _rankingService;
+        private readonly IMatchCreationService _matchCreationService;
         public TranDauController(
             INguoidungreponsitory nguoidungreponsitory, 
             ILogger<NguoiDungController> logger,
@@ -29,7 +31,8 @@ namespace BAO_CAO.Areas.Admin.Controllers
             ITranDaureponsitory tranDaureponsitory,
             IKetquareponsitory ketquareponsitory,
             ILoaiHinhreponsitory loaihreponsitory,
-            IRankingService rankingService
+            IRankingService rankingService,
+            IMatchCreationService matchCreationService
             )
            
         {
@@ -40,6 +43,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                  _logger = logger;
             _context = context;
             _rankingService= rankingService ;
+            _matchCreationService = matchCreationService;
         }
 
         public async Task<IActionResult> Index(string? searchValue)
@@ -106,77 +110,94 @@ namespace BAO_CAO.Areas.Admin.Controllers
             return PartialView("_TournamentMatches", matches);
         }
 
-    public async Task<IActionResult> Add()
-    {
-                var loaiHinhThiDauList = (await _loaihreponsitory.GetAllAsync())
-                   .Select(l => new SelectListItem
-                   {
-                       Value = l.LoaiHinhThiDauId.ToString(),
-                       Text = $"{l.Name} - {l.MonVo}"
-                   })
-                   .ToList();
-                ViewBag.LoaiHinhThiDauList = loaiHinhThiDauList;
+        [HttpGet]
+        public async Task<IActionResult> Add()
+        {
+            var model = new CreateMatchViewModel
+            {
+                Date = DateTime.Now.AddHours(1)
+            };
 
+            await PrepareCreateFormAsync(model);
+            return View(model);
+        }
 
-                // Tạo danh sách giải đấu cho dropdown
-                ViewBag.Tournaments = _context.Tournaments
-                    .Select(t => new SelectListItem
-                    {
-                        Value = t.TournamentID.ToString(), // Convert int to string for dropdown
-                        Text = t.Name
-                    })
-                    .ToList();
+        [HttpGet]
+        public async Task<IActionResult> ParticipantsForTournament(int tournamentId)
+        {
+            var participants = await _context.Participants
+                .AsNoTracking()
+                .Where(participant => participant.TournamentID == tournamentId)
+                .OrderBy(participant => participant.FullName)
+                .Select(participant => new
+                {
+                    id = participant.ParticipantID,
+                    text = participant.FullName
+                })
+                .ToListAsync();
 
-              
-                return View();
-    }
-     
+            return Json(participants);
+        }
 
         [HttpPost]
-            [ValidateAntiForgeryToken]
-            public async Task<IActionResult> Add(Match match)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Add(CreateMatchViewModel model)
+        {
+            if (!ModelState.IsValid)
             {
-                try
-                {
-                    _logger.LogInformation($"Đang thêm tran dau: ID={match.MatchId},{match.LoaiHinhThiDauId}");
-                    var loaiHinhThiDau = await _context.loaiHinhThiDau.FindAsync(match.LoaiHinhThiDauId);
-                    if (loaiHinhThiDau == null)
-                    {
-                        ModelState.AddModelError("LoaiHinhThiDauId", "Loại hình thi đấu không tồn tại");
-                    }
-                    if (match.LoaiHinhThiDauId == 0) 
-                    {
-                        ModelState.AddModelError("LoaiHinhThiDauId", "Chưa chọn loại hình thi đấu");
-                    }
-                if (!ModelState.IsValid)
-                    {
-                        // Lấy lại danh sách giải đấu khi form không hợp lệ
-                        PrepareToumamentDropdown(match.TournamentID);
-                        return View(match);
-                    }
-
-                    // Kiểm tra ID đã tồn tại
-                    if (await _tranDaureponsitory.GetByIdAsync(match.MatchId) != null)
-                    {
-                        ModelState.AddModelError("matchID", "Mã trận đấu này đã tồn tại");
-                        PrepareToumamentDropdown(match.TournamentID);
-                        return View(match);
-                    }
-
-                    ViewBag.LoaiHinhThiDauList = await GetLoaiHinhThiDauSelectList();
-                    await _tranDaureponsitory.AddAsync(match);
-                    TempData["SuccessMessage"] = "Đã thêm trận đấu thành công!";
-                    return RedirectToAction("Add", "KetQua", new { area = "Admin", matchId = match.MatchId });
+                await PrepareCreateFormAsync(model);
+                return View(model);
             }
-                catch (Exception ex)
+
+            try
+            {
+                var result = await _matchCreationService.CreateAsync(model);
+                if (!result.Succeeded)
                 {
-                    _logger.LogError(ex, "Lỗi khi thêm rận đấu");
-                    ModelState.AddModelError("", "Có lỗi xảy ra. Vui lòng thử lại.");
-                    PrepareToumamentDropdown(match.TournamentID);
-                    ViewBag.LoaiHinhThiDauList = await GetLoaiHinhThiDauSelectList(match.LoaiHinhThiDauId);
-                    return View(match);
+                    ModelState.AddModelError(string.Empty, result.Error!);
+                    await PrepareCreateFormAsync(model);
+                    return View(model);
                 }
+
+                TempData["SuccessMessage"] = "Đã tạo trận đấu và gán vận động viên thành công!";
+                return RedirectToAction(nameof(Display), new { id = result.Match!.MatchId });
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lỗi khi tạo trận đấu");
+                ModelState.AddModelError(string.Empty, "Có lỗi xảy ra. Vui lòng thử lại.");
+                await PrepareCreateFormAsync(model);
+                return View(model);
+            }
+        }
+
+        private async Task PrepareCreateFormAsync(CreateMatchViewModel model)
+        {
+            ViewBag.LoaiHinhThiDauList = await GetLoaiHinhThiDauSelectList(model.LoaiHinhThiDauId);
+            ViewBag.Tournaments = await _context.Tournaments
+                .AsNoTracking()
+                .OrderBy(tournament => tournament.StartDate)
+                .Select(tournament => new SelectListItem
+                {
+                    Value = tournament.TournamentID.ToString(),
+                    Text = tournament.Name,
+                    Selected = tournament.TournamentID == model.TournamentID
+                })
+                .ToListAsync();
+
+            ViewBag.Participants = model.TournamentID is null
+                ? new List<SelectListItem>()
+                : await _context.Participants
+                    .AsNoTracking()
+                    .Where(participant => participant.TournamentID == model.TournamentID)
+                    .OrderBy(participant => participant.FullName)
+                    .Select(participant => new SelectListItem
+                    {
+                        Value = participant.ParticipantID,
+                        Text = participant.FullName
+                    })
+                    .ToListAsync();
+        }
             private async Task<IEnumerable<SelectListItem>> GetLoaiHinhThiDauSelectList(int selectedId = 0)
             {
                 return (await _loaihreponsitory.GetAllAsync())

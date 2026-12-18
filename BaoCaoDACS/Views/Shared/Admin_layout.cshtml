@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="~/css/adminLayout.css" />
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/vct-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/news.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/vct-theme-mobile.css" asp-append-version="true" media="(max-width: 1199.98px)" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Font Awesome -->
@@ -53,6 +54,7 @@
                 <a class="admin-menu__item @(currentController == "TrangQL" ? "active" : "")" href="/Admin/TrangQL/Index"><i class="fa-solid fa-chart-pie"></i> Tổng quan</a>
                 <a class="admin-menu__item @(currentController == "NguoiDung" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="NguoiDung"><i class="fa-regular fa-user"></i> Người dùng</a>
                 <a class="admin-menu__item @(currentController == "GiaiDau" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="GiaiDau"><i class="fa-solid fa-trophy"></i> Giải đấu</a>
+                <a class="admin-menu__item @(currentController == "Bracket" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="Bracket"><i class="fa-solid fa-diagram-project"></i> Sơ đồ thi đấu</a>
                 <a class="admin-menu__item @(currentController == "TranDau" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="TranDau"><i class="fa-solid fa-people-arrows-left-right"></i> Trận đấu</a>
                 <a class="admin-menu__item @(currentController == "KetQua" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="KetQua"><i class="fa-solid fa-medal"></i> Kết quả</a>
                 <a class="admin-menu__item @(currentController == "News" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="News"><i class="fa-regular fa-newspaper"></i> Tin tức</a>

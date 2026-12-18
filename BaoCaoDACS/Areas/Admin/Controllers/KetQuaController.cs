@@ -611,6 +611,24 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
+                if (match.TournamentID.HasValue && participant.TournamentID != match.TournamentID)
+                {
+                    ModelState.AddModelError("ParticipantId", "Vận động viên phải thuộc cùng giải đấu với trận đấu.");
+                }
+
+                var isDoiKhang = string.Equals(
+                    match.LoaiHinhThiDau?.Name,
+                    "Đối Kháng",
+                    StringComparison.OrdinalIgnoreCase);
+
+                var registeredParticipantCount = await _context.socre
+                    .CountAsync(item => item.MatchId == score.MatchId);
+
+                if (isDoiKhang && registeredParticipantCount >= 2)
+                {
+                    ModelState.AddModelError("MatchId", "Trận đối kháng đã đủ hai vận động viên.");
+                }
+
                 if (string.IsNullOrEmpty(score.ParticipantId))
                 {
                     ModelState.AddModelError("ParticipantId", "Vui lòng chọn vận động viên");
@@ -632,7 +650,6 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 await _ketquareponsitory.AddAsync(score);
 
 
-                bool isDoiKhang = match?.LoaiHinhThiDau?.Name == "Đối Kháng";
                 int soLuongScore = await _context.socre.CountAsync(s => s.MatchId == score.MatchId);
                 _logger.LogInformation($"Loại hình: {isDoiKhang}, Số kết quả hiện tại: {soLuongScore}");
                 if (isDoiKhang && soLuongScore < 2)

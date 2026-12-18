@@ -1,4 +1,4 @@
-﻿@model BaoCaoDACS.Models.Match
+﻿@model BaoCaoDACS.Areas.Admin.Models.CreateMatchViewModel
 
 @{
     ViewData["Title"] = "Thêm Trận Đấu Mới";
@@ -89,10 +89,27 @@
 
                         <div class="form-group mb-3">
                             <label asp-for="TournamentID" class="control-label">Giải Đấu</label>
-                            <select asp-for="TournamentID" asp-items="ViewBag.Tournaments" class="form-select">
-                                <option value="">-- Không tham gia giải đấu --</option>
+                            <select asp-for="TournamentID" asp-items="ViewBag.Tournaments" class="form-select" id="tournamentSelect">
+                                <option value="">-- Chọn giải đấu --</option>
                             </select>
                             <span asp-validation-for="TournamentID" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="BlueParticipantId" class="control-label">Vận động viên xanh</label>
+                            <select asp-for="BlueParticipantId" asp-items="ViewBag.Participants" class="form-select" id="blueParticipantSelect">
+                                <option value="">-- Chọn vận động viên --</option>
+                            </select>
+                            <span asp-validation-for="BlueParticipantId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="RedParticipantId" class="control-label">Vận động viên đỏ</label>
+                            <select asp-for="RedParticipantId" asp-items="ViewBag.Participants" class="form-select" id="redParticipantSelect">
+                                <option value="">-- Chọn vận động viên --</option>
+                            </select>
+                            <small class="form-text text-muted">Bắt buộc với loại hình Đối Kháng.</small>
+                            <span asp-validation-for="RedParticipantId" class="text-danger"></span>
                         </div>
 
                         <div class="form-group mt-4 d-flex gap-3">
@@ -124,6 +141,36 @@
                 return true;
             });
         });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const tournamentSelect = document.getElementById("tournamentSelect");
+            const participantSelects = [
+                document.getElementById("blueParticipantSelect"),
+                document.getElementById("redParticipantSelect")
+            ];
+
+            const populateParticipants = async () => {
+                const tournamentId = tournamentSelect.value;
+
+                participantSelects.forEach(select => {
+                    select.replaceChildren(new Option("-- Chọn vận động viên --", ""));
+                });
+
+                if (!tournamentId) return;
+
+                const response = await fetch(`@Url.Action("ParticipantsForTournament", "TranDau", new { area = "Admin" })?tournamentId=${encodeURIComponent(tournamentId)}`);
+                if (!response.ok) return;
+
+                const participants = await response.json();
+                participants.forEach(participant => {
+                    participantSelects.forEach(select => {
+                        select.add(new Option(participant.text, participant.id));
+                    });
+                });
+            };
+
+            tournamentSelect.addEventListener("change", populateParticipants);
+        });
     </script>
 }
-@* <pre>@Json.Serialize(ViewBag.LoaiHinhThiDauList)</pre> kiểm tra xem view bag có null không *@ 
+@* <pre>@Json.Serialize(ViewBag.LoaiHinhThiDauList)</pre> kiểm tra xem view bag có null không *@

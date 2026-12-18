@@ -2,6 +2,7 @@
 using System.Data;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
+using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,15 +16,18 @@ namespace BaoCaoDACS.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly AppDbContext _context;
         private readonly IRankingService _rankingService;
+        private readonly IBracketProgressionService _bracketProgressionService;
 
         public ChamDiemController(
             ILogger<HomeController> logger,
             AppDbContext context,
-            IRankingService rankingService)
+            IRankingService rankingService,
+            IBracketProgressionService bracketProgressionService)
         {
             _logger = logger;
             _context = context;
             _rankingService = rankingService;
+            _bracketProgressionService = bracketProgressionService;
         }
 
         public async Task<IActionResult> Index(string? matchId)
@@ -288,6 +292,8 @@ namespace BaoCaoDACS.Controllers
                     $"Xanh: {blueScoreValue}, Đỏ: {redScoreValue}");
 
                 // Cập nhật Elo sau khi chấm điểm
+                await _bracketProgressionService.AdvanceWinnerAsync(scoreData.MatchId);
+                await _context.SaveChangesAsync();
                 await _rankingService.UpdateAfterMatchAsync(scoreData.MatchId);
                 await transaction.CommitAsync();
 

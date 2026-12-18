@@ -23,6 +23,35 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             .HasIndex(r => new { r.UserId, r.TournamentId })
             .IsUnique();
 
+        modelBuilder.Entity<MatchParticipant>()
+            .HasIndex(p => new { p.MatchId, p.ParticipantId })
+            .IsUnique();
+
+        modelBuilder.Entity<MatchParticipant>()
+            .HasIndex(p => new { p.MatchId, p.Slot })
+            .IsUnique();
+
+        modelBuilder.Entity<MatchParticipant>()
+            .HasOne(p => p.Match)
+            .WithMany(m => m.Participants)
+            .HasForeignKey(p => p.MatchId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<MatchParticipant>()
+            .HasOne(p => p.Participant)
+            .WithMany(p => p.MatchParticipations)
+            .HasForeignKey(p => p.ParticipantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Match>()
+            .HasIndex(match => match.BracketId);
+
+        modelBuilder.Entity<Match>()
+            .HasIndex(match => match.BlueSourceMatchId);
+
+        modelBuilder.Entity<Match>()
+            .HasIndex(match => match.RedSourceMatchId);
+
         modelBuilder.Entity<Participant>()
         .HasOne(p => p.Tournament)
         .WithMany(t => t.participant)
@@ -35,6 +64,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
        .HasForeignKey(t => t.LoaiHinhThiDauId)
        .OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<News>(entity =>
+        {
+            entity.Property(news => news.Title).IsRequired().HasMaxLength(200);
+            entity.Property(news => news.Summary).HasMaxLength(500);
+            entity.Property(news => news.Content).IsRequired();
+            entity.Property(news => news.ImageUrl).HasMaxLength(500);
+        });
 
         // Cấu hình ValueConverter cho ImageUrls
         modelBuilder.Entity<Tournament>()
@@ -52,6 +88,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Tournament> Tournaments { get; set; }
     public DbSet<Participant> Participants { get; set; }
     public DbSet<Match> match { get; set; }
+    public DbSet<MatchParticipant> MatchParticipants { get; set; }
     public DbSet<Socre> socre { get; set; }
     public DbSet<LoaiHinhThiDau> loaiHinhThiDau { get; set; }
     public DbSet<TournamentRanking> TournamentRankings { get; set; }
