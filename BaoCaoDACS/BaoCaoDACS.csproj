@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>baocaodacs-web-7f3c2a1e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
