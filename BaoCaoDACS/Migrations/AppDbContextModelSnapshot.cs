@@ -122,8 +122,17 @@ namespace BaoCaoDACS.Migrations
                     b.Property<string>("MatchId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("BlueSourceMatchId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("BracketId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("EloProcessed")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Hangcan")
                         .IsRequired()
@@ -131,6 +140,9 @@ namespace BaoCaoDACS.Migrations
 
                     b.Property<int>("LoaiHinhThiDauId")
                         .HasColumnType("int");
+
+                    b.Property<string>("RedSourceMatchId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("SanDau")
                         .IsRequired()
@@ -152,11 +164,97 @@ namespace BaoCaoDACS.Migrations
 
                     b.HasKey("MatchId");
 
+                    b.HasIndex("BlueSourceMatchId");
+
+                    b.HasIndex("BracketId");
+
                     b.HasIndex("LoaiHinhThiDauId");
+
+                    b.HasIndex("RedSourceMatchId");
 
                     b.HasIndex("TournamentID");
 
                     b.ToTable("match");
+                });
+
+            modelBuilder.Entity("BaoCaoDACS.Models.MatchParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MatchId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ParticipantId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.HasIndex("MatchId", "ParticipantId")
+                        .IsUnique();
+
+                    b.HasIndex("MatchId", "Slot")
+                        .IsUnique();
+
+                    b.ToTable("MatchParticipants");
+                });
+
+            modelBuilder.Entity("BaoCaoDACS.Models.News", b =>
+                {
+                    b.Property<int>("NewsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NewsId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("NewsId");
+
+                    b.ToTable("News");
                 });
 
             modelBuilder.Entity("BaoCaoDACS.Models.Participant", b =>
@@ -346,7 +444,8 @@ namespace BaoCaoDACS.Migrations
 
                     b.HasIndex("TournamentId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "TournamentId")
+                        .IsUnique();
 
                     b.ToTable("TournamentRankings");
                 });
@@ -501,6 +600,25 @@ namespace BaoCaoDACS.Migrations
                     b.Navigation("Tournament");
                 });
 
+            modelBuilder.Entity("BaoCaoDACS.Models.MatchParticipant", b =>
+                {
+                    b.HasOne("BaoCaoDACS.Models.Match", "Match")
+                        .WithMany("Participants")
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BaoCaoDACS.Models.Participant", "Participant")
+                        .WithMany("MatchParticipations")
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Match");
+
+                    b.Navigation("Participant");
+                });
+
             modelBuilder.Entity("BaoCaoDACS.Models.Participant", b =>
                 {
                     b.HasOne("BaoCaoDACS.Models.Tournament", "Tournament")
@@ -631,11 +749,15 @@ namespace BaoCaoDACS.Migrations
 
             modelBuilder.Entity("BaoCaoDACS.Models.Match", b =>
                 {
+                    b.Navigation("Participants");
+
                     b.Navigation("Socre");
                 });
 
             modelBuilder.Entity("BaoCaoDACS.Models.Participant", b =>
                 {
+                    b.Navigation("MatchParticipations");
+
                     b.Navigation("Socre");
                 });
 

@@ -1,12 +1,41 @@
-bin/
-obj/
+# .NET build and publish output
+[Bb]in/
+[Oo]bj/
+/publish/
 BaoCaoDACS/project/
-.vs/
 
+# Visual Studio and IDE-local settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.pubxml.user
+
+# Test and coverage output
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# Python virtual environments and bytecode
 venv/
 .venv/
 env/
 __pycache__/
 *.pyc
 
+# JavaScript dependencies
+node_modules/
+
 *.mp4
+
+# Local tool / audit output
+.codex-bridge/
+strix_runs/
+.gitnexus/
+.agents/
+errol.md
+.claude/settings.local.json

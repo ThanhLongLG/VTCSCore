@@ -42,26 +42,82 @@ namespace BAO_CAO.Areas.Admin.Controllers
         }
 
         // Danh sách kết quả
-        public async Task<IActionResult> Index(string searchString)
+        public async Task<IActionResult> Index(string? searchString)
         {
             try
             {
-                // Sử dụng phương thức GetAllAsync từ repository
-                var ketQuas = await _ketquareponsitory.GetAllAsync(searchString);
+                var keyword = searchString?.Trim();
+                var query = _context.socre.AsNoTracking();
 
-                // Tổng số bản ghi
-                ViewBag.TotalCount = await _ketquareponsitory.GetTotalCountAsync();
+                if (!string.IsNullOrWhiteSpace(keyword))
+                {
+                    query = query.Where(score =>
+                        score.participant.FullName.Contains(keyword) ||
+                        score.MatchId.Contains(keyword) ||
+                        (score.match.Tournament != null &&
+                         score.match.Tournament.Name.Contains(keyword)));
+                }
 
-                // Truyền search value để giữ lại giá trị tìm kiếm
-                ViewBag.SearchValue = searchString;
+                var tournamentGroups = await query
+                    .GroupBy(score => new
+                    {
+                        score.match.TournamentID,
+                        TournamentName = score.match.Tournament != null
+                            ? score.match.Tournament.Name
+                            : "Chưa gắn giải đấu"
+                    })
+                    .Select(group => new ResultTournamentGroupViewModel
+                    {
+                        TournamentId = group.Key.TournamentID,
+                        TournamentName = group.Key.TournamentName,
+                        ResultCount = group.Count()
+                    })
+                    .OrderBy(group => group.TournamentId == null)
+                    .ThenBy(group => group.TournamentName)
+                    .ToListAsync();
 
-                return View(ketQuas);
+                return View(new ResultAdminIndexViewModel
+                {
+                    SearchValue = keyword,
+                    TotalResults = tournamentGroups.Sum(group => group.ResultCount),
+                    TournamentGroups = tournamentGroups
+                });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Lỗi khi tải danh sách kết quả");
                 return View("Error");
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> TournamentResults(int? tournamentId, string? searchString)
+        {
+            var keyword = searchString?.Trim();
+            var query = _context.socre
+                .AsNoTracking()
+                .Include(score => score.participant)
+                .Include(score => score.match)
+                    .ThenInclude(match => match.LoaiHinhThiDau)
+                .Where(score => score.match.TournamentID == tournamentId);
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                query = query.Where(score =>
+                    score.participant.FullName.Contains(keyword) ||
+                    score.MatchId.Contains(keyword) ||
+                    (score.match.Tournament != null &&
+                     score.match.Tournament.Name.Contains(keyword)));
+            }
+
+            var results = await query
+                .OrderBy(score => score.match.Date)
+                .ThenBy(score => score.MatchId)
+                .ThenBy(score => score.participant.FullName)
+                .ThenBy(score => score.ScoreId)
+                .ToListAsync();
+
+            return PartialView("_TournamentResults", results);
         }
 
        
@@ -388,7 +444,11 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 return NotFound(new { message = "Không tìm thấy User của VĐV #1" });
 
             // gợi ý theo Elo + cân nặng + chiều cao + tuổi (bạn đã implement)
-            var suggestions = await _rankingService.SuggestOpponentsAsync(first.UserId, match.TournamentID.Value, take);
+            var suggestions = await _rankingService.SuggestOpponentsAsync(
+                first.UserId,
+                match.TournamentID.Value,
+                matchId,
+                take);
 
             // Loại bỏ trường hợp đã được thêm vào match (để không trùng)
             var existParticipantIds = await _context.socre
@@ -551,6 +611,24 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
+                if (match.TournamentID.HasValue && participant.TournamentID != match.TournamentID)
+                {
+                    ModelState.AddModelError("ParticipantId", "Vận động viên phải thuộc cùng giải đấu với trận đấu.");
+                }
+
+                var isDoiKhang = string.Equals(
+                    match.LoaiHinhThiDau?.Name,
+                    "Đối Kháng",
+                    StringComparison.OrdinalIgnoreCase);
+
+                var registeredParticipantCount = await _context.socre
+                    .CountAsync(item => item.MatchId == score.MatchId);
+
+                if (isDoiKhang && registeredParticipantCount >= 2)
+                {
+                    ModelState.AddModelError("MatchId", "Trận đối kháng đã đủ hai vận động viên.");
+                }
+
                 if (string.IsNullOrEmpty(score.ParticipantId))
                 {
                     ModelState.AddModelError("ParticipantId", "Vui lòng chọn vận động viên");
@@ -572,7 +650,6 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 await _ketquareponsitory.AddAsync(score);
 
 
-                bool isDoiKhang = match?.LoaiHinhThiDau?.Name == "Đối Kháng";
                 int soLuongScore = await _context.socre.CountAsync(s => s.MatchId == score.MatchId);
                 _logger.LogInformation($"Loại hình: {isDoiKhang}, Số kết quả hiện tại: {soLuongScore}");
                 if (isDoiKhang && soLuongScore < 2)

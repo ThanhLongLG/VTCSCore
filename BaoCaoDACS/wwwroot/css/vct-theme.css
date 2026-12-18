@@ -46,6 +46,33 @@ html[data-theme="light"] {
     background: var(--vct-ink);
 }
 
+/* Keep Bootstrap status badges aligned with the VCT palette. */
+.badge.bg-success {
+    background-color: var(--vct-jade) !important;
+    color: #fffaf1 !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--vct-lacquer) !important;
+    color: #fffaf1 !important;
+}
+
+.badge.bg-warning {
+    background-color: var(--vct-gold) !important;
+    color: var(--vct-ink) !important;
+}
+
+.badge.bg-secondary {
+    background-color: var(--vct-stone) !important;
+    color: var(--vct-ivory) !important;
+}
+
+.badge.bg-primary,
+.badge.bg-info {
+    background-color: var(--vct-corner-blue) !important;
+    color: #fffaf1 !important;
+}
+
 body.vct-public,
 body.vct-admin {
     min-height: 100vh;
@@ -596,6 +623,11 @@ html.vct-theme-ready .vct-theme-toggle {
     box-shadow: 0 0 0 3px rgba(179, 146, 90, .08);
 }
 
+.vct-custom-select.is-disabled .vct-custom-select__trigger {
+    cursor: not-allowed;
+    opacity: .65;
+}
+
 .vct-custom-select__value.is-placeholder {
     color: var(--vct-ivory-muted);
 }
@@ -876,6 +908,11 @@ html.vct-theme-ready .vct-theme-toggle {
     color: var(--vct-ivory-muted);
 }
 
+html[data-theme="dark"] .vct-public .tournament-card .tournament-meta .bi.text-muted,
+html[data-theme="dark"] .vct-public .tournament-card .tournament-location .bi.text-muted {
+    color: var(--vct-gold-light) !important;
+}
+
 .vct-public .calendar-section {
     margin-top: 70px;
 }
@@ -910,9 +947,23 @@ html.vct-theme-ready .vct-theme-toggle {
     color: var(--vct-ivory-muted);
 }
 
+.vct-public .calendar-day.current-day {
+    border-color: var(--vct-gold);
+    background: var(--vct-gold);
+    box-shadow: 0 0 0 3px rgba(179, 146, 90, .18);
+}
+
+.vct-public .calendar-day.current-day .day-number {
+    color: var(--vct-ink);
+}
+
 .vct-public .calendar-day:hover {
     border-color: var(--vct-gold);
     background: var(--vct-ink-card);
+}
+
+.vct-public .calendar-day.current-day:hover {
+    background: var(--vct-gold-light);
 }
 
 .vct-public .results-section {
@@ -967,6 +1018,10 @@ html.vct-theme-ready .vct-theme-toggle {
     border: 1px solid var(--vct-stone);
     background: var(--vct-ink-soft);
     color: var(--vct-ivory);
+}
+
+.vct-public .swal2-container {
+    z-index: 1500;
 }
 
 .vct-public .vct-tournament-register-btn {
@@ -3119,4 +3174,3 @@ html[data-theme="light"] .swal2-title,
 html[data-theme="light"] .swal2-html-container {
     color: var(--vct-ivory);
 }
-

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, thanhlong-dev]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+
+      - run: dotnet restore BaoCaoDACS.sln
+      - run: dotnet build BaoCaoDACS.sln --no-restore -c Release
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: node BaoCaoDACS.Tests/custom-select.opt-in.test.js
+      - run: dotnet run --project BaoCaoDACS.Tests -c Release

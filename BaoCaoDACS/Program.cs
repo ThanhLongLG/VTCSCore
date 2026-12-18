@@ -2,6 +2,7 @@
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
 using BaoCaoDACS.Reponsitory.Services;
+using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.ML;  
@@ -49,7 +50,12 @@ builder.Services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
 builder.Services.Configure<MomoOptionModel>(builder.Configuration.GetSection("MomoAPI"));
 builder.Services.AddScoped<IRankingService, EFRankingService>();
 builder.Services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();
+builder.Services.AddScoped<IMatchCreationService, MatchCreationService>();
+builder.Services.AddScoped<IBracketPreviewService, BracketPreviewService>();
+builder.Services.AddScoped<IBracketGenerationService, BracketGenerationService>();
+builder.Services.AddScoped<IBracketProgressionService, BracketProgressionService>();
 builder.Services.AddScoped<IMomoService, MomoService>();
+builder.Services.AddHostedService<TournamentStatusBackgroundService>();
 
 
 

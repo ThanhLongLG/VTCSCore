@@ -1,1 +1,129 @@
-# BaoCaoDACS
+# Hệ thống quản lý giải đấu Võ cổ truyền
+
+![CI](https://github.com/ThanhLongLG/HeThongQuanLyGiaiDauVoCoTruyen/actions/workflows/ci.yml/badge.svg)
+
+Đồ án chuyên ngành này xây dựng ứng dụng web giúp ban tổ chức quản lý giải đấu Võ cổ truyền từ lúc nhận đăng ký đến khi công bố kết quả. Vận động viên có thể đăng ký tham dự, thanh toán lệ phí và theo dõi lịch thi đấu.
+
+## Tính năng chính
+
+- Đăng ký giải và thanh toán lệ phí qua VNPay hoặc MoMo trong môi trường thử nghiệm (sandbox).
+- Quản lý giải, tạo trận đấu, xem trước và xác nhận nhánh đấu (`Bracket`).
+- Tra cứu lịch thi đấu, chấm điểm trực tiếp cho nội dung đối kháng và biểu diễn (`ChamDiem`).
+- Xem kết quả, theo dõi xếp hạng Elo và dự đoán thắng thua bằng AI (`Predict`).
+- Quản lý người dùng, đăng tin tức và thống kê số người tham gia theo tháng.
+
+## Công nghệ
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Ứng dụng web | ASP.NET Core 8 MVC, Razor Pages cho ASP.NET Core Identity |
+| Dữ liệu | Entity Framework Core 9 và SQL Server |
+| Dự đoán kết quả | ML.NET với mô hình hồi quy logistic (`LbfgsLogisticRegression`) |
+| Thanh toán | VNPay và MoMo (sandbox) |
+| Cập nhật trạng thái giải | `TournamentStatusBackgroundService` chạy nền bằng `BackgroundService` |
+
+## Ảnh chụp màn hình
+
+TODO — Bổ sung ảnh lịch thi đấu tại `docs/screenshots/lich-thi-dau.png` và ảnh nhánh đấu tại `docs/screenshots/nhanh-dau.png`.
+
+## Yêu cầu
+
+- .NET 8 SDK.
+- SQL Server hoặc SQL Server Express LocalDB với xác thực Windows.
+- Công cụ `dotnet-ef` phiên bản 9.x tương thích với EF Core của dự án.
+- Node.js 18 trở lên để chạy kiểm thử JavaScript.
+
+## Cài đặt và chạy
+
+### 1. Tải mã nguồn
+
+```sh
+git clone https://github.com/ThanhLongLG/HeThongQuanLyGiaiDauVoCoTruyen.git
+cd HeThongQuanLyGiaiDauVoCoTruyen
+```
+
+Chạy các lệnh tiếp theo từ thư mục gốc của kho mã.
+
+### 2. Cấu hình SQL Server
+
+Trong [BaoCaoDACS/appsettings.json](BaoCaoDACS/appsettings.json), sửa `ConnectionStrings:QLTAPVO` để trỏ tới máy chủ và cơ sở dữ liệu của bạn. Ví dụ sau dùng LocalDB với tài khoản Windows hiện tại.
+
+```json
+{
+  "ConnectionStrings": {
+    "QLTAPVO": "Server=(localdb)\\MSSQLLocalDB;Database=BaoCaoDACCS2;Trusted_Connection=True;TrustServerCertificate=True;"
+  }
+}
+```
+
+### 3. Cấu hình thanh toán thử nghiệm
+
+Thay từng giá trị trong dấu ngoặc nhọn bằng thông tin sandbox tương ứng. Lưu các khóa bằng User Secrets của dự án web trong môi trường `Development`. Không ghi khóa vào `appsettings.json`.
+
+```sh
+dotnet user-secrets set "MomoAPI:SecretKey" "<MOMO_SECRET_KEY>" --project BaoCaoDACS
+dotnet user-secrets set "MomoAPI:AccessKey" "<MOMO_ACCESS_KEY>" --project BaoCaoDACS
+dotnet user-secrets set "Vnpay:TmnCode" "<VNPAY_TMN_CODE>" --project BaoCaoDACS
+dotnet user-secrets set "Vnpay:HashSecret" "<VNPAY_HASH_SECRET>" --project BaoCaoDACS
+```
+
+### 4. Áp dụng migration và khởi động
+
+```sh
+dotnet ef database update --project BaoCaoDACS
+dotnet run --project BaoCaoDACS
+```
+
+Mở địa chỉ ứng dụng hiển thị trong cửa sổ dòng lệnh.
+
+> **Lưu ý:** Tài khoản quản trị được seed khi khởi động lần đầu, hãy đổi mật khẩu ngay.
+
+## Huấn luyện mô hình AI
+
+Đặt `ConnectionStrings:QLTAPVO` trong [BaoCaoDACS.MLTrain/appsettings.json](BaoCaoDACS.MLTrain/appsettings.json) trỏ tới cơ sở dữ liệu có ít nhất **10 trận đấu hợp lệ**. Nếu thiếu dữ liệu, chương trình dừng trước khi huấn luyện.
+
+```sh
+dotnet run --project BaoCaoDACS.MLTrain
+```
+
+Chương trình ghi mô hình `match_predictor.zip` và báo cáo đánh giá `match_predictor.metrics.json` vào `BaoCaoDACS/wwwroot/Models/`. Khởi động lại ứng dụng web để nạp mô hình mới.
+
+## Chạy kiểm thử
+
+Chạy bộ kiểm thử C# dạng ứng dụng console, sau đó kiểm tra hành vi của thành phần chọn tùy chỉnh bằng Node.js.
+
+```sh
+dotnet run --project BaoCaoDACS.Tests
+node BaoCaoDACS.Tests/custom-select.opt-in.test.js
+```
+
+## Cấu trúc thư mục
+
+```text
+BaoCaoDACS/               Ứng dụng web
+├── Areas/
+│   ├── Admin/            Quản trị giải đấu
+│   └── Identity/         Tài khoản và xác thực
+├── Controllers/          Xử lý yêu cầu
+├── Models/               Mô hình dữ liệu
+├── Reponsitory/          Truy cập dữ liệu và xử lý nghiệp vụ
+├── Services/             Dịch vụ ứng dụng
+├── Libraries/            Thư viện tích hợp
+├── Migrations/           Lịch sử thay đổi cơ sở dữ liệu
+├── Views/                Giao diện Razor
+└── wwwroot/              Tệp tĩnh và mô hình dự đoán
+BaoCaoDACS.MLTrain/       Huấn luyện và đánh giá mô hình
+BaoCaoDACS.Tests/         Kiểm thử C# và JavaScript
+```
+
+## Đóng góp
+
+Xem [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo nhánh và mở Pull Request.
+
+## Bảo mật
+
+Nếu phát hiện lỗ hổng, hãy [gửi báo cáo riêng tư](SECURITY.md).
+
+## Tác giả
+
+Thành viên nhóm: TODO

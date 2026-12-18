@@ -1,30 +1,56 @@
 ﻿using System.Diagnostics;
+using System.Data;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
+using BaoCaoDACS.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static System.Formats.Asn1.AsnWriter;
 
 namespace BaoCaoDACS.Controllers
 {
+    [Authorize]
     public class ChamDiemController : Controller
     {
         private readonly ILogger<HomeController> _logger;
         private readonly AppDbContext _context;
         private readonly IRankingService _rankingService;
+        private readonly IBracketProgressionService _bracketProgressionService;
 
         public ChamDiemController(
             ILogger<HomeController> logger,
             AppDbContext context,
-            IRankingService rankingService)
+            IRankingService rankingService,
+            IBracketProgressionService bracketProgressionService)
         {
             _logger = logger;
             _context = context;
             _rankingService = rankingService;
+            _bracketProgressionService = bracketProgressionService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index(string? matchId)
         {
+            if (!string.IsNullOrWhiteSpace(matchId))
+            {
+                var match = await _context.match
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(m => m.MatchId == matchId);
+
+                if (match == null)
+                {
+                    return NotFound();
+                }
+
+                if (match.Date.Date > GetVietnamToday())
+                {
+                    TempData["ScoringWarning"] =
+                        $"Trận {match.MatchId} chỉ được chấm điểm từ ngày {match.Date:dd/MM/yyyy}.";
+                    return RedirectToAction("LichThiDau", "Home");
+                }
+            }
+
             return View();
         }
         [HttpGet]
@@ -179,6 +205,22 @@ namespace BaoCaoDACS.Controllers
                     return BadRequest(new { message = "Thông tin trận đấu không đầy đủ" });
                 }
 
+                var match = await _context.match
+                    .FirstOrDefaultAsync(p => p.MatchId == scoreData.MatchId);
+
+                if (match == null)
+                {
+                    return NotFound(new { message = "Không tìm thấy thông tin Trận đấu" });
+                }
+
+                if (match.Date.Date > GetVietnamToday())
+                {
+                    return Conflict(new
+                    {
+                        message = $"Trận đấu chỉ được chấm điểm từ ngày {match.Date:dd/MM/yyyy}."
+                    });
+                }
+
                 // Chuyển đổi điểm số
                 float blueScoreValue = float.TryParse(scoreData.BlueScore, out float blueScore)
                     ? blueScore
@@ -192,6 +234,9 @@ namespace BaoCaoDACS.Controllers
                 byte kq1 = DetermineResultByte(blueScoreValue, redScoreValue);
                 string kietQua2 = DetermineResultText(redScoreValue, blueScoreValue);
                 byte kq2 = DetermineResultByte(redScoreValue, blueScoreValue);
+
+                await using var transaction = await _context.Database
+                    .BeginTransactionAsync(IsolationLevel.Serializable);
 
                 // Lưu kết quả cho Participant Xanh
                 var socre = await _context.socre
@@ -214,9 +259,6 @@ namespace BaoCaoDACS.Controllers
                     socre.Kq = kq1;
                     socre.KietQua = kietQua1;
                     socre.Danhgia = scoreData.BlueCautions.ToString();
-
-                    await _context.SaveChangesAsync();
-
                 }
 
                 // Lưu kết quả cho Participant Đỏ
@@ -238,29 +280,22 @@ namespace BaoCaoDACS.Controllers
                     socre2.Kq = kq2;
                     socre2.KietQua = kietQua2;
                     socre2.Danhgia = scoreData.BlueCautions.ToString();
-
-                    await _context.SaveChangesAsync();
-
                 }
-                var match = await _context.match
-                  .FirstOrDefaultAsync(p => p.MatchId == scoreData.MatchId);
-                if (match == null)
-                {
-                    return NotFound(new { message = "Không tìm thấy thông tin Trận đấu" });
-                }
-                else
-                {
-                    match.trangthai = 1;
-                    await _context.SaveChangesAsync();
+                match.trangthai = 1;
 
-                }
+                // Lưu hai kết quả và trạng thái trận trong transaction hiện tại.
+                // Ranking service dùng cùng DbContext nên sẽ tham gia transaction này.
+                await _context.SaveChangesAsync();
 
                 // Log kết quả
                 _logger.LogInformation($"Đã lưu kết quả trận đấu {scoreData.MatchId}. " +
                     $"Xanh: {blueScoreValue}, Đỏ: {redScoreValue}");
 
                 // Cập nhật Elo sau khi chấm điểm
+                await _bracketProgressionService.AdvanceWinnerAsync(scoreData.MatchId);
+                await _context.SaveChangesAsync();
                 await _rankingService.UpdateAfterMatchAsync(scoreData.MatchId);
+                await transaction.CommitAsync();
 
                 return Ok(new
                 {
@@ -296,6 +331,22 @@ namespace BaoCaoDACS.Controllers
         {
             try
             {
+                var match = await _context.match
+                    .FirstOrDefaultAsync(p => p.MatchId == performanceData.MatchId);
+
+                if (match == null)
+                {
+                    return NotFound(new { message = "Không tìm thấy thông tin Trận đấu" });
+                }
+
+                if (match.Date.Date > GetVietnamToday())
+                {
+                    return Conflict(new
+                    {
+                        message = $"Trận đấu chỉ được chấm điểm từ ngày {match.Date:dd/MM/yyyy}."
+                    });
+                }
+
                 // Tìm bản ghi socre tương ứng
                 var socre = await _context.socre
                     .FirstOrDefaultAsync(s =>
@@ -327,21 +378,9 @@ namespace BaoCaoDACS.Controllers
                 // Để trống KQ
                 socre.Kq = null;
 
-                // Lưu thay đổi
+                match.trangthai = 1;
                 await _context.SaveChangesAsync();
 
-                var match = await _context.match
-                  .FirstOrDefaultAsync(p => p.MatchId == performanceData.MatchId);
-                if (match == null)
-                {
-                    return NotFound(new { message = "Không tìm thấy thông tin Trận đấu" });
-                }
-                else
-                {
-                    match.trangthai = 1;
-                    await _context.SaveChangesAsync();
-
-                }
                 return Ok(new
                 {
                     message = "Chấm điểm biểu diễn thành công",
@@ -352,6 +391,26 @@ namespace BaoCaoDACS.Controllers
             {
                 return StatusCode(500, new { message = "Có lỗi xảy ra khi chấm điểm", error = ex.Message });
             }
+        }
+
+        private static DateTime GetVietnamToday()
+        {
+            foreach (var timeZoneId in new[] { "Asia/Ho_Chi_Minh", "SE Asia Standard Time" })
+            {
+                try
+                {
+                    var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+                    return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone).Date;
+                }
+                catch (TimeZoneNotFoundException)
+                {
+                }
+                catch (InvalidTimeZoneException)
+                {
+                }
+            }
+
+            return DateTime.UtcNow.AddHours(7).Date;
         }
 
     }

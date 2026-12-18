@@ -16,6 +16,12 @@ namespace BaoCaoDACS.Models
         [Required]
         public string Trongtai { get; set; }
         public int? trangthai { get; set; }
+        public bool EloProcessed { get; set; }
+        // Identifies matches created together from one bracket. Source match IDs let a winner
+        // be placed into the correct slot of the following round automatically.
+        public Guid? BracketId { get; set; }
+        public string? BlueSourceMatchId { get; set; }
+        public string? RedSourceMatchId { get; set; }
         [Required]
         public DateTime Date { get; set; }
 
@@ -27,6 +33,7 @@ namespace BaoCaoDACS.Models
         public int? TournamentID { get; set; }
         public Tournament? Tournament { get; set; }
         public ICollection<Socre> Socre { get; set; } = new List<Socre>();
+        public ICollection<MatchParticipant> Participants { get; set; } = new List<MatchParticipant>();
 
 
     }

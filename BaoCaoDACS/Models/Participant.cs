@@ -43,6 +43,7 @@ namespace BaoCaoDACS.Models
         [ForeignKey("TournamentID")]
         public Tournament? Tournament { get; set; }
         public ICollection<Socre>? Socre { get; set; } = new List<Socre>();
+        public ICollection<MatchParticipant> MatchParticipations { get; set; } = new List<MatchParticipant>();
 
     }
 }
