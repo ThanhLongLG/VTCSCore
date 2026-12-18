@@ -247,12 +247,38 @@ public class NewsController : Controller
             ModelState.AddModelError(
                 nameof(NewsFormViewModel.ImageFile),
                 "Ảnh phải có định dạng JPG, PNG, WEBP hoặc GIF.");
+            return;
+        }
+
+        if (!HasAllowedImageSignature(image))
+        {
+            ModelState.AddModelError(
+                nameof(NewsFormViewModel.ImageFile),
+                "Tệp tải lên không phải là ảnh hợp lệ.");
         }
 
         if (image.Length > MaxImageSize)
         {
             ModelState.AddModelError(nameof(NewsFormViewModel.ImageFile), "Kích thước ảnh không được vượt quá 5 MB.");
         }
+    }
+
+    private static bool HasAllowedImageSignature(IFormFile image)
+    {
+        Span<byte> header = stackalloc byte[12];
+        using var stream = image.OpenReadStream();
+        var bytesRead = stream.Read(header);
+
+        var isJpeg = bytesRead >= 3 &&
+            header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+        var isPng = bytesRead >= 8 &&
+            header[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        var isGif = bytesRead >= 6 &&
+            (header[..6].SequenceEqual("GIF87a"u8) || header[..6].SequenceEqual("GIF89a"u8));
+        var isWebp = bytesRead >= 12 &&
+            header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8);
+
+        return isJpeg || isPng || isGif || isWebp;
     }
 
     private async Task<string> SaveImageAsync(IFormFile image)
