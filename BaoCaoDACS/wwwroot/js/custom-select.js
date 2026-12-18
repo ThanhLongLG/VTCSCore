@@ -186,11 +186,11 @@
     };
 
     const initialize = (root = document) => {
-        if (root instanceof Element && root.matches("select")) {
+        if (root instanceof Element && root.matches("select[data-vct-select]")) {
             enhanceSelect(root);
         }
 
-        root.querySelectorAll?.("select").forEach(enhanceSelect);
+        root.querySelectorAll?.("select[data-vct-select]").forEach(enhanceSelect);
     };
 
     const start = () => {

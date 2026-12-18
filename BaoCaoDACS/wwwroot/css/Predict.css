@@ -51,12 +51,21 @@
 .vct-predict-card,
 .vct-predict-result,
 .vct-predict-placeholder {
-    overflow: hidden;
     min-width: 0;
     border: 1px solid var(--vct-stone);
     border-radius: 22px;
     background: var(--vct-ink-soft);
     box-shadow: var(--vct-shadow);
+}
+
+/* The custom match menu is positioned below this card and must not be clipped. */
+.vct-predict-card {
+    overflow: visible;
+}
+
+.vct-predict-result,
+.vct-predict-placeholder {
+    overflow: hidden;
 }
 
 .vct-predict-card__header {
@@ -174,6 +183,20 @@
 .vct-predict-select option {
     background: var(--vct-ink);
     color: var(--vct-ivory);
+}
+
+/* Keep the prediction-field icon clear of the global custom-select value. */
+.vct-predict-select .vct-custom-select__trigger {
+    min-height: 49px;
+    padding: 11px 38px 11px 42px;
+    border-radius: 12px;
+    background: var(--vct-ink);
+    font-size: .82rem;
+    cursor: pointer;
+}
+
+.vct-predict-select:has(.vct-custom-select) > i:last-child {
+    display: none;
 }
 
 .vct-predict-help {
