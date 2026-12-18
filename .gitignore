@@ -39,3 +39,12 @@ strix_runs/
 .agents/
 errol.md
 .claude/settings.local.json
+
+# Runtime uploads
+BaoCaoDACS/wwwroot/images/news/
+
+# Local databases and logs
+*.db
+*.db-shm
+*.db-wal
+*.log
