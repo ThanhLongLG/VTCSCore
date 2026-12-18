@@ -1,3 +1,5 @@
+<!-- Viết tiêu đề và mô tả PR bằng tiếng Anh. -->
+
 ## Mô tả
 
 <!-- Nêu lý do thay đổi, cách xử lý và các bước kiểm tra. -->

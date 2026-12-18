@@ -20,15 +20,21 @@ Giữ nhánh `main` luôn ở trạng thái có thể biên dịch và chạy đ
 
 Dùng Conventional Commits theo mẫu `loại(phạm vi): mô tả ngắn`. Có thể bỏ phần phạm vi.
 
+Thông điệp commit, tiêu đề PR, mô tả PR và bình luận trên PR đều phải viết bằng tiếng Anh.
+
+Giới hạn dòng tiêu đề commit ở 72 ký tự, kể cả tiền tố. Sau dấu hai chấm, bắt đầu phần mô tả bằng động từ ở dạng mệnh lệnh, viết thường chữ cái đầu và không đặt dấu chấm cuối dòng. Có thể thêm phần thân để giải thích lý do thay đổi.
+
 ```text
-feat(bracket): thêm bước xem trước nhánh đấu
-fix(chamdiem): ngăn ghi kết quả hai lần cho cùng một trận
-style(css): căn lại thụt lề trong tệp giao diện nhánh đấu
-chore: cập nhật phiên bản công cụ EF Core
-docs: hướng dẫn cấu hình thanh toán thử nghiệm
-refactor: tách phần định dạng hạng cân khỏi dịch vụ tạo nhánh
-test: kiểm tra trường hợp nhánh đấu có số vận động viên lẻ
+feat(bracket): add bracket preview step
+fix(chamdiem): prevent saving a match result twice
+style(css): fix indentation in bracket stylesheet
+chore: update EF Core tooling version
+docs: document sandbox payment configuration
+refactor: extract weight-class formatting from bracket service
+test: cover brackets with an odd number of fighters
 ```
+
+Không nên dùng `message`, `sửa lỗi`, `bản sửa đổi`.
 
 Kiểm tra danh sách tệp trước khi commit. Loại bỏ thư mục `bin/`, `obj/`, `publish/` và mọi khóa bí mật. Xem [hướng dẫn cấu hình User Secrets](README.md#3-cấu-hình-thanh-toán-thử-nghiệm).
 
