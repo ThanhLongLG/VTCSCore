@@ -6,7 +6,7 @@ using BaoCaoDACS.Reponsitory.Services;
 using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.ML;  
+using Microsoft.Extensions.ML;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,27 +15,12 @@ builder.Services.AddControllersWithViews();
 
 
 // === ML.NET MODEL LOADER ===
-builder.Services.AddSingleton<ITransformer>(services =>
-{
-    var mlContext = new MLContext();
-    // ⭐ ĐỔI ContentRootPath -> WebRootPath + "Models"
-    var modelPath = Path.Combine(builder.Environment.WebRootPath, "Models", "match_predictor.zip");
+var modelPath = Path.Combine(builder.Environment.WebRootPath, "Models", "match_predictor.zip");
+if (!File.Exists(modelPath))
+    throw new FileNotFoundException($"Không tìm thấy model ML tại: {modelPath}");
 
-    if (!File.Exists(modelPath))
-        throw new FileNotFoundException($"Không tìm thấy model ML tại: {modelPath}");
-
-    using var stream = File.OpenRead(modelPath);
-    var model = mlContext.Model.Load(stream, out _);
-    return model;
-});
-
-builder.Services.AddSingleton<PredictionEngine<MatchTrainingSample, MatchPredictionOutput>>(sp =>
-{
-    var mlContext = new MLContext();
-    var model = sp.GetRequiredService<ITransformer>();
-    return mlContext.Model.CreatePredictionEngine<MatchTrainingSample, MatchPredictionOutput>(model);
-});
-
+builder.Services.AddPredictionEnginePool<MatchTrainingSample, MatchPredictionOutput>()
+    .FromFile(modelName: MlModelNames.ModelName, filePath: modelPath, watchForChanges: false);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

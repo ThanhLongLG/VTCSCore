@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.ML;
+using BaoCaoDACS.Services;
+using Microsoft.Extensions.ML;
 using System.Text.Json;
 
 namespace BaoCaoDACS.Controllers
@@ -18,14 +19,14 @@ namespace BaoCaoDACS.Controllers
     public class PredictController : Controller
     {
         private readonly AppDbContext _context;
-        private readonly PredictionEngine<MatchTrainingSample, MatchPredictionOutput> _pred;
+        private readonly PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> _pool;
 
         public PredictController(
             AppDbContext context,
-            PredictionEngine<MatchTrainingSample, MatchPredictionOutput> pred)
+            PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> pool)
         {
             _context = context;
-            _pred = pred;
+            _pool = pool;
         }
 
         public async Task<IActionResult> Index(int? tournamentId, string? matchId)
@@ -122,7 +123,7 @@ namespace BaoCaoDACS.Controllers
                     Debug.WriteLine($"VongDau: {input.VongDau}");
                     Debug.WriteLine("===== END INPUT =====");
 
-                    var result = _pred.Predict(input);
+                    var result = _pool.Predict(modelName: MlModelNames.ModelName, example: input);
                     Debug.WriteLine("===== PREDICT OUTPUT =====");
                     Debug.WriteLine($"PredictedLabel (A thắng?): {result.PredictedLabel}");
                     Debug.WriteLine($"Probability (A thắng): {result.Probability}");
