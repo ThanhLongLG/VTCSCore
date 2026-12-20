@@ -38,6 +38,7 @@ strix_runs/
 .gitnexus/
 .agents/
 errol.md
+.env
 .claude/settings.local.json
 
 # Runtime uploads

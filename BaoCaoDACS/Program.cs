@@ -36,6 +36,15 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    {
+        var db = services.GetRequiredService<AppDbContext>();
+        if (db.Database.IsRelational())
+        {
+            await db.Database.MigrateAsync();
+        }
+    }
+
     try
     {
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
