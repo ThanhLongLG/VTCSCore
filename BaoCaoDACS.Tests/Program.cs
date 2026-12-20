@@ -12,6 +12,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 
+var currentEnd = new DateTime(2026, 6, 1);
+if (RegistrationRules.CanRegister(false, null, null) != null)
+    throw new InvalidOperationException("Registration without a current tournament should be allowed.");
+if (RegistrationRules.CanRegister(true, null, currentEnd) !=
+    "Bạn đang tham gia một giải đang diễn ra. Vui lòng đợi giải đó kết thúc trước khi đăng ký giải khác.")
+    throw new InvalidOperationException("Missing current end date should block registration.");
+if (RegistrationRules.CanRegister(true, currentEnd, null) !=
+    "Giải đăng ký chưa có ngày bắt đầu. Không thể đăng ký tại thời điểm này.")
+    throw new InvalidOperationException("Missing target start date should block registration.");
+if (RegistrationRules.CanRegister(true, currentEnd, currentEnd.AddDays(1)) != null)
+    throw new InvalidOperationException("Registration after the current tournament should be allowed.");
+if (RegistrationRules.CanRegister(true, currentEnd, currentEnd) !=
+    "Bạn đang tham gia một giải đấu khác và chưa kết thúc. Chỉ có thể đăng ký giải có thời gian bắt đầu sau khi giải hiện tại kết thúc.")
+    throw new InvalidOperationException("Overlapping tournaments should block registration.");
+
 var numbers = Enumerable.Range(1, 23).AsQueryable();
 var last = numbers.PageQuery(3, 10, numbers.Count());
 if (!last.Query.SequenceEqual(new[] { 21, 22, 23 }) ||

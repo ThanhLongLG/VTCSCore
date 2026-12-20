@@ -26,6 +26,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IKetquareponsitory, EFKetquareponsitory>();
         services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
         services.Configure<MomoOptionModel>(configuration.GetSection("MomoAPI"));
+        services.AddScoped<ITournamentRegistrationService, TournamentRegistrationService>();
+        services.AddScoped<IScoreFormOptionsService, ScoreFormOptionsService>();
         services.AddScoped<IImageUploadService, ImageUploadService>();
         services.AddScoped<IRankingService, EFRankingService>();
         services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();

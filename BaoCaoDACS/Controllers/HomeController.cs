@@ -4,6 +4,7 @@ using BaoCaoDACS.Models;
 using BaoCaoDACS.Models.NewFolder;
 using BaoCaoDACS.Models.VnPay;
 using BaoCaoDACS.Reponsitory;
+using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,7 @@ namespace BaoCaoDACS.Controllers
         private readonly AppDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly INguoidungreponsitory _nguoidungreponsitory;
-        private readonly IRankingService rankingService;
+        private readonly ITournamentRegistrationService _registrationService;
         private readonly IMatchPredictionService _predictService;
 
 
@@ -26,14 +27,14 @@ namespace BaoCaoDACS.Controllers
              UserManager<ApplicationUser> UserManager,
             ILogger<HomeController> logger,
             AppDbContext context,
-            IRankingService rankingService,
+            ITournamentRegistrationService registrationService,
             IMatchPredictionService predictService)
         {
             _nguoidungreponsitory = nguoidungreponsitory;
             _userManager = UserManager;
             _logger = logger;
             _context = context;
-            this.rankingService = rankingService;
+            _registrationService = registrationService;
             _predictService = predictService;
         }
 
@@ -342,16 +343,6 @@ namespace BaoCaoDACS.Controllers
                     return BadRequest(new { Message = "Dữ liệu không hợp lệ", Errors = errors });
                 }
 
-                // Lấy tournament đích (tournament mà user muốn đăng ký)
-                if (participant.TournamentID == null)
-                    return BadRequest(new { Message = "Vui lòng chọn giải đấu muốn đăng ký." });
-
-                var tournamentTarget = await _context.Tournaments.AsNoTracking()
-                    .FirstOrDefaultAsync(t => t.TournamentID == participant.TournamentID);
-
-                if (tournamentTarget == null)
-                    return BadRequest(new { Message = "Giải đấu không tồn tại." });
-
                 DateTime now;
                 try
                 {
@@ -362,72 +353,11 @@ namespace BaoCaoDACS.Controllers
                     now = DateTime.UtcNow.AddHours(7);
                 }
 
-                // Kiểm tra: user đã đăng ký chính xác giải này chưa?
-                var alreadyRegisteredSameTournament = await _context.Participants
-                    .AnyAsync(p => p.UserId == user.Id && p.TournamentID == participant.TournamentID);
-                if (alreadyRegisteredSameTournament)
-                    return BadRequest(new { Message = "Bạn đã đăng ký tham gia giải này." });
+                var result = await _registrationService.RegisterAsync(user, participant, now);
+                if (!result.Success)
+                    return BadRequest(new { Message = result.ErrorMessage });
 
-                // Tìm participant của user mà đang thuộc giải 'đang hoạt động' (active)
-                // Active tournament = EndDate == null || EndDate >= now
-                var activeParticipant = await _context.Participants.AsNoTracking()
-                    .Include(p => p.Tournament)
-                    .Where(p => p.UserId == user.Id && p.Tournament != null
-                                && (p.Tournament.EndDate == null || p.Tournament.EndDate >= now))
-                    .FirstOrDefaultAsync();
-
-                if (activeParticipant != null)
-                {
-                    // Nếu đã có participant trong 1 giải đang hoạt động, chỉ cho đăng ký
-                    // khi giải mục tiêu bắt đầu sau khi giải hiện tại kết thúc.
-                    var currentTournament = activeParticipant.Tournament;
-
-                    // Nếu giải hiện tại không có EndDate => coi như vẫn đang mở, không cho đăng ký.
-                    if (currentTournament?.EndDate == null)
-                    {
-                        return BadRequest(new
-                        {
-                            Message = "Bạn đang tham gia một giải đang diễn ra. Vui lòng đợi giải đó kết thúc trước khi đăng ký giải khác."
-                        });
-                    }
-
-                    // Nếu giải mục tiêu không có StartDate => không thể quyết định, từ chối
-                    // (hoặc bạn có thể cho phép tuỳ nghiệp vụ)
-                    if (tournamentTarget.StartDate == null)
-                    {
-                        return BadRequest(new { Message = "Giải đăng ký chưa có ngày bắt đầu. Không thể đăng ký tại thời điểm này." });
-                    }
-
-                    // Cho phép đăng ký nếu StartDate của target > EndDate của current
-                    if (tournamentTarget.StartDate <= currentTournament.EndDate)
-                    {
-                        return BadRequest(new
-                        {
-                            Message = "Bạn đang tham gia một giải đấu khác và chưa kết thúc. Chỉ có thể đăng ký giải có thời gian bắt đầu sau khi giải hiện tại kết thúc."
-                        });
-                    }
-                }
-
-                var newParticipant = new Participant
-                {
-                    ParticipantID = "KH_" + Guid.NewGuid().ToString("N").Substring(0, 10).ToUpper(),
-                    FullName = participant.FullName ?? "Chưa tên",
-                    Club = string.IsNullOrWhiteSpace(participant.Club) ? "Không có" : participant.Club,
-                    sdt = participant.sdt,
-                    // Luôn dùng email của tài khoản đăng nhập, không nhận email tùy chỉnh từ client.
-                    email = accountEmail.Trim(),
-                    CanNang = participant.CanNang,
-                    ChieuCao = participant.ChieuCao,
-                    tuoi = participant.tuoi,
-                    Diachi = participant.Diachi,
-                    TournamentID = participant.TournamentID,
-                    UserId = user.Id
-                };
-
-                _context.Participants.Add(newParticipant);
-                await _context.SaveChangesAsync();
-
-                await rankingService.GetOrCreateAsync(user.Id, newParticipant.TournamentID.Value);
+                var newParticipant = result.Participant!;
                 // Map sang DTO để trả ra
                 var dto = new ParticipantDto
                 {
