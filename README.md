@@ -76,7 +76,12 @@ dotnet run --project BaoCaoDACS
 
 Mở địa chỉ ứng dụng hiển thị trong cửa sổ dòng lệnh.
 
-> **Lưu ý:** Tài khoản quản trị được seed khi khởi động lần đầu, hãy đổi mật khẩu ngay.
+Ứng dụng chỉ tạo tài khoản quản trị khi khởi động trong môi trường `Development` nếu bạn đã cấu hình cả email và mật khẩu, và email chưa được sử dụng. Thay hai giá trị giữ chỗ bên dưới rồi chạy các lệnh sau từ thư mục gốc của dự án trước khi khởi động lại ứng dụng.
+
+```bash
+dotnet user-secrets set "SeedAdmin:Email" "<ADMIN_EMAIL>" --project BaoCaoDACS
+dotnet user-secrets set "SeedAdmin:Password" "<ADMIN_PASSWORD>" --project BaoCaoDACS
+```
 
 ## Huấn luyện mô hình AI
 

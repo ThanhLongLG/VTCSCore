@@ -1,4 +1,5 @@
 ﻿using BAO_CAO.Models;
+using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
 using BaoCaoDACS.Reponsitory.Services;
@@ -48,6 +49,7 @@ builder.Services.AddScoped<ILoaiHinhreponsitory, EFLoaiHinheponsitory>();
 builder.Services.AddScoped<IKetquareponsitory, EFKetquareponsitory>();
 builder.Services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
 builder.Services.Configure<MomoOptionModel>(builder.Configuration.GetSection("MomoAPI"));
+builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
 builder.Services.AddScoped<IRankingService, EFRankingService>();
 builder.Services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();
 builder.Services.AddScoped<IMatchCreationService, MatchCreationService>();
@@ -79,27 +81,33 @@ using (var scope = app.Services.CreateScope())
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
-        // Create Admin role if it doesn't exist
-        if (!await roleManager.RoleExistsAsync("Admin"))
+        foreach (var role in new[] { SD.Role_Customer, SD.Role_Admin, SD.Role_Employee })
         {
-            await roleManager.CreateAsync(new IdentityRole("Admin"));
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole(role));
+            }
         }
 
-        // Create admin user if it doesn't exist
-        var adminUser = await userManager.FindByEmailAsync("admin@example.com");
-        if (adminUser == null)
+        var adminEmail = app.Configuration["SeedAdmin:Email"];
+        var adminPassword = app.Configuration["SeedAdmin:Password"];
+        if (!app.Environment.IsDevelopment() || string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+        {
+            app.Logger.LogInformation("Skipping admin seeding. Development and both SeedAdmin settings are required.");
+        }
+        else if (await userManager.FindByEmailAsync(adminEmail) == null)
         {
             var admin = new ApplicationUser
             {
-                UserName = "admin@example.com",
-                Email = "admin@example.com",
+                UserName = adminEmail,
+                Email = adminEmail,
                 Fullname = "Administrator",
                 EmailConfirmed = true
             };
-            var result = await userManager.CreateAsync(admin, "Admin@123");
+            var result = await userManager.CreateAsync(admin, adminPassword);
             if (result.Succeeded)
             {
-                await userManager.AddToRoleAsync(admin, "Admin");
+                await userManager.AddToRoleAsync(admin, SD.Role_Admin);
             }
         }
     }

@@ -11,7 +11,6 @@ using System.Text.Encodings.Web;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using BAO_CAO.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -19,8 +18,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using BaoCaoDACS.Areas.Admin.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +25,6 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
 {
     public class RegisterModel : PageModel
     {
-        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IUserStore<ApplicationUser> _userStore;
@@ -38,7 +34,6 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
         private readonly AppDbContext _context;
 
         public RegisterModel(
-            RoleManager<IdentityRole> roleManager,
             UserManager<ApplicationUser> userManager,
             IUserStore<ApplicationUser> userStore,
             SignInManager<ApplicationUser> signInManager,
@@ -46,7 +41,6 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
             IEmailSender emailSender,
             AppDbContext context) // Thêm tham số này
         {
-            _roleManager = roleManager;
             _userManager = userManager;
             _userStore = userStore;
             _emailStore = GetEmailStore();
@@ -110,23 +104,12 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
             [Display(Name = "Confirm password")]
             [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
-            public string? Role { get; set; }
-            [ValidateNever]
-            public IEnumerable<SelectListItem> RoleList { get; set; }
         }
 
 
         public async Task OnGetAsync(string returnUrl = null)
         {
-            if (!_roleManager.RoleExistsAsync(SD.Role_Customer).GetAwaiter().GetResult())
-            {
-                _roleManager.CreateAsync(new IdentityRole(SD.Role_Customer)).GetAwaiter().GetResult();
-                _roleManager.CreateAsync(new IdentityRole(SD.Role_Admin)).GetAwaiter().GetResult();
-                _roleManager.CreateAsync(new IdentityRole(SD.Role_Employee)).GetAwaiter().GetResult();
-
-            }
             Input = new();
-            await PopulateRoleListAsync();
             ReturnUrl = returnUrl;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
@@ -147,14 +130,7 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User created a new account with password.");
-                    if (!string.IsNullOrEmpty(Input.Role))
-                    {
-                        await _userManager.AddToRoleAsync(user, Input.Role);
-                    }
-                    else
-                    {
-                        await _userManager.AddToRoleAsync(user, SD.Role_Customer);
-                    }
+                    await _userManager.AddToRoleAsync(user, SD.Role_Customer);
                     string participantID;
                     do
                     {
@@ -204,22 +180,7 @@ namespace BaoCaoDACS.Areas.Identity.Pages.Account
             }
 
             // If we got this far, something failed, redisplay form
-            await PopulateRoleListAsync();
             return Page();
-        }
-
-        private async Task PopulateRoleListAsync()
-        {
-            Input ??= new InputModel();
-            var roleNames = await _roleManager.Roles
-                .Select(role => role.Name)
-                .ToListAsync();
-
-            Input.RoleList = roleNames.Select(roleName => new SelectListItem
-            {
-                Text = roleName,
-                Value = roleName
-            }).ToList();
         }
 
         private ApplicationUser CreateUser()

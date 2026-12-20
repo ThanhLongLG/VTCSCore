@@ -1,3 +1,4 @@
+using BaoCaoDACS.Services;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -10,10 +11,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers;
 [Authorize(Roles = SD.Role_Admin)]
 public class NewsController : Controller
 {
-    private const long MaxImageSize = 5 * 1024 * 1024;
-    private static readonly HashSet<string> AllowedImageExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
-
+    private readonly IImageUploadService _images;
     private readonly AppDbContext _context;
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<NewsController> _logger;
@@ -21,10 +19,12 @@ public class NewsController : Controller
     public NewsController(
         AppDbContext context,
         IWebHostEnvironment environment,
-        ILogger<NewsController> logger)
+        ILogger<NewsController> logger,
+        IImageUploadService images)
     {
         _context = context;
         _environment = environment;
+        _images = images;
         _logger = logger;
     }
 
@@ -81,7 +81,7 @@ public class NewsController : Controller
         string? imageUrl = null;
         try
         {
-            imageUrl = await SaveImageAsync(model.ImageFile!);
+            imageUrl = await _images.SaveAsync(model.ImageFile!, "news");
             var news = new News
             {
                 Title = model.Title.Trim(),
@@ -158,7 +158,7 @@ public class NewsController : Controller
         {
             if (model.ImageFile is { Length: > 0 })
             {
-                newImageUrl = await SaveImageAsync(model.ImageFile);
+                newImageUrl = await _images.SaveAsync(model.ImageFile, "news");
                 news.ImageUrl = newImageUrl;
             }
 
@@ -232,77 +232,8 @@ public class NewsController : Controller
 
     private void ValidateImage(IFormFile? image, bool imageRequired)
     {
-        if (image == null || image.Length == 0)
-        {
-            if (imageRequired)
-            {
-                ModelState.AddModelError(nameof(NewsFormViewModel.ImageFile), "Vui lòng chọn ảnh đại diện.");
-            }
-            return;
-        }
-
-        var extension = Path.GetExtension(image.FileName);
-        if (!AllowedImageExtensions.Contains(extension))
-        {
-            ModelState.AddModelError(
-                nameof(NewsFormViewModel.ImageFile),
-                "Ảnh phải có định dạng JPG, PNG, WEBP hoặc GIF.");
-            return;
-        }
-
-        if (!HasAllowedImageSignature(image))
-        {
-            ModelState.AddModelError(
-                nameof(NewsFormViewModel.ImageFile),
-                "Tệp tải lên không phải là ảnh hợp lệ.");
-        }
-
-        if (image.Length > MaxImageSize)
-        {
-            ModelState.AddModelError(nameof(NewsFormViewModel.ImageFile), "Kích thước ảnh không được vượt quá 5 MB.");
-        }
-    }
-
-    private static bool HasAllowedImageSignature(IFormFile image)
-    {
-        Span<byte> header = stackalloc byte[12];
-        using var stream = image.OpenReadStream();
-        var bytesRead = stream.Read(header);
-
-        var isJpeg = bytesRead >= 3 &&
-            header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
-        var isPng = bytesRead >= 8 &&
-            header[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
-        var isGif = bytesRead >= 6 &&
-            (header[..6].SequenceEqual("GIF87a"u8) || header[..6].SequenceEqual("GIF89a"u8));
-        var isWebp = bytesRead >= 12 &&
-            header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8);
-
-        return isJpeg || isPng || isGif || isWebp;
-    }
-
-    private async Task<string> SaveImageAsync(IFormFile image)
-    {
-        var uploadsFolder = Path.Combine(_environment.WebRootPath, "images", "news");
-        Directory.CreateDirectory(uploadsFolder);
-
-        var fileName = $"{Guid.NewGuid():N}{Path.GetExtension(image.FileName).ToLowerInvariant()}";
-        var filePath = Path.Combine(uploadsFolder, fileName);
-        try
-        {
-            await using var stream = new FileStream(filePath, FileMode.CreateNew);
-            await image.CopyToAsync(stream);
-        }
-        catch
-        {
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-            }
-            throw;
-        }
-
-        return $"/images/news/{fileName}";
+        if (_images.Validate(image, imageRequired) is string error)
+            ModelState.AddModelError(nameof(NewsFormViewModel.ImageFile), error);
     }
 
     private void DeleteImage(string? imageUrl)

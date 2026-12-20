@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Data;
+using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
 using BaoCaoDACS.Services;
@@ -30,6 +31,7 @@ namespace BaoCaoDACS.Controllers
             _bracketProgressionService = bracketProgressionService;
         }
 
+        [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
         public async Task<IActionResult> Index(string? matchId)
         {
             if (!string.IsNullOrWhiteSpace(matchId))
@@ -193,6 +195,7 @@ namespace BaoCaoDACS.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
         public async Task<IActionResult> SubmitMatchResult([FromBody] Scoreupdate scoreData)
         {
             try
@@ -327,6 +330,7 @@ namespace BaoCaoDACS.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
         public async Task<IActionResult> SubmitPerformanceScore([FromBody] PerformanceScoreDto performanceData)
         {
             try
