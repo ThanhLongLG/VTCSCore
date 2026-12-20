@@ -1,4 +1,6 @@
+@using BaoCaoDACS.Areas.Admin.Models
 @{
+    var canScore = User.IsInRole(SD.Role_Admin) || User.IsInRole(SD.Role_Employee);
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 }
@@ -62,16 +64,12 @@
                             <li class="nav-item">
                                 <a class="nav-link" href="@Url.Action("Index", "Home", new { area = "" })#Ketquamoinhat">Kết quả</a>
                             </li>
-                            <li class="nav-item">
-                                @if (User?.Identity?.IsAuthenticated ?? false)
-                                {
+                            @if (canScore)
+                            {
+                                <li class="nav-item">
                                     <button class="nav-link" id="chamDiemBtn" onclick="hienThiDanhSachGiaiDau()">Chấm điểm</button>
-                                }
-                                else
-                                {
-                                    <a asp-area="Identity" asp-page="/Account/Login" class="nav-link" title="Vui lòng đăng nhập để chấm điểm">Chấm điểm</a>
-                                }
-                            </li>
+                                </li>
+                            }
 
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "News" ? "active" : "")" asp-area="" asp-controller="News" asp-action="Index">Tin tức</a>
@@ -146,6 +144,8 @@
                 &copy; 2025 Hệ thống Chấm điểm Võ Cổ Truyền. Đã đăng ký bản quyền.
             </div>
 
+            @if (canScore)
+            {
             <div id="tournamentModal" class="modal-overlay">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -163,7 +163,7 @@
                     </div>
                 </div>
             </div>
-
+            }
             <df-messenger intent="WELCOME"
                           chat-title="dacs"
                           agent-id="794bf910-6903-46cc-87a0-f7bf47471235"
@@ -183,6 +183,8 @@
 
     @await RenderSectionAsync("Scripts", required: false)
 
+    @if (canScore)
+    {
     <script>
         (() => {
             const modal = document.getElementById('tournamentModal');
@@ -270,5 +272,7 @@
             });
         })();
     </script>
+    }
+
 </body>
 </html>

@@ -1,4 +1,5 @@
-﻿using System.Drawing.Printing;
+﻿using BaoCaoDACS.Services;
+using System.Drawing.Printing;
 using BAO_CAO.Areas.Admin.Controllers;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
@@ -20,13 +21,20 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         private readonly ILogger<NguoiDungController> _logger;
         private readonly AppDbContext _context;
         private readonly ILoaiHinhreponsitory _IloaiHinhreponsitory;
+        private readonly IImageUploadService _images;
+        private readonly IWebHostEnvironment _environment;
+
         public GiaiDauController(
             INguoidungreponsitory nguoidungreponsitory,
             ILogger<NguoiDungController> logger,
             IGiaiDaureponsitory giaiDaureponsitory,
             AppDbContext context,
-            ILoaiHinhreponsitory iloaiHinhreponsitory)
+            ILoaiHinhreponsitory iloaiHinhreponsitory,
+            IWebHostEnvironment environment,
+            IImageUploadService images)
         {
+            _environment = environment;
+            _images = images;
             _igaiDaureponsitory = giaiDaureponsitory;
             _nguoidungreponsitory = nguoidungreponsitory;
             _logger = logger;
@@ -70,6 +78,18 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add([Bind("Name,StartDate,EndDate,Location,DoiTuongThamGia,Status,QuyMoiaiDa,HinhThucThiDau,BanToChuc,LoaiHinhThiDauId,Phithamgia")] Tournament tournament, IFormFile mainImageFile, List<IFormFile> additionalImageFiles)
         {
+            if (_images.Validate(mainImageFile, required: true) is string mainError)
+                ModelState.AddModelError(nameof(mainImageFile), mainError);
+
+            if (additionalImageFiles != null)
+            {
+                foreach (var file in additionalImageFiles)
+                {
+                    if (_images.Validate(file, required: false) is string error)
+                        ModelState.AddModelError(nameof(additionalImageFiles), error);
+                }
+            }
+
             if (ModelState.IsValid)
             {
             
@@ -85,14 +105,17 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
                     {
                         if (mainImageFile != null)
                         {
-                            tournament.ImageUrl = await SaveImage(mainImageFile);
+                            tournament.ImageUrl = await _images.SaveAsync(mainImageFile, string.Empty);
                         }
                         if (additionalImageFiles != null)
                         {
                             tournament.ImageUrls = new List<string>();
                             foreach (var file in additionalImageFiles)
                             {
-                                tournament.ImageUrls.Add(await SaveImage(file));
+                                if (file is not { Length: > 0 })
+                                    continue;
+
+                                tournament.ImageUrls.Add(await _images.SaveAsync(file, string.Empty));
                             }
                         }
                         await _context.AddAsync(tournament);
@@ -112,28 +135,6 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             }
             ViewBag.LoaiHinhThiDauList = await GetLoaiHinhThiDauSelectList(tournament.LoaiHinhThiDauId); // Thêm await ở đây
             return View(tournament);
-        }
-        private async Task<string> SaveImage(IFormFile image)
-        {
-            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images");
-
-            // Tạo thư mục nếu chưa tồn tại
-            if (!Directory.Exists(uploadsFolder))
-            {
-                Directory.CreateDirectory(uploadsFolder);
-            }
-
-            // Tạo đường dẫn file
-            var filePath = Path.Combine(uploadsFolder, image.FileName);
-
-            // Lưu file vào thư mục
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
-            {
-                await image.CopyToAsync(fileStream);
-            }
-
-            // Trả về đường dẫn tương đối để hiển thị ảnh
-            return "/images/" + image.FileName;
         }
         private async Task<IEnumerable<SelectListItem>> GetLoaiHinhThiDauSelectList(int selectedId = 0)
         {
@@ -222,6 +223,9 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             {
                 return NotFound();
             }
+            if (_images.Validate(imageFile, required: false) is string error)
+                ModelState.AddModelError(nameof(imageFile), error);
+
             if (!ModelState.IsValid)
             {
                 var loaiHinhThiDauList = (await _IloaiHinhreponsitory.GetAllAsync())
@@ -243,35 +247,17 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
                 }
                 if (imageFile != null && imageFile.Length > 0)
                 {
-                    // Tạo thư mục lưu trữ nếu chưa có
-                    var uploadPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images");
-                    if (!Directory.Exists(uploadPath))
+                    var newImageUrl = await _images.SaveAsync(imageFile, string.Empty);
+                    var oldName = Path.GetFileName(existingTournament.ImageUrl);
+                    if (!string.IsNullOrEmpty(oldName) && oldName != "." && oldName != "..")
                     {
-                        Directory.CreateDirectory(uploadPath);
+                        var folder = Path.GetFullPath(Path.Combine(_environment.WebRootPath, "images"));
+                        var oldPath = Path.GetFullPath(Path.Combine(folder, oldName));
+                        if (Path.GetRelativePath(folder, oldPath) == oldName && System.IO.File.Exists(oldPath))
+                            System.IO.File.Delete(oldPath);
                     }
 
-                    // Tạo tên file duy nhất
-                    var uniqueFileName = Guid.NewGuid().ToString() + Path.GetExtension(imageFile.FileName);
-                    var filePath = Path.Combine(uploadPath, uniqueFileName);
-
-                    // Lưu file ảnh vào server
-                    using (var stream = new FileStream(filePath, FileMode.Create))
-                    {
-                        await imageFile.CopyToAsync(stream);
-                    }
-
-                    // Xóa ảnh cũ (nếu có)
-                    if (!string.IsNullOrEmpty(existingTournament.ImageUrl))
-                    {
-                        var oldImagePath = Path.Combine(uploadPath, Path.GetFileName(existingTournament.ImageUrl));
-                        if (System.IO.File.Exists(oldImagePath))
-                        {
-                            System.IO.File.Delete(oldImagePath);
-                        }
-                    }
-
-                    // Cập nhật đường dẫn ảnh mới
-                    existingTournament.ImageUrl = "/images/" + uniqueFileName;
+                    existingTournament.ImageUrl = newImageUrl;
                 }
                 // Cập nhật các thuộc tính
                 existingTournament.Name = tournament.Name;

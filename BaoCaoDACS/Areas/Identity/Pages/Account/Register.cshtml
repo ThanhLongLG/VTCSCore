@@ -120,15 +120,6 @@
                 </div>
                 <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
             </div>
-            <div class="form-group vct-role-field">
-                <label asp-for="Input.Role">Vai trò:</label>
-                <div class="vct-select-wrap">
-                    <select asp-for="Input.Role" asp-items="@Model.Input.RoleList" class="form-select vct-role-select" data-vct-select required>
-                        <option value="">-- Chọn vai trò --</option>
-                    </select>
-                </div>
-                <span asp-validation-for="Input.Role" class="text-danger"></span>
-            </div>
             <button id="registerSubmit" type="submit" class="btn btn-solid">Đăng ký</button>
 
             <div class="form-footer">

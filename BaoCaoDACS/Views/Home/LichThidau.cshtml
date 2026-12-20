@@ -1,5 +1,7 @@
-﻿@model List<BaoCaoDACS.Models.Match>
+﻿@using BaoCaoDACS.Areas.Admin.Models
+@model List<BaoCaoDACS.Models.Match>
 @{
+    var canScore = User.IsInRole(SD.Role_Admin) || User.IsInRole(SD.Role_Employee);
     ViewData["Title"] = "Lịch Thi Đấu";
     var now = DateTime.Now;
     var scoringToday = ViewBag.VietnamToday is DateTime vietnamToday
@@ -161,7 +163,7 @@
                             </div>
 
                             <div class="match-actions">
-                                @if (match.Date.Date <= scoringToday)
+                                @if (canScore && match.Date.Date <= scoringToday)
                                 {
                                     <button type="button"
                                             class="vct-btn vct-btn--score"
@@ -169,7 +171,7 @@
                                         <i class="fas fa-calculator"></i> Chấm điểm
                                     </button>
                                 }
-                                else
+                                else if (canScore)
                                 {
                                     <button type="button"
                                             class="vct-btn vct-btn--score"
@@ -550,6 +552,10 @@
             </text>
         }
 
+    </script>
+    @if (canScore)
+    {
+    <script>
         async function xuLyChonGiaiDau2(matchId) {
             try {
                 console.log('xuLyChonGiaiDau, matchId =', matchId);
@@ -620,5 +626,6 @@
             }
         }
     </script>
+    }
 }
 

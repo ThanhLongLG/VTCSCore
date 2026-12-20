@@ -1,3 +1,4 @@
+using BaoCaoDACS.Services;
 using System.Text;
 using BaoCaoDACS.Areas.Admin.Controllers;
 using BaoCaoDACS.Areas.Admin.Models;
@@ -10,10 +11,45 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 
+await ImageUploadTests.Validate_and_save_png();
 var tests = new NewsUploadTests();
 await tests.Create_rejects_a_non_image_payload_disguised_as_jpeg();
 await tests.Create_does_not_reject_a_valid_png_upload();
 Console.WriteLine("News upload tests passed.");
+
+internal static class ImageUploadTests
+{
+    public static async Task Validate_and_save_png()
+    {
+        var webRoot = Path.Combine(Path.GetTempPath(), "BaoCaoDACS.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(webRoot);
+        try
+        {
+            var service = new ImageUploadService(new TestWebHostEnvironment(webRoot));
+            using var text = new MemoryStream(Encoding.UTF8.GetBytes("not an image"));
+            var fake = new FormFile(text, 0, text.Length, "image", "fake.png");
+            if (service.Validate(fake, required: true) == null)
+                throw new Exception("Text disguised as PNG was accepted.");
+
+            using var png = new MemoryStream(Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLxAAAAAElFTkSuQmCC"));
+            var image = new FormFile(png, 0, png.Length, "image", "../evil.png");
+            if (service.Validate(image, required: true) is string error)
+                throw new Exception(error);
+
+            var url = await service.SaveAsync(image, string.Empty);
+            var name = Path.GetFileName(url);
+            if (url != "/images/" + name || Path.GetExtension(name) != ".png" ||
+                !Guid.TryParseExact(Path.GetFileNameWithoutExtension(name), "N", out _) ||
+                !File.Exists(Path.Combine(webRoot, "images", name)) || File.Exists(Path.Combine(webRoot, "evil.png")))
+                throw new Exception("Expected a GUID-named PNG inside the images folder.");
+        }
+        finally
+        {
+            Directory.Delete(webRoot, recursive: true);
+        }
+    }
+}
 
 internal sealed class NewsUploadTests
 {
@@ -31,10 +67,12 @@ internal sealed class NewsUploadTests
                 ContentType = "image/jpeg"
             };
             await using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().Options);
+            var env = new TestWebHostEnvironment(webRoot);
             var controller = new NewsController(
                 context,
-                new TestWebHostEnvironment(webRoot),
-                NullLogger<NewsController>.Instance);
+                env,
+                NullLogger<NewsController>.Instance,
+                new ImageUploadService(env));
 
             var result = await controller.Create(new NewsFormViewModel
             {
@@ -71,10 +109,12 @@ internal sealed class NewsUploadTests
                 Headers = new HeaderDictionary(),
                 ContentType = "image/png"
             };
+            var env = new TestWebHostEnvironment(webRoot);
             var controller = new NewsController(
                 new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().Options),
-                new TestWebHostEnvironment(webRoot),
-                NullLogger<NewsController>.Instance)
+                env,
+                NullLogger<NewsController>.Instance,
+                new ImageUploadService(env))
             {
                 TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider())
             };
