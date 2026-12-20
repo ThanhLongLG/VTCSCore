@@ -77,13 +77,13 @@ namespace BaoCaoDACS.Controllers
         public async Task<IActionResult> ThanhToan()
         {
             var userId = _userManager.GetUserId(User);
-            var participant = await _context.Participants
+            var participant = await _context.Participants.AsNoTracking()
                .FirstOrDefaultAsync(p => p.UserId == userId);
             if (participant == null)
             {
                 return View("ThanhToan", null);
             }
-            var tournament = await _context.Tournaments
+            var tournament = await _context.Tournaments.AsNoTracking()
                 .FirstOrDefaultAsync(t => t.TournamentID == participant.TournamentID);
 
             if (tournament == null)
@@ -123,7 +123,7 @@ namespace BaoCaoDACS.Controllers
         {
             ViewBag.VietnamToday = GetVietnamToday();
 
-            var matches = await _context.match
+            var matches = await _context.match.AsNoTracking()
                 .Include(m => m.Socre).ThenInclude(s => s.participant)
                 .Where(m => m.trangthai != 1)
                 .Include(m => m.LoaiHinhThiDau) 
@@ -143,8 +143,8 @@ namespace BaoCaoDACS.Controllers
                 var pB = scores[1].participant;
                 if (pA == null || pB == null) continue;
 
-                var ratingA = _predictService.GetRatingBeforeMatch(pA.UserId, match.TournamentID, match.Date);
-                var ratingB = _predictService.GetRatingBeforeMatch(pB.UserId, match.TournamentID, match.Date);
+                var ratingA = await _predictService.GetRatingBeforeMatchAsync(pA.UserId, match.TournamentID, match.Date);
+                var ratingB = await _predictService.GetRatingBeforeMatchAsync(pB.UserId, match.TournamentID, match.Date);
 
                 var input = new MatchTrainingSample
                 {
@@ -206,7 +206,7 @@ namespace BaoCaoDACS.Controllers
             }
 
             // 1️⃣ Participant đang tham gia
-            var activeParticipant = await _context.Participants
+            var activeParticipant = await _context.Participants.AsNoTracking()
                 .Include(p => p.Tournament)
                 .Where(p => p.UserId == user.Id &&
                             p.Tournament != null &&
@@ -218,7 +218,7 @@ namespace BaoCaoDACS.Controllers
                 return View(activeParticipant);
 
             // 2️⃣ Participant của giải sắp tới (StartDate > now)
-            var nextParticipant = await _context.Participants
+            var nextParticipant = await _context.Participants.AsNoTracking()
                 .Include(p => p.Tournament)
                 .Where(p => p.UserId == user.Id &&
                             p.Tournament != null &&
@@ -307,7 +307,7 @@ namespace BaoCaoDACS.Controllers
         public async Task<IActionResult> GetNumberOfParticipants(int id)
         {
             // Lấy số lượng người tham gia
-            var tournament = await _context.Tournaments
+            var tournament = await _context.Tournaments.AsNoTracking()
                 .Include(t => t.participant)
                 .FirstOrDefaultAsync(t => t.TournamentID == id);
 
@@ -346,7 +346,7 @@ namespace BaoCaoDACS.Controllers
                 if (participant.TournamentID == null)
                     return BadRequest(new { Message = "Vui lòng chọn giải đấu muốn đăng ký." });
 
-                var tournamentTarget = await _context.Tournaments
+                var tournamentTarget = await _context.Tournaments.AsNoTracking()
                     .FirstOrDefaultAsync(t => t.TournamentID == participant.TournamentID);
 
                 if (tournamentTarget == null)
@@ -370,7 +370,7 @@ namespace BaoCaoDACS.Controllers
 
                 // Tìm participant của user mà đang thuộc giải 'đang hoạt động' (active)
                 // Active tournament = EndDate == null || EndDate >= now
-                var activeParticipant = await _context.Participants
+                var activeParticipant = await _context.Participants.AsNoTracking()
                     .Include(p => p.Tournament)
                     .Where(p => p.UserId == user.Id && p.Tournament != null
                                 && (p.Tournament.EndDate == null || p.Tournament.EndDate >= now))
@@ -467,17 +467,17 @@ namespace BaoCaoDACS.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<Participant>> GetParticipant(string id)
         {
-            var participant = await _context.Participants.FindAsync(id);
+            var participant = await _context.Participants.AsNoTracking().FirstOrDefaultAsync(p => p.ParticipantID == id);
             return participant ?? (ActionResult<Participant>)NotFound();
         }
 
         [HttpGet]
-        public IActionResult GetTournaments()
+        public async Task<IActionResult> GetTournaments()
         {
             DateTime now;
             now = DateTime.UtcNow.AddHours(7);
             DateTime cutoff = now.AddMonths(-1);
-            var tournaments = _context.Tournaments
+            var tournaments = await _context.Tournaments
             .AsNoTracking()
             .Where(t => t.EndDate == null || t.EndDate >= cutoff)
             .Select(t => new
@@ -494,14 +494,14 @@ namespace BaoCaoDACS.Controllers
             Status = t.Status,
             ImageUrl = t.ImageUrl ?? "/images/anime3.png",
             })
-            .ToList();
+            .ToListAsync();
             return Json(tournaments);
         }
         [HttpGet]
         public async Task<IActionResult> KiemtraGiaDau(int tournamentId)
         {
             var user = await _userManager.GetUserAsync(User);
-            var participant = await _context.Participants
+            var participant = await _context.Participants.AsNoTracking()
                 .FirstOrDefaultAsync(p => p.UserId == user.Id);
 
             if (participant == null)
@@ -509,13 +509,13 @@ namespace BaoCaoDACS.Controllers
               
                 return Json(new { canRegister = true, message = "Bạn có thể đăng ký giải đấu." });
             }
-            var newTournament = await _context.Tournaments.FindAsync(tournamentId);
+            var newTournament = await _context.Tournaments.AsNoTracking().FirstOrDefaultAsync(t => t.TournamentID == tournamentId);
             if (newTournament == null)
             {
                 return Json(new { canRegister = false, message = "Giải đấu không tồn tại." });
             }
 
-            var registeredTournaments = await _context.Tournaments
+            var registeredTournaments = await _context.Tournaments.AsNoTracking()
                 .Where(t => t.participant.Any(p => p.ParticipantID == participant.ParticipantID))
                 .ToListAsync();
 
@@ -602,7 +602,7 @@ namespace BaoCaoDACS.Controllers
         [HttpGet]
         public async Task<IActionResult> TopScores()
         {
-            var topScores = await _context.socre
+            var topScores = await _context.socre.AsNoTracking()
                 .Include(s => s.participant)
                 .Include(s => s.match)
                     .ThenInclude(m => m.Tournament)

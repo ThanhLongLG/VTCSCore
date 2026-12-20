@@ -126,7 +126,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private async Task PrepareDropdownLists(Socre score)
         {
             // Chuẩn bị danh sách Participant
-            ViewBag.Participants = (await _context.Participants.ToListAsync())
+            ViewBag.Participants = (await _context.Participants.AsNoTracking().ToListAsync())
                 .Select(p => new SelectListItem
                 {
                     Value = p.ParticipantID,
@@ -136,7 +136,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToList();
 
             // Chuẩn bị danh sách Match
-            ViewBag.Matches = (await _context.match.ToListAsync())
+            ViewBag.Matches = (await _context.match.AsNoTracking().ToListAsync())
                 .Select(m => new SelectListItem
                 {
                     Value = m.MatchId,
@@ -148,7 +148,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
 
         private async Task<IEnumerable<SelectListItem>> GetTournamentSelectList(int? selectedId = null)
         {
-            return (await _context.Tournaments.ToListAsync())
+            return (await _context.Tournaments.AsNoTracking().ToListAsync())
                 .Select(t => new SelectListItem
                 {
                     Value = t.TournamentID.ToString(),
@@ -162,7 +162,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             if (tournamentId == null)
                 return new List<SelectListItem>();
 
-            return await _context.Participants
+            return await _context.Participants.AsNoTracking()
                 .Where(p => p.TournamentID == tournamentId)
                 .Select(p => new SelectListItem
                 {
@@ -179,7 +179,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             if (tournamentId == null)
                 return new List<SelectListItem>();
 
-            return await _context.match
+            return await _context.match.AsNoTracking()
                 .Where(m => m.TournamentID == tournamentId)
                 .Select(m => new SelectListItem
                 {
@@ -191,7 +191,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
 
         private async Task<IEnumerable<SelectListItem>> GetParticipantSelectList(string selectedId = "")
         {
-            return (await _context.Participants.ToListAsync())
+            return (await _context.Participants.AsNoTracking().ToListAsync())
                 .Select(p => new SelectListItem
                 {
                     Value = p.ParticipantID,
@@ -204,7 +204,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private async Task<IEnumerable<SelectListItem>> GetMatchSelectList(string selectedId = "")
         {
   
-            return (await _context.match
+            return (await _context.match.AsNoTracking()
                 .Include(m => m.LoaiHinhThiDau)
                 .ToListAsync())
                    .Select(m => new SelectListItem
@@ -358,7 +358,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             try
             {
                 var score = await _ketquareponsitory.GetByIdAsync(id);
-                var match = await _context.match.FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
+                var match = await _context.match.AsNoTracking().FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
 
 
                 await _ketquareponsitory.DeleteAsync(id);
@@ -383,7 +383,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private async Task PrepareDropdowns(Socre? selectedKetQua = null)
         {
             // Danh sách participant
-            ViewBag.Participants = await _context.Participants
+            ViewBag.Participants = await _context.Participants.AsNoTracking()
                 .Select(p => new SelectListItem
                 {
                     Value = p.ParticipantID.ToString(),
@@ -393,7 +393,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToListAsync();
 
             // Danh sách match
-            ViewBag.Matches = await _context.match
+            ViewBag.Matches = await _context.match.AsNoTracking()
                 .Select(m => new SelectListItem
                 {
                     Value = m.MatchId.ToString(),
@@ -405,7 +405,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private async Task PrepareDropdowns(string selectedParticipantId = "", string selectedMatchId = "")
         {
             // Danh sách Participant
-            ViewBag.Participants = await _context.Participants
+            ViewBag.Participants = await _context.Participants.AsNoTracking()
                 .Select(p => new SelectListItem
                 {
                     Value = p.ParticipantID,
@@ -415,7 +415,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToListAsync();
 
             // Danh sách Match
-            ViewBag.Matches = await _context.match
+            ViewBag.Matches = await _context.match.AsNoTracking()
                 .Select(m => new SelectListItem
                 {
                     Value = m.MatchId,
@@ -451,7 +451,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 take);
 
             // Loại bỏ trường hợp đã được thêm vào match (để không trùng)
-            var existParticipantIds = await _context.socre
+            var existParticipantIds = await _context.socre.AsNoTracking()
                 .Where(s => s.MatchId == matchId)
                 .Select(s => s.ParticipantId)
                 .ToListAsync();
@@ -470,7 +470,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
 
             if (!string.IsNullOrEmpty(matchId))
             {
-                var match = await _context.match.FirstOrDefaultAsync(m => m.MatchId == matchId);
+                var match = await _context.match.AsNoTracking().FirstOrDefaultAsync(m => m.MatchId == matchId);
                 if (match == null)
                 {
                     ModelState.AddModelError("", "Trận đấu không tồn tại");
@@ -528,7 +528,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetMatchesByTournament(int tournamentId)
         {
-            var matches = await _context.match
+            var matches = await _context.match.AsNoTracking()
                 .Where(m => m.TournamentID == tournamentId)
                 .Include(m => m.LoaiHinhThiDau)
                 .ToListAsync();
@@ -546,7 +546,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetParticipantsByTournament(int tournamentId)
         {
-            var participants = await _context.Participants
+            var participants = await _context.Participants.AsNoTracking()
                 .Where(p => p.TournamentID == tournamentId)
                 .ToListAsync();
 
@@ -575,7 +575,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 ModelState.Remove("participant");
                 ModelState.Remove("match");
 
-                var existingScore = await _context.socre
+                var existingScore = await _context.socre.AsNoTracking()
                     .FirstOrDefaultAsync(s =>
                         s.ParticipantId == score.ParticipantId &&
                         s.MatchId == score.MatchId);
@@ -588,7 +588,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
-                var participant = await _context.Participants
+                var participant = await _context.Participants.AsNoTracking()
                     .FirstOrDefaultAsync(p => p.ParticipantID == score.ParticipantId);
 
                 if (participant == null)
@@ -599,7 +599,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
-                var match = await _context.match
+                var match = await _context.match.AsNoTracking()
                     .Include(m => m.LoaiHinhThiDau)
                     .FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
 

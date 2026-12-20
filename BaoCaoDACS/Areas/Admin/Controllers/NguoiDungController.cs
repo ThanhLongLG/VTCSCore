@@ -73,16 +73,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
             return View(participants);
         }
 
-        public IActionResult Add()
+        public async Task<IActionResult> Add()
         {
             // Tạo danh sách giải đấu cho dropdown
-            ViewBag.Tournaments = _context.Tournaments
+            ViewBag.Tournaments = await _context.Tournaments.AsNoTracking()
                 .Select(t => new SelectListItem
                 {
                     Value = t.TournamentID.ToString(), // Convert int to string for dropdown
                     Text = t.Name
                 })
-                .ToList();
+                .ToListAsync();
 
             // Thêm tùy chọn "Không tham gia giải đấu"
             ViewBag.Tournaments.Insert(0, new SelectListItem
@@ -105,7 +105,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 if (!ModelState.IsValid)
                 {
                     // Lấy lại danh sách giải đấu khi form không hợp lệ
-                    PrepareToumamentDropdown(participant.TournamentID);
+                    await PrepareToumamentDropdownAsync(participant.TournamentID);
                     return View(participant);
                 }
 
@@ -113,7 +113,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 if (await _nguoidungreponsitory.GetByIdAsync(participant.ParticipantID) != null)
                 {
                     ModelState.AddModelError("ParticipantID", "Mã người dùng này đã tồn tại");
-                    PrepareToumamentDropdown(participant.TournamentID);
+                    await PrepareToumamentDropdownAsync(participant.TournamentID);
                     return View(participant);
                 }
 
@@ -130,22 +130,22 @@ namespace BAO_CAO.Areas.Admin.Controllers
             {
                 _logger.LogError(ex, "Lỗi khi thêm người dùng");
                 ModelState.AddModelError("", "Có lỗi xảy ra. Vui lòng thử lại.");
-                PrepareToumamentDropdown(participant.TournamentID);
+                await PrepareToumamentDropdownAsync(participant.TournamentID);
                 return View(participant);
             }
         }
 
         // Phương thức helper để chuẩn bị dropdown giải đấu, sử dụng int? thay vì string
-        private void PrepareToumamentDropdown(int? selectedTournamentId = null)
+        private async Task PrepareToumamentDropdownAsync(int? selectedTournamentId = null)
         {
-            var tournaments = _context.Tournaments
+            var tournaments = await _context.Tournaments.AsNoTracking()
                 .Select(t => new SelectListItem
                 {
                     Value = t.TournamentID.ToString(),
                     Text = t.Name,
                     Selected = t.TournamentID == selectedTournamentId
                 })
-                .ToList();
+                .ToListAsync();
 
             // Thêm tùy chọn "Không tham gia giải đấu"
             tournaments.Insert(0, new SelectListItem
@@ -207,7 +207,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 await _nguoidungreponsitory.DeleteAsync(id);
 
 
-                var tournaments = await _context.match
+                var tournaments = await _context.match.AsNoTracking()
                 .Include(m => m.Socre)  // Load Socre
                   .ThenInclude(s => s.participant)  
                 .Where(m => m.Socre.Any(s => s.participant != null && s.participant.UserId == khachHang.UserId))  
@@ -239,7 +239,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 return NotFound();
             }
 
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(tournaments, "TournamentID", "Name", participant.TournamentID);
 
             return View(await BuildAdminDetailsViewModelAsync(participant));
@@ -358,7 +358,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         private async Task<IActionResult> ReturnUpdateViewAsync(
             ParticipantAdminDetailsViewModel submittedModel)
         {
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(
                 tournaments,
                 "TournamentID",

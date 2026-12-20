@@ -44,10 +44,10 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
 
         public async Task<IActionResult> Index(string? searchValue)
         {
-            var participantCounts = _context.Participants
+            var participantCounts = await _context.Participants.AsNoTracking()
                .Where(p => p.TournamentID != null)
                .GroupBy(p => p.TournamentID)
-               .ToDictionary(g => g.Key, g => g.Count());
+               .ToDictionaryAsync(g => g.Key, g => g.Count());
 
             // Lưu vào ViewBag để sử dụng trong view
             ViewBag.ParticipantCounts = participantCounts;

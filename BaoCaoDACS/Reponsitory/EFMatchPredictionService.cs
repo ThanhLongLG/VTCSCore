@@ -25,20 +25,20 @@ namespace BaoCaoDACS.Reponsitory
             return result.Probability * 100f;
         }
 
-        public float GetRatingBeforeMatch(string? userId, int? tournamentId, DateTime matchDate)
+        public async Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate)
         {
             try
             {
                     const float DEFAULT_RATING = 1000f;
                 if (string.IsNullOrWhiteSpace(userId) || tournamentId is null) return DEFAULT_RATING;
 
-                var rating = _context.TournamentRankings
+                var rating = await _context.TournamentRankings.AsNoTracking()
                     .Where(r => r.UserId == userId
                              && r.TournamentId == tournamentId.Value
                              && r.UpdatedAt <= matchDate)
                     .OrderByDescending(r => r.UpdatedAt)
                     .Select(r => (float?)r.Rating)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync();
 
                 return rating ?? DEFAULT_RATING;
 

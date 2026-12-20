@@ -211,16 +211,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
             }
 
             // Phương thức helper để chuẩn bị dropdown giải đấu, sử dụng int? thay vì string
-            private void PrepareToumamentDropdown(int? selectedTournamentId = null)
+            private async Task PrepareToumamentDropdownAsync(int? selectedTournamentId = null)
             {
-                var tournaments = _context.Tournaments
+                var tournaments = await _context.Tournaments.AsNoTracking()
                     .Select(t => new SelectListItem
                     {
                         Value = t.TournamentID.ToString(),
                         Text = t.Name,
                         Selected = t.TournamentID == selectedTournamentId
                     })
-                    .ToList();
+                    .ToListAsync();
 
                 // Thêm tùy chọn "Không tham gia giải đấu"
                 tournaments.Insert(0, new SelectListItem
@@ -281,7 +281,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToList();
             ViewBag.LoaiHinhThiDauList = loaiHinhThiDauList;
 
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(tournaments, "TournamentID", "Name", match.TournamentID);
 
             return View(match);
@@ -341,7 +341,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật khách hàng: " + ex.Message);
                 }
             }
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(tournaments, "TournamentID", "Name", match.TournamentID);
             return View(match);
         }

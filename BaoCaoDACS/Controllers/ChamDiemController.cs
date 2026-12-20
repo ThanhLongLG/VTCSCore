@@ -56,7 +56,7 @@ namespace BaoCaoDACS.Controllers
             return View();
         }
         [HttpGet]
-        public IActionResult GetMatch(string matchId)
+        public async Task<IActionResult> GetMatch(string matchId)
         {
             try
             {
@@ -66,7 +66,7 @@ namespace BaoCaoDACS.Controllers
                     return BadRequest(new { Message = "Thiếu tham số MatchId" });
                 }
 
-                var match = _context.match
+                var match = await _context.match.AsNoTracking()
                     .Where(m => m.MatchId == matchId)
                     .Select(t => new
                     {
@@ -89,7 +89,7 @@ namespace BaoCaoDACS.Controllers
                         }).ToList()
 
                     })
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync();
 
                 if (match == null)
                 {
@@ -109,7 +109,7 @@ namespace BaoCaoDACS.Controllers
             try
             {
                 // Lấy danh sách điểm số theo matchId
-                var scores = await _context.socre
+                var scores = await _context.socre.AsNoTracking()
                     .Where(s => s.MatchId == matchId)
                     .Include(s => s.participant)
                     .Include(s => s.match)
@@ -123,8 +123,10 @@ namespace BaoCaoDACS.Controllers
                 }
 
                 // Lấy thông tin người tham gia
-                var participants = scores
-                    .Select(s => new
+                var participants = new List<object>();
+                foreach (var s in scores)
+                {
+                    participants.Add(new
                     {
                         ParticipantId = s.participant.ParticipantID,
                         Matchid = s.match.MatchId,
@@ -135,10 +137,10 @@ namespace BaoCaoDACS.Controllers
                         CanNang = s.participant.CanNang,
                         ChieuCao = s.participant.ChieuCao,
                         Giadau = s.match.Tournament?.Name,
-                        SoTranThang = CalculateWins(s.participant.ParticipantID),
-                        SoTranThua = CalculateLosses(s.participant.ParticipantID)
-                    })
-                    .ToList();
+                        SoTranThang = await CalculateWinsAsync(s.participant.ParticipantID),
+                        SoTranThua = await CalculateLossesAsync(s.participant.ParticipantID)
+                    });
+                }
 
                 switch (participants.Count)
                 {
@@ -179,19 +181,19 @@ namespace BaoCaoDACS.Controllers
 
 
         // Phương thức hỗ trợ tính số trận thắng 
-        private int CalculateWins(string participantId)
+        private async Task<int> CalculateWinsAsync(string participantId)
         {
            
-            return _context.socre
-                .Count(s => s.ParticipantId == participantId && s.Kq == 1); // Giả sử Kq = 1 là thắng
+            return await _context.socre
+                .CountAsync(s => s.ParticipantId == participantId && s.Kq == 1); // Giả sử Kq = 1 là thắng
         }
 
         // Phương thức hỗ trợ tính số trận thua 
-        private int CalculateLosses(string participantId)
+        private async Task<int> CalculateLossesAsync(string participantId)
         {
            
-            return _context.socre
-                .Count(s => s.ParticipantId == participantId && s.Kq == 0); // Giả sử Kq = 0 là thua
+            return await _context.socre
+                .CountAsync(s => s.ParticipantId == participantId && s.Kq == 0); // Giả sử Kq = 0 là thua
         }
 
         [HttpPost]
