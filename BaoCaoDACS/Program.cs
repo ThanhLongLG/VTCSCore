@@ -12,6 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
+builder.Services.AddOutputCache(o => o.AddPolicy("Public60", b =>
+    b.Expire(TimeSpan.FromSeconds(60)).SetVaryByQuery("*")));
 
 
 // === ML.NET MODEL LOADER ===
@@ -112,11 +115,13 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 app.UseStaticFiles();
 
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseOutputCache();
 
 app.MapRazorPages();
 

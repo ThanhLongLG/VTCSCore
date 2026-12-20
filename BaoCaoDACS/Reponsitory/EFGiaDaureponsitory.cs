@@ -15,6 +15,11 @@ namespace BaoCaoDACS.Reponsitory
         }
         public async Task<IEnumerable<Tournament>> GetAllAsync(string? searchValue)
         {
+            return await Query(searchValue).ToListAsync();
+        }
+
+        public IQueryable<Tournament> Query(string? searchValue)
+        {
             var query = _context.Tournaments
                 .Include(t => t.LoaiHinhThiDau)
                 .AsQueryable();
@@ -22,7 +27,7 @@ namespace BaoCaoDACS.Reponsitory
             {
                 query = query.Where(c => c.Name.Contains(searchValue));
             }
-            return await query.ToListAsync();
+            return query;
         }
         public async Task<IEnumerable<Tournament>> GetAllAsync()
         {

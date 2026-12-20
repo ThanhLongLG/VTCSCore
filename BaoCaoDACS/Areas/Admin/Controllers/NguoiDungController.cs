@@ -36,9 +36,14 @@ namespace BAO_CAO.Areas.Admin.Controllers
             _rankingService= rankingService;
         }
 
-        public async Task<IActionResult> Index(string? searchValue)
+        public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
-            var participants = (await _nguoidungreponsitory.GetAllAsync(searchValue)).ToList();
+            var result = await _nguoidungreponsitory.Query(searchValue)
+                .OrderBy(p => p.ParticipantID)
+                .ToPagedResultAsync(page, 10);
+            ViewBag.Pagination = result.Pagination(nameof(searchValue), searchValue);
+            ViewBag.TotalCount = result.TotalCount;
+            var participants = result.Items;
             var userIds = participants
                 .Where(p => !string.IsNullOrWhiteSpace(p.UserId))
                 .Select(p => p.UserId!)

@@ -42,7 +42,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         }
 
         // Danh sách kết quả
-        public async Task<IActionResult> Index(string? searchString)
+        public async Task<IActionResult> Index(string? searchString, int page = 1)
         {
             try
             {
@@ -58,7 +58,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                          score.match.Tournament.Name.Contains(keyword)));
                 }
 
-                var tournamentGroups = await query
+                var result = await query
                     .GroupBy(score => new
                     {
                         score.match.TournamentID,
@@ -74,13 +74,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     })
                     .OrderBy(group => group.TournamentId == null)
                     .ThenBy(group => group.TournamentName)
-                    .ToListAsync();
+                    .ThenBy(group => group.TournamentId)
+                    .ToPagedResultAsync(page, 10);
+                ViewBag.Pagination = result.Pagination(nameof(searchString), searchString);
+                ViewBag.TotalCount = result.TotalCount;
 
                 return View(new ResultAdminIndexViewModel
                 {
                     SearchValue = keyword,
-                    TotalResults = tournamentGroups.Sum(group => group.ResultCount),
-                    TournamentGroups = tournamentGroups
+                    TotalResults = await query.CountAsync(),
+                    TournamentGroups = result.Items
                 });
             }
             catch (Exception ex)

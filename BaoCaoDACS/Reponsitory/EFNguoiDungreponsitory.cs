@@ -16,6 +16,11 @@ namespace BaoCaoDACS.Reponsitory
         }
         public async Task<IEnumerable<Participant>> GetAllAsync(string? searchValue)
         {
+            return await Query(searchValue).ToListAsync();
+        }
+
+        public IQueryable<Participant> Query(string? searchValue)
+        {
             var query = _context.Participants.AsQueryable();
 
             if (!string.IsNullOrEmpty(searchValue))
@@ -23,7 +28,7 @@ namespace BaoCaoDACS.Reponsitory
                 query = query.Where(c => c.FullName.Contains(searchValue));
             }
 
-            return await query.ToListAsync();
+            return query;
         }
         public async Task<IEnumerable<Participant>> GetAllAsync()
         {

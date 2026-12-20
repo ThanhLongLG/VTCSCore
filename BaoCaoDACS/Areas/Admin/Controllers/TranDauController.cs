@@ -46,7 +46,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             _matchCreationService = matchCreationService;
         }
 
-        public async Task<IActionResult> Index(string? searchValue)
+        public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
             var keyword = searchValue?.Trim();
             var query = _context.match.AsNoTracking();
@@ -59,7 +59,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     (match.Tournament != null && match.Tournament.Name.Contains(keyword)));
             }
 
-            var tournamentGroups = await query
+            var result = await query
                 .GroupBy(match => new
                 {
                     match.TournamentID,
@@ -75,13 +75,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 })
                 .OrderBy(group => group.TournamentId == null)
                 .ThenBy(group => group.TournamentName)
-                .ToListAsync();
+                .ThenBy(group => group.TournamentId)
+                .ToPagedResultAsync(page, 10);
+            ViewBag.Pagination = result.Pagination(nameof(searchValue), searchValue);
+            ViewBag.TotalCount = result.TotalCount;
 
             return View(new MatchAdminIndexViewModel
             {
                 SearchValue = keyword,
-                TotalMatches = tournamentGroups.Sum(group => group.MatchCount),
-                TournamentGroups = tournamentGroups
+                TotalMatches = await query.CountAsync(),
+                TournamentGroups = result.Items
             });
         }
 

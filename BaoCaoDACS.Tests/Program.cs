@@ -1,3 +1,4 @@
+using BaoCaoDACS.Models;
 using BaoCaoDACS.Services;
 using System.Text;
 using BaoCaoDACS.Areas.Admin.Controllers;
@@ -10,6 +11,17 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
+
+var numbers = Enumerable.Range(1, 23).AsQueryable();
+var last = numbers.PageQuery(3, 10, numbers.Count());
+if (!last.Query.SequenceEqual(new[] { 21, 22, 23 }) ||
+    numbers.PageQuery(0, 0, numbers.Count()).Query.Single() != 1 ||
+    numbers.PageQuery(int.MaxValue, 101, numbers.Count()).PageSize != 100 ||
+    numbers.PageQuery(int.MaxValue, 10, numbers.Count()).Page != 3 ||
+    numbers.Take(0).PageQuery(1, 10, 0).Query.Any())
+{
+    throw new InvalidOperationException("Paging bounds or page contents are incorrect.");
+}
 
 await ImageUploadTests.Validate_and_save_png();
 var tests = new NewsUploadTests();
