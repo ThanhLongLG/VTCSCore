@@ -1,12 +1,8 @@
-﻿using BAO_CAO.Models;
+using BAO_CAO.Models;
 using BaoCaoDACS.Areas.Admin.Models;
-using BaoCaoDACS.Models;
-using BaoCaoDACS.Reponsitory;
-using BaoCaoDACS.Reponsitory.Services;
-using BaoCaoDACS.Services;
+using BaoCaoDACS.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.ML;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,38 +12,14 @@ builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddOutputCache(o => o.AddPolicy("Public60", b =>
     b.Expire(TimeSpan.FromSeconds(60)).SetVaryByQuery("*")));
 
-
-// === ML.NET MODEL LOADER ===
-var modelPath = Path.Combine(builder.Environment.WebRootPath, "Models", "match_predictor.zip");
-if (!File.Exists(modelPath))
-    throw new FileNotFoundException($"Không tìm thấy model ML tại: {modelPath}");
-
-builder.Services.AddPredictionEnginePool<MatchTrainingSample, MatchPredictionOutput>()
-    .FromFile(modelName: MlModelNames.ModelName, filePath: modelPath, watchForChanges: false);
-
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Identity/Account/Login";
     options.LogoutPath = "/Identity/Account/Logout";
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
 });
-builder.Services.AddScoped<INguoidungreponsitory, EFNguoiDungreponsitory>();
-builder.Services.AddScoped<IGiaiDaureponsitory, MOMOService>();
-builder.Services.AddScoped<ILoaiHinhreponsitory, EFLoaiHinheponsitory>();
-builder.Services.AddScoped<IKetquareponsitory, EFKetquareponsitory>();
-builder.Services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
-builder.Services.Configure<MomoOptionModel>(builder.Configuration.GetSection("MomoAPI"));
-builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
-builder.Services.AddScoped<IRankingService, EFRankingService>();
-builder.Services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();
-builder.Services.AddScoped<IMatchCreationService, MatchCreationService>();
-builder.Services.AddScoped<IBracketPreviewService, BracketPreviewService>();
-builder.Services.AddScoped<IBracketGenerationService, BracketGenerationService>();
-builder.Services.AddScoped<IBracketProgressionService, BracketProgressionService>();
-builder.Services.AddScoped<IMomoService, MomoService>();
-builder.Services.AddHostedService<TournamentStatusBackgroundService>();
 
-
+builder.Services.AddApplicationServices(builder.Configuration, builder.Environment);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("QLTAPVO")));
@@ -57,7 +29,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddDefaultTokenProviders()
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddRazorPages();
-builder.Services.AddScoped<IVnPayService, VnPayService>();
+
 var app = builder.Build();
 
 // Seed data
