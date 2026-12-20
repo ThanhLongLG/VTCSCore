@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.ML;
+using BaoCaoDACS.Services;
+using Microsoft.Extensions.ML;
 using System.Text.Json;
 
 namespace BaoCaoDACS.Controllers
@@ -18,14 +19,14 @@ namespace BaoCaoDACS.Controllers
     public class PredictController : Controller
     {
         private readonly AppDbContext _context;
-        private readonly PredictionEngine<MatchTrainingSample, MatchPredictionOutput> _pred;
+        private readonly PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> _pool;
 
         public PredictController(
             AppDbContext context,
-            PredictionEngine<MatchTrainingSample, MatchPredictionOutput> pred)
+            PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> pool)
         {
             _context = context;
-            _pred = pred;
+            _pool = pool;
         }
 
         public async Task<IActionResult> Index(int? tournamentId, string? matchId)
@@ -33,7 +34,7 @@ namespace BaoCaoDACS.Controllers
             var vm = new PredictMatchViewModel();
 
             // 1. Load danh sách giải đấu
-            vm.Tournaments = await _context.Tournaments
+            vm.Tournaments = await _context.Tournaments.AsNoTracking()
                .Select(t => new SelectListItem
                {
                    Value = t.TournamentID.ToString(),
@@ -48,7 +49,7 @@ namespace BaoCaoDACS.Controllers
             // 2. Nếu đã chọn giải → load danh sách trận thuộc giải đó
             if (tournamentId.HasValue)
             {
-                vm.Matches = await _context.match
+                vm.Matches = await _context.match.AsNoTracking()
                     .Where(m => m.TournamentID == tournamentId.Value)
                     .Select(m => new SelectListItem
                     {
@@ -65,7 +66,7 @@ namespace BaoCaoDACS.Controllers
             {
                 vm.SelectedMatchId = matchId;
 
-                var match = await _context.match
+                var match = await _context.match.AsNoTracking()
                     .Include(m => m.Socre)
                         .ThenInclude(s => s.participant)
                     .FirstOrDefaultAsync(m => m.MatchId == matchId);
@@ -85,8 +86,8 @@ namespace BaoCaoDACS.Controllers
                     var pB = sB.participant;
 
 
-                    var ratingA = GetRatingBeforeMatch(pA.UserId, match.TournamentID, match.Date);
-                    var ratingB = GetRatingBeforeMatch(pB.UserId, match.TournamentID, match.Date);
+                    var ratingA = await GetRatingBeforeMatchAsync(pA.UserId, match.TournamentID, match.Date);
+                    var ratingB = await GetRatingBeforeMatchAsync(pB.UserId, match.TournamentID, match.Date);
 
                     // Map sang input cho ML.NET
                     var input = new MatchTrainingSample
@@ -122,7 +123,7 @@ namespace BaoCaoDACS.Controllers
                     Debug.WriteLine($"VongDau: {input.VongDau}");
                     Debug.WriteLine("===== END INPUT =====");
 
-                    var result = _pred.Predict(input);
+                    var result = _pool.Predict(modelName: MlModelNames.ModelName, example: input);
                     Debug.WriteLine("===== PREDICT OUTPUT =====");
                     Debug.WriteLine($"PredictedLabel (A thắng?): {result.PredictedLabel}");
                     Debug.WriteLine($"Probability (A thắng): {result.Probability}");
@@ -143,20 +144,20 @@ namespace BaoCaoDACS.Controllers
             return View(vm);
         }
 
-        private float GetRatingBeforeMatch(string? userId, int? tournamentId, DateTime matchDate)
+        private async Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate)
         {
             const float DEFAULT_RATING = 1000f;
 
             if (string.IsNullOrWhiteSpace(userId) || tournamentId is null)
                 return DEFAULT_RATING;
 
-            var rating = _context.TournamentRankings
+            var rating = await _context.TournamentRankings.AsNoTracking()
                 .Where(r => r.UserId == userId
                          && r.TournamentId == tournamentId.Value
                          && r.UpdatedAt <= matchDate)
                 .OrderByDescending(r => r.UpdatedAt)
                 .Select(r => (float?)r.Rating)
-                .FirstOrDefault();
+                .FirstOrDefaultAsync();
 
             return rating ?? DEFAULT_RATING;
         }
@@ -166,7 +167,7 @@ namespace BaoCaoDACS.Controllers
         [HttpGet("GetMatchesByTournament")]
         public async Task<IActionResult> GetMatchesByTournament(int tournamentId)
         {
-            var matches = await _context.match
+            var matches = await _context.match.AsNoTracking()
                 .Where(m => m.TournamentID == tournamentId)
                 .Select(m => new
                 {

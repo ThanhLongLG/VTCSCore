@@ -1,5 +1,6 @@
 using BaoCaoDACS.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 
 namespace BaoCaoDACS.Controllers;
@@ -14,8 +15,9 @@ public class NewsController : Controller
         _context = context;
     }
 
+    [OutputCache(PolicyName = "Public60")]
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
         var now = DateTime.Now;
         var query = _context.News
@@ -34,14 +36,16 @@ public class NewsController : Controller
             ViewBag.Search = keyword;
         }
 
-        var news = await query
+        var result = await query
             .OrderByDescending(item => item.PublishedAt)
             .ThenByDescending(item => item.NewsId)
-            .ToListAsync();
+            .ToPagedResultAsync(page, 9);
 
-        return View(news);
+        ViewBag.Pagination = result.Pagination(nameof(search), search);
+        return View(result.Items);
     }
 
+    [OutputCache(PolicyName = "Public60")]
     [HttpGet("Details/{id:int}")]
     public async Task<IActionResult> Details(int id)
     {

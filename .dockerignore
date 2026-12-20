@@ -1,0 +1,14 @@
+**/bin
+**/obj
+.git
+**/.vs
+**/.vscode
+**/TestResults
+**/node_modules
+BaoCaoDACS/project
+strix_runs
+.codex-bridge
+.gitnexus
+**/*.user
+errol.md
+.env

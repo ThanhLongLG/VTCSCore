@@ -28,7 +28,7 @@ public class NewsController : Controller
         _logger = logger;
     }
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
         var query = _context.News.AsNoTracking();
 
@@ -41,12 +41,14 @@ public class NewsController : Controller
             ViewBag.Search = keyword;
         }
 
-        var news = await query
+        var result = await query
             .OrderByDescending(item => item.PublishedAt)
             .ThenByDescending(item => item.NewsId)
-            .ToListAsync();
+            .ToPagedResultAsync(page, 10);
 
-        return View(news);
+        ViewBag.Pagination = result.Pagination(nameof(search), search);
+        ViewBag.TotalCount = result.TotalCount;
+        return View(result.Items);
     }
 
     public async Task<IActionResult> Details(int id)

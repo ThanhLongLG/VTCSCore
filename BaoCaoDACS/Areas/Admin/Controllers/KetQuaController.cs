@@ -5,7 +5,7 @@ using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using BaoCaoDACS.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using static System.Formats.Asn1.AsnWriter;
@@ -16,33 +16,30 @@ namespace BAO_CAO.Areas.Admin.Controllers
     [Authorize(Roles = SD.Role_Admin)]
     public class KetQuaController : Controller
     {
-        private readonly INguoidungreponsitory _nguoidungreponsitory;
-        private readonly ITranDaureponsitory _tranDaureponsitory;
+        private readonly IScoreFormOptionsService _options;
         private readonly IKetquareponsitory _ketquareponsitory;
         private readonly ILoaiHinhreponsitory _loaihreponsitory;
         private readonly ILogger<KetQuaController> _logger;
         private readonly AppDbContext _context;
         private readonly IRankingService _rankingService;
         public KetQuaController(
-            INguoidungreponsitory nguoidungreponsitory,
+            IScoreFormOptionsService options,
             ILogger<KetQuaController> logger,
             AppDbContext context,
-            ITranDaureponsitory tranDaureponsitory,
             IKetquareponsitory ketquareponsitory,
             ILoaiHinhreponsitory loaihreponsitory,
             IRankingService rankingService)
         {
-            _tranDaureponsitory = tranDaureponsitory;
+            _options = options;
             _ketquareponsitory = ketquareponsitory;
             _loaihreponsitory = loaihreponsitory;
-            _nguoidungreponsitory = nguoidungreponsitory;
             _logger = logger;
             _context = context;
             _rankingService = rankingService;
         }
 
         // Danh sách kết quả
-        public async Task<IActionResult> Index(string? searchString)
+        public async Task<IActionResult> Index(string? searchString, int page = 1)
         {
             try
             {
@@ -58,7 +55,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                          score.match.Tournament.Name.Contains(keyword)));
                 }
 
-                var tournamentGroups = await query
+                var result = await query
                     .GroupBy(score => new
                     {
                         score.match.TournamentID,
@@ -74,13 +71,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     })
                     .OrderBy(group => group.TournamentId == null)
                     .ThenBy(group => group.TournamentName)
-                    .ToListAsync();
+                    .ThenBy(group => group.TournamentId)
+                    .ToPagedResultAsync(page, 10);
+                ViewBag.Pagination = result.Pagination(nameof(searchString), searchString);
+                ViewBag.TotalCount = result.TotalCount;
 
                 return View(new ResultAdminIndexViewModel
                 {
                     SearchValue = keyword,
-                    TotalResults = tournamentGroups.Sum(group => group.ResultCount),
-                    TournamentGroups = tournamentGroups
+                    TotalResults = await query.CountAsync(),
+                    TournamentGroups = result.Items
                 });
             }
             catch (Exception ex)
@@ -118,102 +118,6 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToListAsync();
 
             return PartialView("_TournamentResults", results);
-        }
-
-       
-
-        // Phương thức hỗ trợ chuẩn bị dropdown
-        private async Task PrepareDropdownLists(Socre score)
-        {
-            // Chuẩn bị danh sách Participant
-            ViewBag.Participants = (await _context.Participants.ToListAsync())
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID,
-                    Text = p.FullName,
-                    Selected = p.ParticipantID == score.ParticipantId
-                })
-                .ToList();
-
-            // Chuẩn bị danh sách Match
-            ViewBag.Matches = (await _context.match.ToListAsync())
-                .Select(m => new SelectListItem
-                {
-                    Value = m.MatchId,
-                    Text = $"Trận {m.MatchId}",
-                    Selected = m.MatchId == score.MatchId
-                })
-                .ToList();
-        }
-
-        private async Task<IEnumerable<SelectListItem>> GetTournamentSelectList(int? selectedId = null)
-        {
-            return (await _context.Tournaments.ToListAsync())
-                .Select(t => new SelectListItem
-                {
-                    Value = t.TournamentID.ToString(),
-                    Text = t.Name,
-                    Selected = t.TournamentID == selectedId
-                })
-                .ToList();
-        }
-        private async Task<IEnumerable<SelectListItem>> GetParticipantByTournament(int? tournamentId)
-        {
-            if (tournamentId == null)
-                return new List<SelectListItem>();
-
-            return await _context.Participants
-                .Where(p => p.TournamentID == tournamentId)
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID,
-                    Text = p.FullName
-                })
-                .ToListAsync();
-        }
-
-
-       
-        private async Task<IEnumerable<SelectListItem>> GetMatchSelectListByTournament(int? tournamentId)
-        {
-            if (tournamentId == null)
-                return new List<SelectListItem>();
-
-            return await _context.match
-                .Where(m => m.TournamentID == tournamentId)
-                .Select(m => new SelectListItem
-                {
-                    Value = m.MatchId,
-                    Text = $"Trận {m.MatchId} - {m.Date} - {m.LoaiHinhThiDau.Name}"
-                })
-                .ToListAsync();
-        }
-
-        private async Task<IEnumerable<SelectListItem>> GetParticipantSelectList(string selectedId = "")
-        {
-            return (await _context.Participants.ToListAsync())
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID,
-                    Text = p.FullName,
-                    Selected = p.ParticipantID == selectedId
-                })
-                .ToList();
-        }
-
-        private async Task<IEnumerable<SelectListItem>> GetMatchSelectList(string selectedId = "")
-        {
-  
-            return (await _context.match
-                .Include(m => m.LoaiHinhThiDau)
-                .ToListAsync())
-                   .Select(m => new SelectListItem
-                   {
-                       Value = m.MatchId,
-                       Text = $"Trận {m.MatchId}-{m.Vongdau}-{m.Date}--{m.LoaiHinhThiDau?.Name}", 
-                       Selected = m.MatchId == selectedId
-                   })
-                   .ToList();
         }
 
         // Chi tiết kết quả
@@ -316,25 +220,8 @@ namespace BAO_CAO.Areas.Admin.Controllers
 
         private async Task PrepareDropdownListsForScore(Socre score)
         {
-            // Lấy danh sách Participants
-            ViewBag.Participants = (await _nguoidungreponsitory.GetAllAsync())
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID,
-                    Text = p.FullName,
-                    Selected = p.ParticipantID == score.ParticipantId
-                })
-                .ToList();
-
-            // Lấy danh sách Matches
-            ViewBag.Matches = (await _tranDaureponsitory.GetAllAsync())
-                .Select(m => new SelectListItem
-                {
-                    Value = m.MatchId,
-                    Text = $"Trận {m.Vongdau}-{m.Date}-{m.LoaiHinhThiDau?.Name}",
-                    Selected = m.MatchId == score.MatchId
-                })
-                .ToList();
+            ViewBag.Participants = await _options.GetParticipantSelectList(score.ParticipantId);
+            ViewBag.Matches = await _options.GetMatchSelectList(score.MatchId);
         }
 
         // Xóa kết quả
@@ -358,7 +245,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             try
             {
                 var score = await _ketquareponsitory.GetByIdAsync(id);
-                var match = await _context.match.FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
+                var match = await _context.match.AsNoTracking().FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
 
 
                 await _ketquareponsitory.DeleteAsync(id);
@@ -378,51 +265,6 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 TempData["ErrorMessage"] = "Không thể xóa kết quả này.";
                 return RedirectToAction(nameof(Index));
             }
-        }
-
-        private async Task PrepareDropdowns(Socre? selectedKetQua = null)
-        {
-            // Danh sách participant
-            ViewBag.Participants = await _context.Participants
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID.ToString(),
-                    Text = p.FullName,
-                    Selected = selectedKetQua != null && p.ParticipantID == selectedKetQua.ParticipantId
-                })
-                .ToListAsync();
-
-            // Danh sách match
-            ViewBag.Matches = await _context.match
-                .Select(m => new SelectListItem
-                {
-                    Value = m.MatchId.ToString(),
-                    Text = $"Trận {m.MatchId} - {m.Date:dd/MM/yyyy}",
-                    Selected = selectedKetQua != null && m.MatchId == selectedKetQua.MatchId
-                })
-                .ToListAsync();
-        }
-        private async Task PrepareDropdowns(string selectedParticipantId = "", string selectedMatchId = "")
-        {
-            // Danh sách Participant
-            ViewBag.Participants = await _context.Participants
-                .Select(p => new SelectListItem
-                {
-                    Value = p.ParticipantID,
-                    Text = $"{p.FullName} - {p.tuoi}",
-                    Selected = p.ParticipantID == selectedParticipantId
-                })
-                .ToListAsync();
-
-            // Danh sách Match
-            ViewBag.Matches = await _context.match
-                .Select(m => new SelectListItem
-                {
-                    Value = m.MatchId,
-                    Text = $"Trận {m.MatchId} - {m.Date:dd/MM/yyyy}",
-                    Selected = m.MatchId == selectedMatchId
-                })
-                .ToListAsync();
         }
 
         [HttpGet]
@@ -451,7 +293,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 take);
 
             // Loại bỏ trường hợp đã được thêm vào match (để không trùng)
-            var existParticipantIds = await _context.socre
+            var existParticipantIds = await _context.socre.AsNoTracking()
                 .Where(s => s.MatchId == matchId)
                 .Select(s => s.ParticipantId)
                 .ToListAsync();
@@ -470,7 +312,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
 
             if (!string.IsNullOrEmpty(matchId))
             {
-                var match = await _context.match.FirstOrDefaultAsync(m => m.MatchId == matchId);
+                var match = await _context.match.AsNoTracking().FirstOrDefaultAsync(m => m.MatchId == matchId);
                 if (match == null)
                 {
                     ModelState.AddModelError("", "Trận đấu không tồn tại");
@@ -480,10 +322,6 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 tournamentId = match.TournamentID;
                 model.MatchId = matchId;
             }
-
-            ViewBag.Tournaments = await GetTournamentSelectList(tournamentId);
-            ViewBag.Matches = await GetMatchSelectListByTournament(tournamentId);
-            ViewBag.Participants = await GetParticipantByTournament(tournamentId);
 
             await PrepareDropdownsForAdd(model);
 
@@ -521,23 +359,14 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 tournamentId = match?.TournamentID;
             }
 
-            ViewBag.Tournaments = await GetTournamentSelectList(tournamentId);
-            ViewBag.Matches = await GetMatchSelectListByTournament(tournamentId);
-            ViewBag.Participants = await GetParticipantByTournament(tournamentId);
+            ViewBag.Tournaments = await _options.GetTournamentSelectList(tournamentId);
+            ViewBag.Matches = await _options.GetMatchSelectListByTournament(tournamentId);
+            ViewBag.Participants = await _options.GetParticipantByTournament(tournamentId);
         }
         [HttpGet]
         public async Task<IActionResult> GetMatchesByTournament(int tournamentId)
         {
-            var matches = await _context.match
-                .Where(m => m.TournamentID == tournamentId)
-                .Include(m => m.LoaiHinhThiDau)
-                .ToListAsync();
-
-            var options = matches.Select(m => new SelectListItem
-            {
-                Value = m.MatchId,
-                Text = $"Trận {m.MatchId} - {m.Date:dd/MM/yyyy} - {m.LoaiHinhThiDau?.Name}"
-            }).ToList();
+            var options = await _options.GetMatchOptions(tournamentId);
 
             // Trả về HTML <option> để dùng với .load()
             return PartialView("_Options", options);
@@ -546,16 +375,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> GetParticipantsByTournament(int tournamentId)
         {
-            var participants = await _context.Participants
-                .Where(p => p.TournamentID == tournamentId)
-                .ToListAsync();
-
-            var options = participants.Select(p => new SelectListItem
-            {
-                Value = p.ParticipantID,
-                Text = p.FullName
-            }).ToList();
-
+            var options = await _options.GetParticipantByTournament(tournamentId);
             return PartialView("_Options", options);
         }
 
@@ -575,7 +395,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 ModelState.Remove("participant");
                 ModelState.Remove("match");
 
-                var existingScore = await _context.socre
+                var existingScore = await _context.socre.AsNoTracking()
                     .FirstOrDefaultAsync(s =>
                         s.ParticipantId == score.ParticipantId &&
                         s.MatchId == score.MatchId);
@@ -588,7 +408,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
-                var participant = await _context.Participants
+                var participant = await _context.Participants.AsNoTracking()
                     .FirstOrDefaultAsync(p => p.ParticipantID == score.ParticipantId);
 
                 if (participant == null)
@@ -599,7 +419,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     return View(score);
                 }
 
-                var match = await _context.match
+                var match = await _context.match.AsNoTracking()
                     .Include(m => m.LoaiHinhThiDau)
                     .FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
 

@@ -36,4 +36,9 @@ jobs:
           node-version: '20'
 
       - run: node BaoCaoDACS.Tests/custom-select.opt-in.test.js
-      - run: dotnet run --project BaoCaoDACS.Tests -c Release
+      - run: dotnet test BaoCaoDACS.Tests -c Release --no-build --collect:"XPlat Code Coverage" --results-directory ./TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: ./TestResults

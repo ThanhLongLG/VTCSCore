@@ -1,0 +1,23 @@
+@model PaginationModel
+@{
+    string? PageUrl(int number) => Url.Action("Index", new RouteValueDictionary(Model.RouteValues) { ["page"] = number });
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="my-3">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page > 1 ? PageUrl(Model.Page - 1) : null)">Trước</a>
+            </li>
+            @for (var number = Math.Max(1, Model.Page - 2); number <= Math.Min(Model.TotalPages, Model.Page + 2); number++)
+            {
+                <li class="page-item @(number == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@PageUrl(number)" aria-current="@(number == Model.Page ? "page" : null)">@number</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@(Model.Page < Model.TotalPages ? PageUrl(Model.Page + 1) : null)">Sau</a>
+            </li>
+        </ul>
+    </nav>
+}

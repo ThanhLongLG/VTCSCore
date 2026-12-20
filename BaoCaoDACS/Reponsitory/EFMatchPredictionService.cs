@@ -1,55 +1,44 @@
 ﻿using System.Drawing.Printing;
 using BaoCaoDACS.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.ML;
+using BaoCaoDACS.Services;
+using Microsoft.Extensions.ML;
 
 namespace BaoCaoDACS.Reponsitory
 {
     public class EFMatchPredictionService : IMatchPredictionService
     {
-        private readonly MLContext _mlContext;
-        private readonly ITransformer _model;
+        private readonly PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> _pool;
         private readonly AppDbContext _context;
         const float DEFAULT_RATING = 1000f;
-        public EFMatchPredictionService(AppDbContext context)
+        public EFMatchPredictionService(
+            AppDbContext context,
+            PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> pool)
         {
-            _context = context; // Gán _context từ DI
-            _mlContext = new MLContext();
-
-            // Kiểm tra file model tồn tại để tránh lỗi
-            var modelPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/Models/match_predictor.zip");
-            if (!File.Exists(modelPath))
-            {
-                throw new FileNotFoundException($"Model file not found: {modelPath}. Please train and save the model first.");
-            }
-
-            using var fs = File.OpenRead(modelPath);
-            _model = _mlContext.Model.Load(fs, out _);
+            _context = context;
+            _pool = pool;
         }
 
         public float PredictWinRate(MatchTrainingSample input)
         {
-            var engine = _mlContext.Model.CreatePredictionEngine<
-                MatchTrainingSample, MatchPredictionOutput>(_model);
-
-            var result = engine.Predict(input);
+            var result = _pool.Predict(modelName: MlModelNames.ModelName, example: input);
             return result.Probability * 100f;
         }
 
-        public float GetRatingBeforeMatch(string? userId, int? tournamentId, DateTime matchDate)
+        public async Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate)
         {
             try
             {
                     const float DEFAULT_RATING = 1000f;
                 if (string.IsNullOrWhiteSpace(userId) || tournamentId is null) return DEFAULT_RATING;
 
-                var rating = _context.TournamentRankings
+                var rating = await _context.TournamentRankings.AsNoTracking()
                     .Where(r => r.UserId == userId
                              && r.TournamentId == tournamentId.Value
                              && r.UpdatedAt <= matchDate)
                     .OrderByDescending(r => r.UpdatedAt)
                     .Select(r => (float?)r.Rating)
-                    .FirstOrDefault();
+                    .FirstOrDefaultAsync();
 
                 return rating ?? DEFAULT_RATING;
 

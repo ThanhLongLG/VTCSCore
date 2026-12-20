@@ -38,7 +38,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> SoNguoiThamGiaTheoThang()
         {
-            var data = await _context.Tournaments
+            var data = await _context.Tournaments.AsNoTracking()
                 .Where(t => t.participant.Any())
                 .GroupBy(t => new { t.StartDate.Year, t.StartDate.Month })
                 .Select(g => new {

@@ -42,19 +42,24 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             _IloaiHinhreponsitory = iloaiHinhreponsitory;
         }
 
-        public async Task<IActionResult> Index(string? searchValue)
+        public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
-            var participantCounts = _context.Participants
-               .Where(p => p.TournamentID != null)
+            var result = await _igaiDaureponsitory.Query(searchValue)
+                .OrderBy(t => t.TournamentID)
+                .ToPagedResultAsync(page, 10);
+            var ids = result.Items.Select(t => t.TournamentID).ToList();
+            var participantCounts = await _context.Participants.AsNoTracking()
+               .Where(p => p.TournamentID.HasValue && ids.Contains(p.TournamentID.Value))
                .GroupBy(p => p.TournamentID)
-               .ToDictionary(g => g.Key, g => g.Count());
+               .ToDictionaryAsync(g => g.Key, g => g.Count());
 
             // Lưu vào ViewBag để sử dụng trong view
             ViewBag.ParticipantCounts = participantCounts;
 
-            var tournaments = await _igaiDaureponsitory.GetAllAsync(searchValue);
+            ViewBag.Pagination = result.Pagination(nameof(searchValue), searchValue);
+            ViewBag.TotalCount = result.TotalCount;
             ViewBag.searchValue = searchValue;
-            return View(tournaments);
+            return View(result.Items);
         }
         public async Task<IActionResult> Add()
         {

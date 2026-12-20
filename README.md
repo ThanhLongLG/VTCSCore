@@ -22,11 +22,52 @@
 | Thanh toán | VNPay và MoMo (sandbox) |
 | Cập nhật trạng thái giải | `TournamentStatusBackgroundService` chạy nền bằng `BackgroundService` |
 
+## Kiến trúc
+
+```mermaid
+flowchart TD
+    browser[Trình duyệt] --> mvc["ASP.NET Core MVC · Controllers và Areas"]
+    mvc --> services["Dịch vụ đăng ký, chia nhánh và xếp hạng Elo"]
+    services --> ef[EF Core] --> db[(SQL Server)]
+    mvc --> upload[ImageUploadService] --> images["wwwroot/images"]
+    mvc --> predict[Dịch vụ dự đoán] --> pool[PredictionEnginePool]
+    pool --> model["ML.NET · wwwroot/Models/match_predictor.zip"]
+    mvc --> payment[Dịch vụ thanh toán] --> gateway["VNPay và MoMo · sandbox"]
+    worker["TournamentStatusBackgroundService cập nhật trạng thái giải"] --> ef
+```
+
+## Điểm kỹ thuật nổi bật
+
+- Máy chủ gán quyền khách hàng khi đăng ký. Chỉ quản trị viên và nhân viên được chấm điểm.
+- `ImageUploadService` kiểm tra kích thước, phần mở rộng và chữ ký tệp. Tên ảnh do máy chủ tạo bằng GUID.
+- `PredictionEnginePool` nạp mô hình một lần và cấp bộ dự đoán riêng cho các yêu cầu đồng thời.
+- Các trang danh sách dùng truy vấn bất đồng bộ, phân trang và `AsNoTracking()` khi chỉ đọc dữ liệu.
+- Ứng dụng nén phản hồi và lưu kết quả trang tin công khai trong 60 giây.
+- `TournamentRegistrationService` xử lý đăng ký giải. `ScoreFormOptionsService` chuẩn bị các lựa chọn cho biểu mẫu chấm điểm.
+- `AddApplicationServices` tập trung phần đăng ký dịch vụ trong thư mục `Extensions/`.
+- Bộ kiểm thử xUnit dùng `WebApplicationFactory`, EF Core InMemory và xác thực giả lập cho kiểm thử tích hợp. CI đo độ bao phủ mã.
+
 ## Ảnh chụp màn hình
 
 TODO — Bổ sung ảnh lịch thi đấu tại `docs/screenshots/lich-thi-dau.png` và ảnh nhánh đấu tại `docs/screenshots/nhanh-dau.png`.
 
-## Yêu cầu
+## Chạy bằng Docker
+
+Cài Docker có hỗ trợ Compose. Từ thư mục gốc của kho mã, sao chép tệp cấu hình mẫu.
+
+```sh
+cp .env.example .env
+```
+
+Đổi `MSSQL_SA_PASSWORD` trong `.env`. Nếu cần tài khoản quản trị, điền cả `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`. Chỉ dùng cấu hình này để chạy thử trên máy cá nhân.
+
+```sh
+docker compose up --build
+```
+
+Mở [http://localhost:8080](http://localhost:8080). Compose chờ SQL Server sẵn sàng rồi khởi động ứng dụng trong môi trường `Development`. Ứng dụng áp dụng migration trước khi tạo vai trò và tài khoản. Tùy chọn `Database:MigrateOnStartup` mặc định tắt và được bật trong Compose.
+
+## Yêu cầu khi chạy trực tiếp
 
 - .NET 8 SDK.
 - SQL Server hoặc SQL Server Express LocalDB với xác thực Windows.
@@ -95,10 +136,10 @@ Chương trình ghi mô hình `match_predictor.zip` và báo cáo đánh giá `m
 
 ## Chạy kiểm thử
 
-Chạy bộ kiểm thử C# dạng ứng dụng console, sau đó kiểm tra hành vi của thành phần chọn tùy chỉnh bằng Node.js.
+Chạy bộ kiểm thử xUnit, sau đó kiểm tra hành vi của thành phần chọn tùy chỉnh bằng Node.js.
 
 ```sh
-dotnet run --project BaoCaoDACS.Tests
+dotnet test BaoCaoDACS.Tests
 node BaoCaoDACS.Tests/custom-select.opt-in.test.js
 ```
 
@@ -110,6 +151,7 @@ BaoCaoDACS/               Ứng dụng web
 │   ├── Admin/            Quản trị giải đấu
 │   └── Identity/         Tài khoản và xác thực
 ├── Controllers/          Xử lý yêu cầu
+├── Extensions/           Đăng ký dịch vụ ứng dụng
 ├── Models/               Mô hình dữ liệu
 ├── Reponsitory/          Truy cập dữ liệu và xử lý nghiệp vụ
 ├── Services/             Dịch vụ ứng dụng
@@ -119,6 +161,8 @@ BaoCaoDACS/               Ứng dụng web
 └── wwwroot/              Tệp tĩnh và mô hình dự đoán
 BaoCaoDACS.MLTrain/       Huấn luyện và đánh giá mô hình
 BaoCaoDACS.Tests/         Kiểm thử C# và JavaScript
+├── Unit/                 Kiểm thử đơn vị
+└── Integration/          Kiểm thử tích hợp
 ```
 
 ## Đóng góp
@@ -126,6 +170,8 @@ BaoCaoDACS.Tests/         Kiểm thử C# và JavaScript
 Xem [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo nhánh và mở Pull Request.
 
 ## Bảo mật
+
+Xem [báo cáo rà soát bảo mật](docs/security-audit.md). Ứng dụng vẫn ghi nhận đăng ký trước khi xác nhận thanh toán. Chỉ dùng tính năng này để demo.
 
 Nếu phát hiện lỗ hổng, hãy [gửi báo cáo riêng tư](SECURITY.md).
 

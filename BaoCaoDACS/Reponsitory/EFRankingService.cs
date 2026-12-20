@@ -384,10 +384,10 @@ namespace BaoCaoDACS.Reponsitory
 
 
         // ===== Elo  =====
-        private static float Expected(float ra, float rb)
+        internal static float Expected(float ra, float rb)
             => 1f / (1f + (float)Math.Pow(10, (rb - ra) / 400f));
 
-        private static int CalcTier(float rating)
+        internal static int CalcTier(float rating)
         {
             if (rating < 900) return 0;     // Bronze
             if (rating < 1100) return 1;    // Silver

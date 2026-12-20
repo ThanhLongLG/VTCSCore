@@ -3,6 +3,7 @@ using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BaoCaoDACS.Areas.Admin.Controllers
 {
@@ -47,7 +48,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         public async Task<IActionResult> CreateQuickData()
         {
             // Check if there's already data
-            if (!_context.loaiHinhThiDau.Any())
+            if (!await _context.loaiHinhThiDau.AnyAsync())
             {
                 // Add some sample data
                 _context.loaiHinhThiDau.AddRange(

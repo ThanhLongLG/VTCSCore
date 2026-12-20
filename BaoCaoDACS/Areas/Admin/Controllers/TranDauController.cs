@@ -46,7 +46,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             _matchCreationService = matchCreationService;
         }
 
-        public async Task<IActionResult> Index(string? searchValue)
+        public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
             var keyword = searchValue?.Trim();
             var query = _context.match.AsNoTracking();
@@ -59,7 +59,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     (match.Tournament != null && match.Tournament.Name.Contains(keyword)));
             }
 
-            var tournamentGroups = await query
+            var result = await query
                 .GroupBy(match => new
                 {
                     match.TournamentID,
@@ -75,13 +75,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 })
                 .OrderBy(group => group.TournamentId == null)
                 .ThenBy(group => group.TournamentName)
-                .ToListAsync();
+                .ThenBy(group => group.TournamentId)
+                .ToPagedResultAsync(page, 10);
+            ViewBag.Pagination = result.Pagination(nameof(searchValue), searchValue);
+            ViewBag.TotalCount = result.TotalCount;
 
             return View(new MatchAdminIndexViewModel
             {
                 SearchValue = keyword,
-                TotalMatches = tournamentGroups.Sum(group => group.MatchCount),
-                TournamentGroups = tournamentGroups
+                TotalMatches = await query.CountAsync(),
+                TournamentGroups = result.Items
             });
         }
 
@@ -211,16 +214,16 @@ namespace BAO_CAO.Areas.Admin.Controllers
             }
 
             // Phương thức helper để chuẩn bị dropdown giải đấu, sử dụng int? thay vì string
-            private void PrepareToumamentDropdown(int? selectedTournamentId = null)
+            private async Task PrepareToumamentDropdownAsync(int? selectedTournamentId = null)
             {
-                var tournaments = _context.Tournaments
+                var tournaments = await _context.Tournaments.AsNoTracking()
                     .Select(t => new SelectListItem
                     {
                         Value = t.TournamentID.ToString(),
                         Text = t.Name,
                         Selected = t.TournamentID == selectedTournamentId
                     })
-                    .ToList();
+                    .ToListAsync();
 
                 // Thêm tùy chọn "Không tham gia giải đấu"
                 tournaments.Insert(0, new SelectListItem
@@ -281,7 +284,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 .ToList();
             ViewBag.LoaiHinhThiDauList = loaiHinhThiDauList;
 
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(tournaments, "TournamentID", "Name", match.TournamentID);
 
             return View(match);
@@ -341,7 +344,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                     ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật khách hàng: " + ex.Message);
                 }
             }
-            var tournaments = await _context.Tournaments.ToListAsync();
+            var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();
             ViewBag.Tournaments = new SelectList(tournaments, "TournamentID", "Name", match.TournamentID);
             return View(match);
         }

@@ -7,7 +7,7 @@ namespace BaoCaoDACS.Reponsitory
     {
         float PredictWinRate(MatchTrainingSample input);
 
-        float GetRatingBeforeMatch(string? userId, int? tournamentId, DateTime matchDate);
+        Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate);
     }
 
 }

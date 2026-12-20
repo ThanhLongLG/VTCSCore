@@ -30,7 +30,7 @@
     <div class="card-header vct-panel__header d-flex justify-content-between align-items-center gap-3 flex-wrap">
         <div>
             <h2 class="h4 mb-1">Danh sách bài viết</h2>
-            <span class="vct-page-subtitle">@Model.Count bài viết</span>
+            <span class="vct-page-subtitle">@ViewBag.TotalCount bài viết</span>
         </div>
         <a asp-action="Create" class="vct-btn vct-btn--gold">
             <i class="bi bi-plus-lg"></i> Tạo tin mới
@@ -123,4 +123,5 @@
             </table>
         </div>
     </div>
+    @await Html.PartialAsync("_Pagination", (BaoCaoDACS.Models.PaginationModel)ViewBag.Pagination)
 </section>
