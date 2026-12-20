@@ -95,10 +95,10 @@ Chương trình ghi mô hình `match_predictor.zip` và báo cáo đánh giá `m
 
 ## Chạy kiểm thử
 
-Chạy bộ kiểm thử C# dạng ứng dụng console, sau đó kiểm tra hành vi của thành phần chọn tùy chỉnh bằng Node.js.
+Chạy bộ kiểm thử xUnit, sau đó kiểm tra hành vi của thành phần chọn tùy chỉnh bằng Node.js.
 
 ```sh
-dotnet run --project BaoCaoDACS.Tests
+dotnet test BaoCaoDACS.Tests
 node BaoCaoDACS.Tests/custom-select.opt-in.test.js
 ```
 
