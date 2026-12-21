@@ -160,6 +160,7 @@ function submitMatchResult(matchResult) {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value,
                 },
                 body: JSON.stringify(payload)
             })

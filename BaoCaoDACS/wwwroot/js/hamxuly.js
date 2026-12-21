@@ -186,6 +186,7 @@ async function handleSubmitTeamScore() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value,
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify(teamData)

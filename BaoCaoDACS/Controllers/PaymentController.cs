@@ -75,6 +75,8 @@ namespace BaoCaoDACS.Controllers
             }
         }
         [HttpGet]
+        // VNPay redirects the browser here without an application antiforgery token.
+        [IgnoreAntiforgeryToken]
         public IActionResult PaymentCallbackVnpay()
         {
             var response = _vnPayService.PaymentExecute(Request.Query);

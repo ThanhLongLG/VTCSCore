@@ -2,12 +2,14 @@ using BAO_CAO.Models;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Extensions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddOutputCache(o => o.AddPolicy("Public60", b =>
     b.Expire(TimeSpan.FromSeconds(60)).SetVaryByQuery("*")));
