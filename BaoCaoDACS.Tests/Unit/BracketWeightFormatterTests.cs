@@ -21,9 +21,15 @@ public class BracketWeightFormatterTests
         Assert.False(string.IsNullOrWhiteSpace(result.Error));
     }
 
-    [Fact(Skip = "Bug: Empty input throws InvalidOperationException when reading the minimum weight.")]
-    public void Empty_group_returns_failure() =>
-        Assert.False(Format().Succeeded);
+    [Fact]
+    public void Empty_group_returns_failure()
+    {
+        var result = Format();
+        Assert.False(result.Succeeded);
+        Assert.Null(result.Value);
+        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        Assert.Equal("Chưa có vận động viên nào được chọn để lập sơ đồ.", result.Error);
+    }
 
     [Theory]
     [InlineData(60f, 60f, "60 kg")]
