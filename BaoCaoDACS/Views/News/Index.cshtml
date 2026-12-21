@@ -19,7 +19,7 @@
     {
         <section class="vct-news-featured" aria-labelledby="featured-news-title">
             <a asp-action="Details" asp-route-id="@featuredNews.NewsId" class="vct-news-featured__image">
-                <img src="@(featuredNews.ImageUrl ?? "/images/anime3.png")" alt="@featuredNews.Title" />
+                <img src="@(featuredNews.ImageUrl ?? "/img/anime3.png")" alt="@featuredNews.Title" />
                 <span class="vct-news-featured__number" aria-hidden="true">01</span>
             </a>
             <div class="vct-news-featured__body">
@@ -60,7 +60,7 @@
                         var item = latestNews[index];
                         <article class="vct-news-card">
                             <a asp-action="Details" asp-route-id="@item.NewsId" class="vct-news-card__image">
-                                <img src="@(item.ImageUrl ?? "/images/anime3.png")" alt="@item.Title" loading="lazy" />
+                                <img src="@(item.ImageUrl ?? "/img/anime3.png")" alt="@item.Title" loading="lazy" />
                                 <span>@((index + 2).ToString("D2"))</span>
                             </a>
                             <div class="vct-news-card__body">
