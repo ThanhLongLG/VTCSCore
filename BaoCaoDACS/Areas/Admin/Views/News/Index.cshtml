@@ -18,14 +18,6 @@
     <p class="vct-page-subtitle">Tạo, chỉnh sửa, xuất bản và đặt thời hạn hiển thị cho các bài viết.</p>
 </header>
 
-@if (TempData["SuccessMessage"] is string successMessage)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i>@successMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-    </div>
-}
-
 <section class="card vct-panel">
     <div class="card-header vct-panel__header d-flex justify-content-between align-items-center gap-3 flex-wrap">
         <div>

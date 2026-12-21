@@ -539,20 +539,6 @@
     }
 </style>
 @section Scripts {
-    <script>
-        @if (TempData["ScoringWarning"] is string scoringWarning)
-        {
-            <text>
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Chưa đến ngày thi đấu',
-                    text: @Json.Serialize(scoringWarning),
-                    confirmButtonText: 'Đã hiểu'
-                });
-            </text>
-        }
-
-    </script>
     @if (canScore)
     {
     <script>

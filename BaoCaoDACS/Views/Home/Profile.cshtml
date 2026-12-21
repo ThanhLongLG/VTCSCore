@@ -19,14 +19,6 @@
         </a>
     </div>
 
-    @if (TempData["SuccessMessage"] is string successMessage)
-    {
-        <div class="vct-profile-alert vct-profile-alert--success" role="status">
-            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-            <span>@successMessage</span>
-        </div>
-    }
-
     @if (Model == null)
     {
         <div class="vct-profile-empty">

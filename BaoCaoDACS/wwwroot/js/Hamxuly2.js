@@ -14,7 +14,8 @@ window.initWeaponScoring = function () {
     }
 }
 
-function handleSubmitWeaponScore() {
+function handleSubmitWeaponScore(event) {
+    const submitButton = event.currentTarget;
     // Lấy thông tin điểm số
     const finalScore = document.getElementById('final-weapon-score')?.textContent || '0.0';
     const techScore = document.getElementById('weapon-tech-score')?.textContent || '0.0';
@@ -69,6 +70,7 @@ function handleSubmitWeaponScore() {
             localStorage.setItem(`weaponScore_${currentMatchId}_${blueParticipantId}`, JSON.stringify(performanceData));
 
             // Gửi dữ liệu tới server
+            submitButton.disabled = true;
             fetch('/ChamDiem/SubmitPerformanceScore', {
                 method: 'POST',
                 headers: {
@@ -106,6 +108,9 @@ function handleSubmitWeaponScore() {
                         icon: 'warning',
                         confirmButtonText: 'Đóng'
                     });
+                })
+                .finally(() => {
+                    submitButton.disabled = false;
                 });
         }
     });

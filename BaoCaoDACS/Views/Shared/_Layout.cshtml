@@ -95,6 +95,7 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            <partial name="_FlashMessages" />
             @RenderBody()
         </main>
     </div>
@@ -180,6 +181,7 @@
     <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
     <script src="~/js/custom-select.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/ui-feedback.js" asp-append-version="true"></script>
     <script src="https://www.gstatic.com/dialogflow-console/fast/messenger/bootstrap.js?v=1"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
