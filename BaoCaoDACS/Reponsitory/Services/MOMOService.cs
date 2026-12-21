@@ -16,12 +16,30 @@ namespace BaoCaoDACS.Reponsitory.Services
         {
             _options = options;
         }
-        public async Task<MomoCreatePaymentResponseModel> CreatePaymentAsync(MomoInfoModel model)
+        public bool ValidateIpnSignature(MomoIpn ipn)
+        {
+            var options = _options.Value;
+            if (string.IsNullOrEmpty(options.SecretKey) || string.IsNullOrEmpty(options.AccessKey)
+                || ipn.Signature?.Length != 64)
+                return false;
+
+            var rawHash = string.Create(CultureInfo.InvariantCulture,
+                $"accessKey={options.AccessKey}&amount={ipn.Amount}&extraData={ipn.ExtraData}" +
+                $"&message={ipn.Message}&orderId={ipn.OrderId}&orderInfo={ipn.OrderInfo}" +
+                $"&orderType={ipn.OrderType}&partnerCode={ipn.PartnerCode}&payType={ipn.PayType}" +
+                $"&requestId={ipn.RequestId}&responseTime={ipn.ResponseTime}" +
+                $"&resultCode={ipn.ResultCode}&transId={ipn.TransId}");
+            var expected = ComputeHmacSha256(rawHash, options.SecretKey);
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(ipn.Signature));
+        }
+
+        public async Task<MomoCreatePaymentResponseModel> CreatePaymentAsync(MomoInfoModel model, string participantId)
         {
             model.OrderId = DateTime.UtcNow.Ticks.ToString();
             model.OrderInfo = $"Khách hàng: {model.FullName}. Nội dung: {model.OrderInfo}";
             string requestId = model.OrderId;
-            string extraData = "";
+            string extraData = Convert.ToBase64String(Encoding.UTF8.GetBytes(participantId));
 
             // 🔹 Chuỗi ký đúng chuẩn Momo v2
             string rawHash =
