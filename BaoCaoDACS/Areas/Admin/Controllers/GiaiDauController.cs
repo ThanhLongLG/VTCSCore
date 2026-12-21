@@ -1,6 +1,4 @@
 ﻿using BaoCaoDACS.Services;
-using System.Drawing.Printing;
-using BAO_CAO.Areas.Admin.Controllers;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Reponsitory;
@@ -16,17 +14,13 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
     public class GiaiDauController : Controller
     {
 
-        private readonly INguoidungreponsitory _nguoidungreponsitory;
-        private readonly IGiaiDaureponsitory _igaiDaureponsitory;
-        private readonly ILogger<NguoiDungController> _logger;
+        private readonly IGiaiDaureponsitory _giaiDauRepository;
         private readonly AppDbContext _context;
         private readonly ILoaiHinhreponsitory _IloaiHinhreponsitory;
         private readonly IImageUploadService _images;
         private readonly IWebHostEnvironment _environment;
 
         public GiaiDauController(
-            INguoidungreponsitory nguoidungreponsitory,
-            ILogger<NguoiDungController> logger,
             IGiaiDaureponsitory giaiDaureponsitory,
             AppDbContext context,
             ILoaiHinhreponsitory iloaiHinhreponsitory,
@@ -35,16 +29,14 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         {
             _environment = environment;
             _images = images;
-            _igaiDaureponsitory = giaiDaureponsitory;
-            _nguoidungreponsitory = nguoidungreponsitory;
-            _logger = logger;
+            _giaiDauRepository = giaiDaureponsitory;
             _context = context;
             _IloaiHinhreponsitory = iloaiHinhreponsitory;
         }
 
         public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
-            var result = await _igaiDaureponsitory.Query(searchValue)
+            var result = await _giaiDauRepository.Query(searchValue)
                 .OrderBy(t => t.TournamentID)
                 .ToPagedResultAsync(page, 10);
             var ids = result.Items.Select(t => t.TournamentID).ToList();
@@ -154,7 +146,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         }
         public async Task<IActionResult> Display(int id)
         {
-            var giadau = await _igaiDaureponsitory.GetByIdAsync(id);
+            var giadau = await _giaiDauRepository.GetByIdAsync(id);
             if (giadau == null)
             {
                 return NotFound();
@@ -164,7 +156,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
 
         public async Task<IActionResult> Delete(int id)
         {
-            var giadau = await _igaiDaureponsitory.GetByIdAsync(id);
+            var giadau = await _giaiDauRepository.GetByIdAsync(id);
             if (giadau == null)
             {
                 return NotFound();
@@ -172,16 +164,16 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             return View(giadau);
         }
         [HttpPost, ActionName("Delete")]
-        public async Task<IActionResult> DeleteConfired(int id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var tournament = await _igaiDaureponsitory.GetByIdAsync(id);
+            var tournament = await _giaiDauRepository.GetByIdAsync(id);
             if (tournament == null)
             {
                 return NotFound();
             }
             try
             {
-                await _igaiDaureponsitory.DeleteAsync(id);
+                await _giaiDauRepository.DeleteAsync(id);
                 return RedirectToAction(nameof(Index));
             }
             catch (DbUpdateException ex)
@@ -197,7 +189,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Update(int id)
         {
-            var giadau = await _igaiDaureponsitory.GetByIdAsync(id);
+            var giadau = await _giaiDauRepository.GetByIdAsync(id);
             if (giadau == null)
             {
                 return NotFound();
@@ -245,7 +237,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             }
             try
             {
-                var existingTournament = await _igaiDaureponsitory.GetByIdAsync(id);
+                var existingTournament = await _giaiDauRepository.GetByIdAsync(id);
                 if (existingTournament == null)
                 {
                     return NotFound();
@@ -294,7 +286,7 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
                     return View(tournament);
                 }
 
-                await _igaiDaureponsitory.UpdateAsync(existingTournament);
+                await _giaiDauRepository.UpdateAsync(existingTournament);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }

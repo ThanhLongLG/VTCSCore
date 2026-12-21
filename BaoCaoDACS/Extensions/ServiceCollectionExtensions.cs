@@ -21,12 +21,16 @@ public static class ServiceCollectionExtensions
             .FromFile(modelName: MlModelNames.ModelName, filePath: modelPath, watchForChanges: false);
 
         services.AddScoped<INguoidungreponsitory, EFNguoiDungreponsitory>();
-        services.AddScoped<IGiaiDaureponsitory, MOMOService>();
+        services.AddScoped<IGiaiDaureponsitory, EFGiaiDauRepository>();
         services.AddScoped<ILoaiHinhreponsitory, EFLoaiHinheponsitory>();
         services.AddScoped<IKetquareponsitory, EFKetquareponsitory>();
         services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
         services.Configure<MomoOptionModel>(configuration.GetSection("MomoAPI"));
         services.AddScoped<ITournamentRegistrationService, TournamentRegistrationService>();
+        services.AddScoped<IScheduleService, ScheduleService>();
+        services.AddScoped<IParticipantProfileService, ParticipantProfileService>();
+        services.AddScoped<IResultManagementService, ResultManagementService>();
+        services.AddScoped<IScoringService, ScoringService>();
         services.AddScoped<IScoreFormOptionsService, ScoreFormOptionsService>();
         services.AddScoped<IImageUploadService, ImageUploadService>();
         services.AddScoped<IRankingService, EFRankingService>();

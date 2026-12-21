@@ -1,15 +1,14 @@
-﻿using System.Drawing.Printing;
-using BaoCaoDACS.Models;
+﻿using BaoCaoDACS.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BaoCaoDACS.Reponsitory
 {
-    public class MOMOService : IGiaiDaureponsitory
+    public class EFGiaiDauRepository : IGiaiDaureponsitory
     {
 
         private readonly AppDbContext _context;
 
-        public MOMOService(AppDbContext context)
+        public EFGiaiDauRepository(AppDbContext context)
         {
             _context = context;
         }
