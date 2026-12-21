@@ -113,7 +113,8 @@ function updatePerfFinalScore() {
     }
 }
 
-window.handleSubmitPerformanceScore = async function () {
+window.handleSubmitPerformanceScore = async function (event) {
+    const submitButton = event.currentTarget;
 
 
     // Lấy thông tin điểm số
@@ -164,6 +165,7 @@ window.handleSubmitPerformanceScore = async function () {
 
 
                 // Gửi dữ liệu tới server
+                submitButton.disabled = true;
                 const response = await fetch('/ChamDiem/SubmitPerformanceScore', {
                     method: 'POST',
                     headers: {
@@ -200,6 +202,9 @@ window.handleSubmitPerformanceScore = async function () {
                             text: error.message || 'Không thể lưu kết quả. Vui lòng thử lại.',
                             confirmButtonText: 'Đóng'
                         });
+                    })
+                    .finally(() => {
+                        submitButton.disabled = false;
                     });
             }
         }); 

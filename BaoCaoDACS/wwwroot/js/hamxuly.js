@@ -113,7 +113,8 @@ function attachTeamScoringEvents() {
 }
 
 
-async function handleSubmitTeamScore() {
+async function handleSubmitTeamScore(event) {
+    const submitButton = event.currentTarget;
     try {
         // Lấy thông tin điểm số
         const finalScore = document.getElementById('final-team-score')?.textContent || '0.0';
@@ -182,6 +183,7 @@ async function handleSubmitTeamScore() {
 
         if (confirmSubmit.isConfirmed) {
             // Gửi dữ liệu tới server
+            submitButton.disabled = true;
             const response = await fetch('/ChamDiem/SubmitPerformanceScore', {
                 method: 'POST',
                 headers: {
@@ -223,6 +225,8 @@ async function handleSubmitTeamScore() {
             text: error.message || 'Không thể lưu điểm. Vui lòng thử lại.',
             confirmButtonText: 'Đóng'
         });
+    } finally {
+        submitButton.disabled = false;
     }
 }
 function updateTeamFinalScore() {

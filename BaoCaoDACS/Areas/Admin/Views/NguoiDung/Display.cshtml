@@ -6,12 +6,11 @@
 <head>
 
     <link href="~/css/site.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 @if (Model == null)
 {
     <div class="alert alert-danger" role="alert">
-        <i class="fas fa-exclamation-triangle me-2"></i>
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
         Lỗi: Không tìm thấy thông tin người tham gia!
     </div>
 }
@@ -32,7 +31,7 @@ else
                         <div class="d-flex justify-content-between align-items-center">
                             <h6 class="mb-0">Chi tiết người tham gia</h6>
                             <a class="btn btn-light btn-sm" asp-action="Index">
-                                <i class="fas fa-arrow-left me-2"></i>Quay lại
+                                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Quay lại
                             </a>
                         </div>
                     </div>
@@ -43,7 +42,7 @@ else
                                     <table class="table table-striped table-hover">
                                         <tbody>
                                             <tr>
-                                                <th class="text-primary" style="width: 40%;">Mã người tham gia</th>
+                                                <th class="text-primary vct-col-40">Mã người tham gia</th>
                                                 <td>@Model.Participant.ParticipantID</td>
                                             </tr>
                                             <tr>

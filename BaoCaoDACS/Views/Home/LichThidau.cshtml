@@ -14,7 +14,7 @@
     <div class="card vct-schedule-panel mb-4">
         <div class="card-header vct-schedule-heading py-3">
             <h3 class="mb-0">
-                <i class="fas fa-calendar-alt me-2"></i>Lịch Thi Đấu
+                <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>Lịch Thi Đấu
             </h3>
             <span>Lịch trình và trạng thái các trận đấu</span>
         </div>
@@ -129,7 +129,7 @@
                                 }
                                 else
                                 {
-                                    <div class="winrate-row text-muted" style="font-size:0.8rem; margin-top:8px;">
+                                    <div class="winrate-row text-muted vct-winrate-empty">
                                         (Chưa có dự đoán)
                                     </div>
                                 }
@@ -168,7 +168,7 @@
                                     <button type="button"
                                             class="vct-btn vct-btn--score"
                                             onclick="xuLyChonGiaiDau2('@match.MatchId')">
-                                        <i class="fas fa-calculator"></i> Chấm điểm
+                                        <i class="bi bi-calculator" aria-hidden="true"></i> Chấm điểm
                                     </button>
                                 }
                                 else if (canScore)
@@ -177,7 +177,7 @@
                                             class="vct-btn vct-btn--score"
                                             disabled
                                             title="Chỉ được chấm điểm từ ngày @match.Date.ToString("dd/MM/yyyy")">
-                                        <i class="fas fa-lock"></i> Chưa đến ngày
+                                        <i class="bi bi-lock" aria-hidden="true"></i> Chưa đến ngày
                                     </button>
                                 }
 
@@ -185,7 +185,7 @@
                                    asp-action="ChiTietTranDau"
                                    asp-route-id="@match.MatchId"
                                    class="vct-btn vct-btn--ghost">
-                                    <i class="fas fa-eye"></i> Chi tiết
+                                    <i class="bi bi-eye" aria-hidden="true"></i> Chi tiết
                                 </a>
                             </div>
                         </div>
@@ -196,363 +196,7 @@
     </div>
 </div>
 
-<style>
-    .matches-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 1.5rem;
-    }
-
-    .match-card {
-        background: #ffffff;
-        border-radius: 16px;
-        padding: 16px 18px 14px;
-        box-shadow: 0 12px 25px rgba(15, 23, 42, 0.12);
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        min-height: 180px;
-    }
-
-    .match-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 8px;
-    }
-
-    .match-status {
-        font-size: 0.75rem;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 999px;
-    }
-
-    .status-scheduled {
-        background: rgba(59, 130, 246, 0.1);
-        color: #1d4ed8;
-    }
-
-    .status-ongoing {
-        background: rgba(16, 185, 129, 0.12);
-        color: #047857;
-    }
-
-    .status-completed {
-        background: rgba(148, 163, 184, 0.2);
-        color: #4b5563;
-    }
-
-    .match-time {
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #0f172a;
-        text-align: right;
-    }
-
-    .match-date {
-        font-size: 0.75rem;
-        color: #6b7280;
-    }
-
-    .match-content {
-        margin-top: 6px;
-    }
-
-    .match-competitors {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-    }
-
-    .competitor {
-        flex: 1;
-    }
-
-    .competitor-name {
-        font-weight: 700;
-        font-size: 0.98rem;
-        color: #0f172a;
-    }
-
-    .competitor-club {
-        font-size: 0.8rem;
-        color: #6b7280;
-    }
-
-    .red-corner .competitor-name {
-        color: #b91c1c;
-    }
-
-    .blue-corner .competitor-name {
-        color: #1d4ed8;
-    }
-
-    .vs-indicator {
-        font-weight: 800;
-        font-size: 1.05rem;
-        padding: 6px 10px;
-        border-radius: 999px;
-        background: #e5e7eb;
-        color: #111827;
-        min-width: 42px;
-        text-align: center;
-    }
-
-        .vs-indicator.live {
-            background: #dc2626;
-            color: #fff;
-            box-shadow: 0 0 0 6px rgba(248, 113, 113, 0.35);
-            position: relative;
-        }
-
-    .match-info {
-        margin-top: 10px;
-        font-size: 0.82rem;
-        color: #4b5563;
-    }
-
-    .match-category {
-        font-weight: 500;
-    }
-
-    .match-round {
-        margin-top: 2px;
-    }
-
-    .match-referee {
-        margin-top: 2px;
-        font-style: italic;
-        color: #6b7280;
-    }
-
-    .match-actions {
-        margin-top: 10px;
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-    }
-
-        .match-actions .btn-outline {
-            border-color: #d1d5db;
-            color: #374151;
-        }
-
-            .match-actions .btn-outline:hover {
-                background-color: #f3f4f6;
-                border-color: #9ca3af;
-                color: #111827;
-            }
-
-    .winrate-row {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: 10px;
-    }
-
-    .winrate-item {
-        display: flex;
-        gap: 6px;
-        align-items: baseline;
-        font-size: 0.82rem;
-        white-space: nowrap;
-    }
-
-        .winrate-item.red b {
-            color: #b91c1c;
-        }
-
-        .winrate-item.blue b {
-            color: #1d4ed8;
-        }
-
-    .winrate-bar {
-        flex: 1;
-        height: 10px;
-        border-radius: 999px;
-        background: #e5e7eb;
-        overflow: hidden;
-    }
-
-    .winrate-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #dc2626, #2563eb);
-    }
-
-
-</style>
-<style>
-    .vct-schedule-page .vct-schedule-panel {
-        overflow: hidden;
-        border: 1px solid var(--vct-stone);
-        border-radius: var(--vct-radius);
-        background: var(--vct-ink-soft);
-        box-shadow: var(--vct-shadow);
-        color: var(--vct-ivory);
-    }
-
-    .vct-schedule-page .vct-schedule-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--vct-stone);
-        background: rgba(28, 26, 22, .74);
-        color: var(--vct-ivory);
-    }
-
-    .vct-schedule-page .vct-schedule-heading span {
-        color: var(--vct-ivory-muted);
-        font-size: .8rem;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-    }
-
-    .vct-schedule-page .card-body {
-        background: transparent;
-    }
-
-    .vct-schedule-page .match-card {
-        border-color: var(--vct-stone);
-        background: var(--vct-ink-card);
-        box-shadow: 0 14px 32px rgba(0, 0, 0, .18);
-        color: var(--vct-ivory);
-        transition: border-color .2s ease, transform .2s ease;
-    }
-
-    .vct-schedule-page .match-card:hover {
-        border-color: rgba(179, 146, 90, .65);
-        transform: translateY(-2px);
-    }
-
-    .vct-schedule-page .match-status {
-        border: 1px solid transparent;
-    }
-
-    .vct-schedule-page .status-scheduled {
-        border-color: rgba(179, 146, 90, .38);
-        background: rgba(179, 146, 90, .1);
-        color: var(--vct-gold-light);
-    }
-
-    .vct-schedule-page .status-ongoing {
-        border-color: rgba(92, 130, 115, .45);
-        background: rgba(92, 130, 115, .12);
-        color: #8caf9f;
-    }
-
-    .vct-schedule-page .status-completed {
-        border-color: var(--vct-stone);
-        background: rgba(168, 155, 133, .08);
-        color: var(--vct-ivory-muted);
-    }
-
-    .vct-schedule-page .match-time {
-        color: var(--vct-ivory);
-        font-family: var(--vct-mono);
-    }
-
-    .vct-schedule-page .match-date,
-    .vct-schedule-page .competitor-club,
-    .vct-schedule-page .match-info,
-    .vct-schedule-page .match-referee,
-    .vct-schedule-page .winrate-row {
-        color: var(--vct-ivory-muted);
-    }
-
-    .vct-schedule-page .competitor-name {
-        color: var(--vct-ivory);
-        font-family: var(--vct-display);
-    }
-
-    .vct-schedule-page .red-corner .competitor-name,
-    .vct-schedule-page .winrate-item.red b {
-        color: #c78680;
-    }
-
-    .vct-schedule-page .blue-corner {
-        text-align: right;
-    }
-
-    .vct-schedule-page .blue-corner .competitor-name,
-    .vct-schedule-page .winrate-item.blue b {
-        color: #8197ad;
-    }
-
-    .vct-schedule-page .vs-indicator {
-        border: 1px solid var(--vct-stone);
-        background: var(--vct-ink);
-        color: var(--vct-gold-light);
-        font-family: var(--vct-mono);
-    }
-
-    .vct-schedule-page .vs-indicator.live {
-        border-color: var(--vct-lacquer);
-        background: rgba(156, 76, 70, .18);
-        color: #d5aaa6;
-        box-shadow: 0 0 0 5px rgba(156, 76, 70, .07);
-    }
-
-    .vct-schedule-page .match-category {
-        color: var(--vct-ivory);
-    }
-
-    .vct-schedule-page .match-actions {
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px solid var(--vct-stone);
-    }
-
-    .vct-schedule-page .vct-btn--score {
-        border-color: rgba(156, 76, 70, .62);
-        background: rgba(156, 76, 70, .18);
-        color: #d8b5b1;
-    }
-
-    .vct-schedule-page .vct-btn--score:hover {
-        border-color: var(--vct-lacquer);
-        background: rgba(156, 76, 70, .28);
-        color: var(--vct-ivory);
-    }
-
-    .vct-schedule-page .winrate-bar {
-        background: rgba(74, 103, 132, .58);
-    }
-
-    .vct-schedule-page .winrate-fill {
-        background: var(--vct-lacquer);
-    }
-
-    @@media (max-width: 575.98px) {
-        .vct-schedule-page .vct-schedule-heading {
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .vct-schedule-page .matches-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
 @section Scripts {
-    <script>
-        @if (TempData["ScoringWarning"] is string scoringWarning)
-        {
-            <text>
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Chưa đến ngày thi đấu',
-                    text: @Json.Serialize(scoringWarning),
-                    confirmButtonText: 'Đã hiểu'
-                });
-            </text>
-        }
-
-    </script>
     @if (canScore)
     {
     <script>

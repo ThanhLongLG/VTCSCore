@@ -77,7 +77,7 @@ public class BracketController : Controller
             return View("Index", model);
         }
 
-        TempData["Success"] = $"Đã tạo {result.MatchCount} trận đấu từ sơ đồ.";
+        TempData["SuccessMessage"] = $"Đã tạo {result.MatchCount} trận đấu từ sơ đồ.";
         return RedirectToAction(nameof(Index), new { tournamentId = model.Request.TournamentId });
     }
 

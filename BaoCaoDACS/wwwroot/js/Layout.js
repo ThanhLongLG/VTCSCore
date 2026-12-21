@@ -127,7 +127,7 @@ function escapeHtml(s) {
             500: 'Lỗi hệ thống'
         };
 
-        alert(errorMessages[error.status] || `Lỗi không xác định: ${error.message}`);
+        uiNotify(errorMessages[error.status] || `Lỗi không xác định: ${error.message}`, 'error');
     }
        function resetForm() {
         const form = document.getElementById('register-tournament-modal').querySelector('form');

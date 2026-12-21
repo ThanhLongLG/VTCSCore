@@ -20,7 +20,7 @@ function startTimer() {
             } else {
                 clearInterval(timerInterval);
                 timerInterval = null;
-                alert("Hết giờ!");
+                uiNotify("Hết giờ!", 'warning');
             }
         }, 1000);
     }

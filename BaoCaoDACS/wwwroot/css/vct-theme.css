@@ -13,6 +13,15 @@
     --vct-stone: #413b31;
     --vct-jade: #5c8273;
     --vct-corner-blue: #4a6784;
+    --vct-schedule-red: #c78680;
+    --vct-schedule-blue: #8197ad;
+    --vct-schedule-ongoing: #8caf9f;
+    --vct-status-done: #75d69c;
+    --vct-gold-tint: rgba(212, 175, 55, .09);
+    --vct-gold-tint-hover: rgba(212, 175, 55, .16);
+    --vct-danger-tint: rgba(220, 53, 69, .12);
+    --vct-danger-border: rgba(220, 53, 69, .55);
+    --vct-auth-accent: #4a90e2;
     --vct-radius: 18px;
     --vct-shadow: 0 24px 70px rgba(0, 0, 0, .3);
     --vct-display: "Fraunces", Georgia, serif;
@@ -3173,4 +3182,577 @@ html[data-theme="light"] .swal2-popup {
 html[data-theme="light"] .swal2-title,
 html[data-theme="light"] .swal2-html-container {
     color: var(--vct-ivory);
+}
+
+/* === Shared / Utilities === */
+.vct-header-container {
+    max-width: 1480px;
+}
+
+.vct-realtime-clock {
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.vct-section-title-flush {
+    margin-bottom: 0;
+}
+
+.vct-hidden {
+    display: none;
+}
+
+.vct-text-gold {
+    color: var(--vct-gold-light);
+}
+
+.vct-text-muted {
+    color: var(--vct-ivory-muted);
+}
+
+.vct-col-5 {
+    width: 5%;
+}
+
+.vct-col-15 {
+    width: 15%;
+}
+
+.vct-col-20 {
+    width: 20%;
+}
+
+.vct-col-30 {
+    width: 30%;
+}
+
+.vct-col-40 {
+    width: 40%;
+}
+
+.vct-col-min-160 {
+    min-width: 160px;
+}
+
+.vct-delete-hero-icon {
+    font-size: 5rem;
+    line-height: 1;
+}
+
+.vct-empty-icon {
+    font-size: 3rem;
+}
+
+.vct-thumb-100 {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+}
+
+.vct-image-preview-box {
+    width: 180px;
+    height: 280px;
+}
+
+.vct-image-preview-img {
+    border-radius: 8px;
+    width: 100%;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* === Home/LichThidau === */
+.vct-schedule-page .matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.5rem;
+}
+
+.vct-schedule-page .vct-schedule-panel {
+    overflow: hidden;
+    border: 1px solid var(--vct-stone);
+    border-radius: var(--vct-radius);
+    background: var(--vct-ink-soft);
+    box-shadow: var(--vct-shadow);
+    color: var(--vct-ivory);
+}
+
+.vct-schedule-page .vct-schedule-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--vct-stone);
+    background: rgba(28, 26, 22, .74);
+    color: var(--vct-ivory);
+}
+
+.vct-schedule-page .vct-schedule-heading span {
+    color: var(--vct-ivory-muted);
+    font-size: .8rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.vct-schedule-page .card-body {
+    background: transparent;
+}
+
+.vct-schedule-page .match-card {
+    border-radius: 16px;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--vct-stone);
+    background: var(--vct-ink-card);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .18);
+    color: var(--vct-ivory);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 180px;
+    transition: border-color .2s ease, transform .2s ease;
+}
+
+.vct-schedule-page .match-card:hover {
+    border-color: rgba(179, 146, 90, .65);
+    transform: translateY(-2px);
+}
+
+.vct-schedule-page .match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.vct-schedule-page .match-status {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+
+.vct-schedule-page .status-scheduled {
+    border-color: rgba(179, 146, 90, .38);
+    background: rgba(179, 146, 90, .1);
+    color: var(--vct-gold-light);
+}
+
+.vct-schedule-page .status-ongoing {
+    border-color: rgba(92, 130, 115, .45);
+    background: rgba(92, 130, 115, .12);
+    color: var(--vct-schedule-ongoing);
+}
+
+.vct-schedule-page .status-completed {
+    border-color: var(--vct-stone);
+    background: rgba(168, 155, 133, .08);
+    color: var(--vct-ivory-muted);
+}
+
+.vct-schedule-page .match-time {
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-align: right;
+    color: var(--vct-ivory);
+    font-family: var(--vct-mono);
+}
+
+.vct-schedule-page .match-date {
+    font-size: 0.75rem;
+}
+
+.vct-schedule-page .match-content {
+    margin-top: 6px;
+}
+
+.vct-schedule-page .match-competitors {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vct-schedule-page .competitor {
+    flex: 1;
+}
+
+.vct-schedule-page .competitor-name {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--vct-ivory);
+    font-family: var(--vct-display);
+}
+
+.vct-schedule-page .competitor-club {
+    font-size: 0.8rem;
+}
+
+.vct-schedule-page .match-date,
+.vct-schedule-page .competitor-club,
+.vct-schedule-page .match-info,
+.vct-schedule-page .match-referee,
+.vct-schedule-page .winrate-row {
+    color: var(--vct-ivory-muted);
+}
+
+.vct-schedule-page .red-corner .competitor-name,
+.vct-schedule-page .winrate-item.red b {
+    color: var(--vct-schedule-red);
+}
+
+.vct-schedule-page .blue-corner {
+    text-align: right;
+}
+
+.vct-schedule-page .blue-corner .competitor-name,
+.vct-schedule-page .winrate-item.blue b {
+    color: var(--vct-schedule-blue);
+}
+
+.vct-schedule-page .vs-indicator {
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 6px 10px;
+    border-radius: 999px;
+    min-width: 42px;
+    text-align: center;
+    border: 1px solid var(--vct-stone);
+    background: var(--vct-ink);
+    color: var(--vct-gold-light);
+    font-family: var(--vct-mono);
+}
+
+.vct-schedule-page .vs-indicator.live {
+    border-color: var(--vct-lacquer);
+    background: rgba(156, 76, 70, .18);
+    color: #d5aaa6;
+    box-shadow: 0 0 0 5px rgba(156, 76, 70, .07);
+    position: relative;
+}
+
+.vct-schedule-page .match-info {
+    margin-top: 10px;
+    font-size: 0.82rem;
+}
+
+.vct-schedule-page .match-category {
+    font-weight: 500;
+    color: var(--vct-ivory);
+}
+
+.vct-schedule-page .match-round {
+    margin-top: 2px;
+}
+
+.vct-schedule-page .match-referee {
+    margin-top: 2px;
+    font-style: italic;
+}
+
+.vct-schedule-page .match-actions {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--vct-stone);
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.vct-schedule-page .vct-btn--score {
+    border-color: rgba(156, 76, 70, .62);
+    background: rgba(156, 76, 70, .18);
+    color: #d8b5b1;
+}
+
+.vct-schedule-page .vct-btn--score:hover {
+    border-color: var(--vct-lacquer);
+    background: rgba(156, 76, 70, .28);
+    color: var(--vct-ivory);
+}
+
+.vct-schedule-page .winrate-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.vct-schedule-page .vct-winrate-empty {
+    font-size: 0.8rem;
+    margin-top: 8px;
+}
+
+.vct-schedule-page .winrate-item {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.vct-schedule-page .winrate-bar {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(74, 103, 132, .58);
+    overflow: hidden;
+}
+
+.vct-schedule-page .winrate-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--vct-lacquer);
+}
+
+@media (max-width: 575.98px) {
+    .vct-schedule-page .vct-schedule-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .vct-schedule-page .matches-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* === Admin/KetQua === */
+.result-tournament-group {
+    overflow: hidden;
+    border: 1px solid var(--vct-stone);
+    border-radius: 14px;
+    background: var(--vct-ink-card);
+}
+
+.result-tournament-group__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 0;
+    background: var(--vct-gold-tint);
+    color: var(--vct-gold-light);
+    text-align: left;
+    transition: background-color .2s ease;
+}
+
+.result-tournament-group__header:hover {
+    background: var(--vct-gold-tint-hover);
+}
+
+.result-tournament-group__header:focus-visible {
+    outline: 2px solid var(--vct-gold);
+    outline-offset: -2px;
+}
+
+.result-tournament-group__name {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.result-tournament-group__chevron {
+    transition: transform .2s ease;
+}
+
+.result-tournament-group__header[aria-expanded="true"] .result-tournament-group__chevron {
+    transform: rotate(180deg);
+}
+
+.result-tournament-group__body {
+    border-top: 1px solid var(--vct-stone);
+}
+
+.result-tournament-group--unassigned {
+    border-color: var(--vct-danger-border);
+}
+
+.result-tournament-group--unassigned .result-tournament-group__header {
+    background: var(--vct-danger-tint);
+}
+
+/* === Admin/TranDau === */
+.match-tournament-group {
+    overflow: hidden;
+    border: 1px solid var(--vct-stone);
+    border-radius: 14px;
+    background: var(--vct-ink-card);
+}
+
+.match-tournament-group__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 0;
+    background: var(--vct-gold-tint);
+    color: var(--vct-gold-light);
+    text-align: left;
+    transition: background-color .2s ease;
+}
+
+.match-tournament-group__header:hover {
+    background: var(--vct-gold-tint-hover);
+}
+
+.match-tournament-group__header:focus-visible {
+    outline: 2px solid var(--vct-gold);
+    outline-offset: -2px;
+}
+
+.match-tournament-group__name {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.match-tournament-group__chevron {
+    transition: transform .2s ease;
+}
+
+.match-tournament-group__header[aria-expanded="true"] .match-tournament-group__chevron {
+    transform: rotate(180deg);
+}
+
+.match-tournament-group__body {
+    border-top: 1px solid var(--vct-stone);
+}
+
+.match-tournament-group--unassigned {
+    border-color: var(--vct-danger-border);
+}
+
+.match-tournament-group--unassigned .match-tournament-group__header {
+    background: var(--vct-danger-tint);
+}
+
+.vct-admin .match-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vct-admin .match-status--done {
+    color: var(--vct-status-done);
+    background: rgba(25, 135, 84, .16);
+}
+
+.vct-admin .match-status--pending {
+    color: var(--vct-gold-light);
+    background: rgba(212, 175, 55, .14);
+}
+
+/* === Identity/Account (Login & Register) === */
+.vct-auth-page .login-container {
+    max-width: 400px;
+    width: 100%;
+    margin: 40px auto;
+    padding: 20px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.vct-auth-page .form-group {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.vct-auth-page .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #333;
+}
+
+.vct-auth-page .form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.vct-auth-page .form-control:focus {
+    border-color: var(--vct-auth-accent);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+}
+
+.vct-auth-page .password-container {
+    position: relative;
+}
+
+.vct-auth-page .toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.vct-auth-page .form-footer {
+    text-align: center;
+    margin-top: 20px;
+    color: #666;
+    font-size: 14px;
+}
+
+.vct-auth-page .form-footer a {
+    color: var(--vct-auth-accent);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.vct-auth-page .form-footer a:hover {
+    text-decoration: underline;
+}
+
+.vct-auth-page .forgot-password {
+    text-align: right;
+    margin-bottom: 15px;
+}
+
+.vct-auth-page .forgot-password a {
+    color: #c71f1f;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.vct-auth-page h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.vct-auth-page .checkbox-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.vct-auth-page .checkbox-container input[type="checkbox"] {
+    margin-right: 8px;
+}
+
+.vct-auth-page .text-danger {
+    color: #dc3545;
+    font-size: 14px;
+    margin-top: 5px;
+    display: block;
 }

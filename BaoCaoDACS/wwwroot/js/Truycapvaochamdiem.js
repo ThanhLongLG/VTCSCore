@@ -297,7 +297,7 @@ function setupMatchUI(match) {
                         confirmButtonText: 'Thử lại'
                     }).then(() => window.location.reload());
                 } else {
-                    alert('Lỗi hệ thống! Vui lòng tải lại trang');
+                    uiNotify('Lỗi hệ thống! Vui lòng tải lại trang', 'error');
                 }
             });
     }

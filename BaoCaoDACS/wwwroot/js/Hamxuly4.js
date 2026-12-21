@@ -102,7 +102,7 @@ if (submitButton) {
                     result: selectedResult,
                     blueCautions: cautionState.blue,
                     redCautions: cautionState.red
-                });
+                }, submitButton);
             }
         });
     });
@@ -110,7 +110,7 @@ if (submitButton) {
     });
 
 //hamxuly
-function submitMatchResult(matchResult) {
+function submitMatchResult(matchResult, submitButton) {
     // Lấy thông tin trận đấu từ localStorage
     const currentMatch = JSON.parse(localStorage.getItem('currentMatch')) || {};
 
@@ -156,6 +156,7 @@ function submitMatchResult(matchResult) {
             };
 
             // Gọi API submit kết quả
+            if (submitButton) submitButton.disabled = true;
             fetch('/ChamDiem/SubmitMatchResult', {
                 method: 'POST',
                 headers: {
@@ -197,6 +198,9 @@ function submitMatchResult(matchResult) {
                         text: error.message || 'Không thể lưu kết quả. Vui lòng thử lại.',
                         confirmButtonText: 'Đóng'
                     });
+                })
+                .finally(() => {
+                    if (submitButton) submitButton.disabled = false;
                 });
         }
     });

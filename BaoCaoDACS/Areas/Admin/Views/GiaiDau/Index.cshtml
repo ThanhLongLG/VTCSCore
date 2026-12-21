@@ -7,7 +7,6 @@
 <head>
 
     <link href="~/css/site.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 
 <nav aria-label="breadcrumb">
@@ -24,14 +23,6 @@
 </header>
 
 <div>
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
-
     <div class="card vct-panel">
         <div class="card-header vct-panel__header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Quản lý giải đấu</h4>
@@ -56,7 +47,7 @@
                     @if (!string.IsNullOrEmpty(ViewBag.searchValue))
                     {
                         <div class="d-flex align-items-center">
-                            <h6 class="mb-0" style="color: var(--vct-gold-light)">
+                            <h6 class="mb-0 vct-text-gold">
                                 Kết quả tìm kiếm cho: <strong>"@ViewBag.searchValue"</strong>
                             </h6>
                             <a asp-controller="GiaiDau" asp-action="Index" class="vct-btn vct-btn--ghost ms-3">
