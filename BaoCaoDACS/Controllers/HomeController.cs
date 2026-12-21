@@ -42,6 +42,8 @@ namespace BaoCaoDACS.Controllers
         {
             return View();
         }
+        // VNPay returns to this URL without an application antiforgery token.
+        [IgnoreAntiforgeryToken]
         public IActionResult ThanhToansucces()
         {
             // Lấy các tham số từ query string do VNPAY trả về
@@ -75,6 +77,8 @@ namespace BaoCaoDACS.Controllers
             return View();
         }
 
+        // MoMo uses this page as its return URL without an application antiforgery token.
+        [IgnoreAntiforgeryToken]
         public async Task<IActionResult> ThanhToan()
         {
             var userId = _userManager.GetUserId(User);
