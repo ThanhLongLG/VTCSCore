@@ -1,568 +1,213 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using BAO_CAO.Models;
 using BaoCaoDACS.Models;
-using BaoCaoDACS.Models.NewFolder;
-using BaoCaoDACS.Models.VnPay;
-using BaoCaoDACS.Reponsitory;
 using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace BaoCaoDACS.Controllers
+namespace BaoCaoDACS.Controllers;
+
+public class HomeController(
+    ILogger<HomeController> _logger,
+    UserManager<ApplicationUser> _userManager,
+    IParticipantProfileService profiles,
+    IScheduleService schedule) : Controller
 {
-    public class HomeController : Controller
+    public IActionResult Index()
     {
-        private readonly ILogger<HomeController> _logger;
-        private readonly AppDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager;
-        private readonly INguoidungreponsitory _nguoidungreponsitory;
-        private readonly ITournamentRegistrationService _registrationService;
-        private readonly IMatchPredictionService _predictService;
+        return View();
+    }
 
+    [IgnoreAntiforgeryToken]
+    public IActionResult ThanhToansucces()
+    {
+        var responseCode = Request.Query["vnp_ResponseCode"].ToString();
+        var transactionStatus = Request.Query["vnp_TransactionStatus"];
+        var amount = Request.Query["vnp_Amount"];
+        var orderInfo = Request.Query["vnp_OrderInfo"];
+        var bankCode = Request.Query["vnp_BankCode"];
+        var payDate = Request.Query["vnp_PayDate"];
+        var txnRef = Request.Query["vnp_TxnRef"];
 
-        public HomeController(
-            INguoidungreponsitory nguoidungreponsitory,
-             UserManager<ApplicationUser> UserManager,
-            ILogger<HomeController> logger,
-            AppDbContext context,
-            ITournamentRegistrationService registrationService,
-            IMatchPredictionService predictService)
+        if (responseCode == "00" && transactionStatus == "00")
         {
-            _nguoidungreponsitory = nguoidungreponsitory;
-            _userManager = UserManager;
-            _logger = logger;
-            _context = context;
-            _registrationService = registrationService;
-            _predictService = predictService;
+            ViewBag.Message = "Thanh toán thành công!";
+            ViewBag.Amount = amount.ToString();
+            ViewBag.OrderInfo = orderInfo.ToString();
+            ViewBag.BankCode = bankCode.ToString();
+            ViewBag.PayDate = payDate.ToString();
+            ViewBag.TxnRef = txnRef.ToString();
+        }
+        else if (!string.IsNullOrEmpty(responseCode))
+        {
+            ViewBag.Message = "Thanh toán thất bại hoặc bị hủy!";
+        }
+        else
+        {
+            ViewBag.Message = null;
         }
 
-        public IActionResult Index()
+        return View();
+    }
+
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> ThanhToan()
+    {
+        var vm = await profiles.GetPaymentAsync(_userManager.GetUserId(User));
+        return vm == null ? View("ThanhToan", null) : View(vm);
+    }
+
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+    public async Task<IActionResult> LichThiDau()
+    {
+        var result = await schedule.GetScheduleAsync();
+        ViewBag.VietnamToday = result.Today;
+        ViewData["WinRateMap"] = result.WinRates;
+        return View(result.Matches);
+    }
+
+    public async Task<IActionResult> Profile()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+            return NotFound();
+
+        var participant = await profiles.GetProfileAsync(user.Id);
+        if (participant == null)
+            ViewBag.Message = "Bạn chưa tham gia giải đấu nào.";
+        return View(participant);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Profile(Participant model)
+    {
+        ModelState.Remove("ParticipantID");
+        if (!ModelState.IsValid)
         {
-            return View();
-        }
-        // VNPay returns to this URL without an application antiforgery token.
-        [IgnoreAntiforgeryToken]
-        public IActionResult ThanhToansucces()
-        {
-            // Lấy các tham số từ query string do VNPAY trả về
-            var responseCode = Request.Query["vnp_ResponseCode"].ToString(); ;
-            var transactionStatus = Request.Query["vnp_TransactionStatus"];
-            var amount = Request.Query["vnp_Amount"];
-            var orderInfo = Request.Query["vnp_OrderInfo"];
-            var bankCode = Request.Query["vnp_BankCode"];
-            var payDate = Request.Query["vnp_PayDate"];
-            var txnRef = Request.Query["vnp_TxnRef"];
-
-            // Kiểm tra giao dịch thành công
-            if (responseCode == "00" && transactionStatus == "00")
+            foreach (var modelState in ModelState.Values)
             {
-                ViewBag.Message = "Thanh toán thành công!";
-                ViewBag.Amount = amount.ToString();
-                ViewBag.OrderInfo = orderInfo.ToString();
-                ViewBag.BankCode = bankCode.ToString();
-                ViewBag.PayDate = payDate.ToString();
-                ViewBag.TxnRef = txnRef.ToString();
-            }
-            else if (!string.IsNullOrEmpty(responseCode))
-            {
-                ViewBag.Message = "Thanh toán thất bại hoặc bị hủy!";
-            }
-            else
-            {
-                ViewBag.Message = null; 
-            }
-
-            return View();
-        }
-
-        // MoMo uses this page as its return URL without an application antiforgery token.
-        [IgnoreAntiforgeryToken]
-        public async Task<IActionResult> ThanhToan()
-        {
-            var userId = _userManager.GetUserId(User);
-            var participant = await _context.Participants.AsNoTracking()
-               .FirstOrDefaultAsync(p => p.UserId == userId);
-            if (participant == null)
-            {
-                return View("ThanhToan", null);
-            }
-            var tournament = await _context.Tournaments.AsNoTracking()
-                .FirstOrDefaultAsync(t => t.TournamentID == participant.TournamentID);
-
-            if (tournament == null)
-            {
-                return View("ThanhToan", null);
-            }
-
-
-            var paymentViewModel = new MomoInfoModel
-            {
-                FullName = participant?.FullName ?? "Người tham dự",
-                Amount = tournament.Phithamgia,
-                OrderInfo = $"Thanh toán phí giải đấu {tournament.Name}"
-            };
-            var vnpay = new PaymentInformationModel
-            {
-                Name = participant?.FullName ?? "Người tham dự",
-                Amount = tournament.Phithamgia,
-                OrderDescription = $"Thanh toán phí giải đấu {tournament.Name}",
-                OrderType="other"
-
-            };
-            var vm = new PaymentMultiViewModel
-            {
-                MomoInfo = paymentViewModel,
-                VnpayInfo = vnpay
-            };
-
-            return View(vm);
-        }
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-        public async Task<IActionResult> LichThiDau()
-        {
-            ViewBag.VietnamToday = GetVietnamToday();
-
-            var matches = await _context.match.AsNoTracking()
-                .Include(m => m.Socre).ThenInclude(s => s.participant)
-                .Where(m => m.trangthai != 1)
-                .Include(m => m.LoaiHinhThiDau) 
-                .OrderBy(m => m.Date)
-                .ToListAsync();
-
-            var result = new List<MatchScheduleVM>();
-
-            foreach (var match in matches)
-            {
-                if (match.Socre == null || match.Socre.Count < 2) continue;
-
-                var scores = match.Socre.OrderBy(s => s.ParticipantId).ToList();
-                if (scores.Count < 2) continue;
-
-                var pA = scores[0].participant;
-                var pB = scores[1].participant;
-                if (pA == null || pB == null) continue;
-
-                var ratingA = await _predictService.GetRatingBeforeMatchAsync(pA.UserId, match.TournamentID, match.Date);
-                var ratingB = await _predictService.GetRatingBeforeMatchAsync(pB.UserId, match.TournamentID, match.Date);
-
-                var input = new MatchTrainingSample
+                foreach (var error in modelState.Errors)
                 {
-                    FighterA_Weight = pA.CanNang ?? 0,
-                    FighterA_Height = pA.ChieuCao ?? 0,
-                    FighterA_Age = pA.tuoi ?? 0,
-
-                    FighterB_Weight = pB.CanNang ?? 0,
-                    FighterB_Height = pB.ChieuCao ?? 0,
-                    FighterB_Age = pB.tuoi ?? 0,
-
-                    FighterA_Rating = ratingA,
-                    FighterB_Rating = ratingB,
-                    RatingDiff = ratingA - ratingB,
-
-                    DiffWeight = (pA.CanNang ?? 0) - (pB.CanNang ?? 0),
-                    DiffHeight = (pA.ChieuCao ?? 0) - (pB.ChieuCao ?? 0),
-                    DiffAge = (pA.tuoi ?? 0) - (pB.tuoi ?? 0),
-
-                    LoaiHinhThiDauId = match.LoaiHinhThiDauId,
-                    HangCan = match.Hangcan ?? "",
-                    VongDau = match.Vongdau ?? ""
-                };
-
-                var winRateA = _predictService.PredictWinRate(input);
-
-                result.Add(new MatchScheduleVM
-                {
-                    MatchId = match.MatchId,
-                    FighterAWinPercent = winRateA
-                });
+                    _logger.LogError($"Model Validation Error: {error.ErrorMessage}");
+                }
             }
-
-            // ✅ map MatchId -> winRate
-            ViewData["WinRateMap"] = result.ToDictionary(x => x.MatchId, x => x.FighterAWinPercent);
-
-            // ✅ GIỮ view cũ: @model List<Match>
-            return View(matches);
+            return View(model);
         }
 
-
-
-
-        public async Task<IActionResult> Profile()
+        try
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
-                return NotFound();
-
-            DateTime now;
-            try
-            {
-                now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
-                        TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh"));
-            }
-            catch
-            {
-                now = DateTime.UtcNow.AddHours(7);
-            }
-
-            // 1️⃣ Participant đang tham gia
-            var activeParticipant = await _context.Participants.AsNoTracking()
-                .Include(p => p.Tournament)
-                .Where(p => p.UserId == user.Id &&
-                            p.Tournament != null &&
-                            p.Tournament.StartDate <= now &&
-                            (p.Tournament.EndDate == null || p.Tournament.EndDate >= now))
-                .FirstOrDefaultAsync();
-
-            if (activeParticipant != null)
-                return View(activeParticipant);
-
-            // 2️⃣ Participant của giải sắp tới (StartDate > now)
-            var nextParticipant = await _context.Participants.AsNoTracking()
-                .Include(p => p.Tournament)
-                .Where(p => p.UserId == user.Id &&
-                            p.Tournament != null &&
-                            p.Tournament.StartDate > now)
-                .OrderBy(p => p.Tournament.StartDate)
-                .FirstOrDefaultAsync();
-
-            if (nextParticipant != null)
-                return View(nextParticipant);
-
-            // 3️⃣ Không tham gia giải nào
-            ViewBag.Message = "Bạn chưa tham gia giải đấu nào.";
-            return View(null);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Profile(Participant model)
-        {
-            ModelState.Remove("ParticipantID");
-            if (!ModelState.IsValid)
-            {
-                foreach (var modelState in ModelState.Values)
-                {
-                    foreach (var error in modelState.Errors)
-                    {
-                        _logger.LogError($"Model Validation Error: {error.ErrorMessage}");
-                    }
-                }
-                return View(model);
-            }
-
-
-            try
-            {
-                // Lấy thông tin người dùng hiện tại
-                var user = await _userManager.GetUserAsync(User);
-                if (user == null)
-                {
-                    return NotFound();
-                }
-
-                // Tìm participant trong database
-                var participant = await _context.Participants
-                    .FirstOrDefaultAsync(p => p.UserId == user.Id);
-
-
-                _logger.LogInformation($"FullName: {model.FullName}");
-              
-                if (participant == null)
-                {
-                    // Nếu chưa tồn tại thì tạo mới
-                    participant = new Participant { UserId = user.Id };
-                    _context.Participants.Add(participant);
-                }
-
-                // Cập nhật thông tin
-                participant.Club = model.Club;
-                participant.FullName = model.FullName;
-                participant.email = model.email;
-                participant.sdt = model.sdt;
-                participant.tuoi = model.tuoi;
-                participant.Diachi = model.Diachi;
-                participant.ChieuCao = model.ChieuCao;
-                participant.CanNang = model.CanNang;
-
-                // Lưu thay đổi
-                await _context.SaveChangesAsync();
-
-                // Thông báo thành công
-                TempData["SuccessMessage"] = "Cập nhật hồ sơ thành công!";
-      
-                return RedirectToAction(nameof(Profile));
-            }
-            catch (Exception ex)
-            {
-                // Ghi log lỗi
-                ModelState.AddModelError("", "Có lỗi xảy ra: " + ex.Message);
-                return View("Profile", model);
-            }
-        }
-
-
-
-        [HttpGet]
-        public async Task<IActionResult> GetNumberOfParticipants(int id)
-        {
-            // Lấy số lượng người tham gia
-            var tournament = await _context.Tournaments.AsNoTracking()
-                .Include(t => t.participant)
-                .FirstOrDefaultAsync(t => t.TournamentID == id);
-
-            if (tournament == null)
             {
                 return NotFound();
             }
+            await profiles.SaveProfileAsync(user.Id, model);
+            TempData["SuccessMessage"] = "Cập nhật hồ sơ thành công!";
 
-            var numberOfParticipants = tournament.participant.Count;
-            return Json(new { count = numberOfParticipants });
+            return RedirectToAction(nameof(Profile));
         }
-
-        [HttpPost]
-        [Authorize]
-        public async Task<IActionResult> PostParticipant([FromBody] Participant participant)
+        catch (Exception ex)
         {
-            try
-            {
-                var user = await _userManager.GetUserAsync(User);
-                if (user == null)
-                    return Unauthorized(new { Message = "Vui lòng đăng nhập để thực hiện hành động này." });
-
-                var accountEmail = user.Email ?? user.UserName;
-                if (string.IsNullOrWhiteSpace(accountEmail))
-                    return BadRequest(new { Message = "Tài khoản hiện tại chưa có địa chỉ email." });
-
-                if (!ModelState.IsValid)
-                {
-                    var errors = ModelState
-                        .Where(kv => kv.Value.Errors.Count > 0)
-                        .ToDictionary(kv => kv.Key, kv => kv.Value.Errors.Select(e => e.ErrorMessage).ToArray());
-                    return BadRequest(new { Message = "Dữ liệu không hợp lệ", Errors = errors });
-                }
-
-                DateTime now;
-                try
-                {
-                    now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh"));
-                }
-                catch
-                {
-                    now = DateTime.UtcNow.AddHours(7);
-                }
-
-                var result = await _registrationService.RegisterAsync(user, participant, now);
-                if (!result.Success)
-                    return BadRequest(new { Message = result.ErrorMessage });
-
-                var newParticipant = result.Participant!;
-                // Map sang DTO để trả ra
-                var dto = new ParticipantDto
-                {
-                    ParticipantID = newParticipant.ParticipantID,
-                    FullName = newParticipant.FullName,
-                    Club = newParticipant.Club,
-                    sdt = newParticipant.sdt,
-                    email = newParticipant.email,
-                    CanNang = newParticipant.CanNang,
-                    ChieuCao = newParticipant.ChieuCao,
-                    tuoi = newParticipant.tuoi,
-                    Diachi = newParticipant.Diachi,
-                    TournamentID = newParticipant.TournamentID
-                };
-
-                return CreatedAtAction(
-                    nameof(GetParticipant),
-                    new { id = newParticipant.ParticipantID },
-                    dto
-                );
-            }
-            catch (DbUpdateException dbEx)
-            {
-                _logger.LogError(dbEx, "Database error when creating participant");
-                var sqlMessage = dbEx.InnerException?.Message ?? dbEx.Message;
-                return StatusCode(500, new { Message = "Database update error", Detail = sqlMessage });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unexpected error");
-                return StatusCode(500, new { Message = "Unexpected error", Detail = ex.Message });
-            }
+            ModelState.AddModelError("", "Có lỗi xảy ra: " + ex.Message);
+            return View("Profile", model);
         }
+    }
 
+    [HttpGet]
+    public async Task<IActionResult> GetNumberOfParticipants(int id)
+    {
+        var count = await profiles.CountAsync(id);
+        return count == null ? NotFound() : Json(new { count = count.Value });
+    }
 
-
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Participant>> GetParticipant(string id)
-        {
-            var participant = await _context.Participants.AsNoTracking().FirstOrDefaultAsync(p => p.ParticipantID == id);
-            return participant ?? (ActionResult<Participant>)NotFound();
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetTournaments()
-        {
-            DateTime now;
-            now = DateTime.UtcNow.AddHours(7);
-            DateTime cutoff = now.AddMonths(-1);
-            var tournaments = await _context.Tournaments
-            .AsNoTracking()
-            .Where(t => t.EndDate == null || t.EndDate >= cutoff)
-            .Select(t => new
-            {
-            TournamentID = t.TournamentID,
-            Name = t.Name,
-            StartDate = t.StartDate,
-            EndDate = t.EndDate,
-            Location = t.Location,
-            HinhThucThiDau = t.HinhThucThiDau,
-            DoiTuongThamGia = t.DoiTuongThamGia,
-            QuyMoiaiDa = t.QuyMoiaiDa,
-            BanToChuc = t.BanToChuc,
-            Status = t.Status,
-            ImageUrl = t.ImageUrl ?? "/images/anime3.png",
-            })
-            .ToListAsync();
-            return Json(tournaments);
-        }
-        [HttpGet]
-        public async Task<IActionResult> KiemtraGiaDau(int tournamentId)
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> PostParticipant([FromBody] Participant participant)
+    {
+        try
         {
             var user = await _userManager.GetUserAsync(User);
-            var participant = await _context.Participants.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.UserId == user.Id);
+            if (user == null)
+                return Unauthorized(new { Message = "Vui lòng đăng nhập để thực hiện hành động này." });
 
-            if (participant == null)
+            var accountEmail = user.Email ?? user.UserName;
+            if (string.IsNullOrWhiteSpace(accountEmail))
+                return BadRequest(new { Message = "Tài khoản hiện tại chưa có địa chỉ email." });
+
+            if (!ModelState.IsValid)
             {
-              
-                return Json(new { canRegister = true, message = "Bạn có thể đăng ký giải đấu." });
-            }
-            var newTournament = await _context.Tournaments.AsNoTracking().FirstOrDefaultAsync(t => t.TournamentID == tournamentId);
-            if (newTournament == null)
-            {
-                return Json(new { canRegister = false, message = "Giải đấu không tồn tại." });
+                var errors = ModelState
+                    .Where(kv => kv.Value.Errors.Count > 0)
+                    .ToDictionary(kv => kv.Key, kv => kv.Value.Errors.Select(e => e.ErrorMessage).ToArray());
+                return BadRequest(new { Message = "Dữ liệu không hợp lệ", Errors = errors });
             }
 
-            var registeredTournaments = await _context.Tournaments.AsNoTracking()
-                .Where(t => t.participant.Any(p => p.ParticipantID == participant.ParticipantID))
-                .ToListAsync();
+            var result = await profiles.RegisterAsync(user, participant);
+            if (result.Participant == null)
+                return BadRequest(new { Message = result.Error });
 
-
-            bool isOverlap = registeredTournaments.Any(t =>
-                (newTournament.StartDate <= t.EndDate && newTournament.EndDate >= t.StartDate)
-            );
-
-            if (isOverlap)
-            {
-                return Json(new { canRegister = false, message = "Bạn đã đăng ký một giải đấu khác trùng thời gian!" });
-            }
-            else
-            {
-                return Json(new { canRegister = true, message = "Bạn có thể đăng ký giải đấu này." });
-            }
+            return CreatedAtAction(nameof(GetParticipant), new { id = result.Participant.ParticipantID }, result.Participant);
         }
-
-            [HttpGet]
-            public async Task<IActionResult> GetMatches()
-            {
-                try
-                {
-                    var vietnamToday = GetVietnamToday();
-
-                    var matches = await _context.match
-                        .Include(m => m.LoaiHinhThiDau)
-                        .Include(m => m.Tournament)
-                        .Include(m => m.Socre)
-                        .Where(m => m.trangthai != 1 && m.Date.Date <= vietnamToday)
-                        .AsNoTracking()
-                        .Select(m => new
-                        {
-                            m.MatchId,
-                            m.Vongdau,
-                            m.SanDau,
-                            m.Hangcan,
-                            m.Trongtai,
-                            m.trangthai,
-                            Date = m.Date.ToString("HH:mm - dd/MM/yyyy"),
-                            LoaiHinhThiDau = m.LoaiHinhThiDau != null ? m.LoaiHinhThiDau.Name : "",
-                            TournamentName = m.Tournament != null ? m.Tournament.Name : "",
-                            Participants = m.Socre.Select(s => new {
-                                s.ParticipantId,
-                                s.Diem,
-                                s.Kq,
-                                s.KietQua
-                            }).ToList()
-                        })
-                        .ToListAsync();
-
-                    return Ok(matches);
-                }
-                catch (Exception ex)
-                {
-                    return StatusCode(500, new
-                    {
-                        Error = "Lỗi hệ thống",
-                        Detail = ex.Message
-                    });
-                }
-            }
-
-        private static DateTime GetVietnamToday()
+        catch (DbUpdateException dbEx)
         {
-            foreach (var timeZoneId in new[] { "Asia/Ho_Chi_Minh", "SE Asia Standard Time" })
+            _logger.LogError(dbEx, "Database error when creating participant");
+            var sqlMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+            return StatusCode(500, new { Message = "Database update error", Detail = sqlMessage });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error");
+            return StatusCode(500, new { Message = "Unexpected error", Detail = ex.Message });
+        }
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Participant>> GetParticipant(string id)
+    {
+        var participant = await profiles.GetParticipantAsync(id);
+        return participant ?? (ActionResult<Participant>)NotFound();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetTournaments() => Json(await profiles.GetTournamentsAsync());
+
+    [HttpGet]
+    public async Task<IActionResult> KiemtraGiaDau(int tournamentId)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        var result = await profiles.CheckRegistrationAsync(user!.Id, tournamentId);
+        return Json(new { result.canRegister, result.message });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetMatches()
+    {
+        try
+        {
+            return Ok(await schedule.GetMatchesAsync());
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new
             {
-                try
-                {
-                    var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-                    return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timeZone).Date;
-                }
-                catch (TimeZoneNotFoundException)
-                {
-                }
-                catch (InvalidTimeZoneException)
-                {
-                }
-            }
-
-            return DateTime.UtcNow.AddHours(7).Date;
+                Error = "Lỗi hệ thống",
+                Detail = ex.Message
+            });
         }
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> TopScores()
-        {
-            var topScores = await _context.socre.AsNoTracking()
-                .Include(s => s.participant)
-                .Include(s => s.match)
-                    .ThenInclude(m => m.Tournament)
-                .Where(s => s.Diem != null)
-                .OrderByDescending(s => s.match.Date)
-                .ThenByDescending(s => s.Diem)
-                .Take(4)
-                .Select(s => new
-                {
-                    Giai = s.match.Tournament != null ? s.match.Tournament.Name : "",
-                    VanDongVien = s.participant.FullName,
-                    LoaiHinhThiDau = s.match.LoaiHinhThiDau.Name,
-                    CLB = s.participant.Club,
-                    Diem = s.Diem,
-                    NgayDau = s.match.Date.ToString("dd/MM/yyyy")
-                })
-                .ToListAsync();
+    [HttpGet]
+    public async Task<IActionResult> TopScores() => Json(await schedule.GetTopScoresAsync());
 
-            return Json(topScores);
-        }
-
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }
