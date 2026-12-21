@@ -14,6 +14,11 @@ public static class BracketWeightFormatter
     public static BracketWeightResult FromParticipants(IEnumerable<Participant> participants)
     {
         var values = participants.Select(participant => participant.CanNang).ToList();
+        if (values.Count == 0)
+        {
+            return BracketWeightResult.Failure("Chưa có vận động viên nào được chọn để lập sơ đồ.");
+        }
+
         if (values.Any(weight => weight is null || weight <= 0))
         {
             return BracketWeightResult.Failure("Tất cả vận động viên được chọn phải có cân nặng hợp lệ trước khi lập sơ đồ.");
