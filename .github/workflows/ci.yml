@@ -42,3 +42,16 @@ jobs:
         with:
           name: test-results
           path: ./TestResults
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --build
+      - run: bash scripts/smoke-test.sh http://localhost:8080
+      - if: failure()
+        run: docker compose logs web
+      - if: always()
+        run: docker compose down -v

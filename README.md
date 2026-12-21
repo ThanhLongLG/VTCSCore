@@ -67,6 +67,8 @@ docker compose up --build
 
 Mở [http://localhost:8080](http://localhost:8080). Compose chờ SQL Server sẵn sàng rồi khởi động ứng dụng trong môi trường `Development`. Ứng dụng áp dụng migration trước khi tạo vai trò và tài khoản. Tùy chọn `Database:MigrateOnStartup` mặc định tắt và được bật trong Compose.
 
+CI tạo image Docker trên Linux và kiểm tra nhanh các trang cùng tệp tĩnh của ứng dụng.
+
 ## Yêu cầu khi chạy trực tiếp
 
 - .NET 8 SDK.
