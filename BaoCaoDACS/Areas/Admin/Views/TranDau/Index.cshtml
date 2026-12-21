@@ -9,86 +9,6 @@
 @section Styles {
     <link href="~/css/site.css" rel="stylesheet" />
     <link href="~/css/admin.css" rel="stylesheet" />
-    <style>
-        .match-tournament-group {
-            overflow: hidden;
-            border: 1px solid var(--vct-stone);
-            border-radius: 14px;
-            background: var(--vct-ink-card);
-        }
-
-        .match-tournament-group__header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            gap: 1rem;
-            padding: 1rem 1.25rem;
-            border: 0;
-            background: rgba(212, 175, 55, .09);
-            color: var(--vct-gold-light);
-            text-align: left;
-            transition: background-color .2s ease;
-        }
-
-        .match-tournament-group__header:hover {
-            background: rgba(212, 175, 55, .16);
-        }
-
-        .match-tournament-group__header:focus-visible {
-            outline: 2px solid var(--vct-gold);
-            outline-offset: -2px;
-        }
-
-        .match-tournament-group__name {
-            display: inline-flex;
-            align-items: center;
-            margin: 0;
-            font-size: 1.05rem;
-            font-weight: 700;
-        }
-
-        .match-tournament-group__chevron {
-            transition: transform .2s ease;
-        }
-
-        .match-tournament-group__header[aria-expanded="true"] .match-tournament-group__chevron {
-            transform: rotate(180deg);
-        }
-
-        .match-tournament-group__body {
-            border-top: 1px solid var(--vct-stone);
-        }
-
-        .match-tournament-group--unassigned {
-            border-color: rgba(220, 53, 69, .55);
-        }
-
-        .match-tournament-group--unassigned .match-tournament-group__header {
-            background: rgba(220, 53, 69, .12);
-        }
-
-        .match-status {
-            display: inline-flex;
-            align-items: center;
-            gap: .35rem;
-            padding: .3rem .65rem;
-            border-radius: 999px;
-            font-size: .78rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .match-status--done {
-            color: #75d69c;
-            background: rgba(25, 135, 84, .16);
-        }
-
-        .match-status--pending {
-            color: var(--vct-gold-light);
-            background: rgba(212, 175, 55, .14);
-        }
-    </style>
 }
 
 <nav aria-label="breadcrumb">
@@ -130,7 +50,7 @@
                     @if (!string.IsNullOrEmpty(Model.SearchValue))
                     {
                         <div class="d-flex align-items-center">
-                            <h6 class="mb-0" style="color: var(--vct-gold-light)">
+                            <h6 class="mb-0 vct-text-gold">
                                 Kết quả cho: <strong>"@Model.SearchValue"</strong>
                             </h6>
                             <a asp-controller="TranDau" asp-action="Index" class="vct-btn vct-btn--ghost ms-3">
@@ -144,9 +64,9 @@
             @if (tournamentGroups.Count == 0)
             {
                 <div class="text-center py-5">
-                    <i class="bi bi-calendar-x fs-1 d-block mb-3" style="color: var(--vct-ivory-muted)"></i>
+                    <i class="bi bi-calendar-x fs-1 d-block mb-3 vct-text-muted"></i>
                     <h5>Không tìm thấy trận đấu</h5>
-                    <p class="mb-0" style="color: var(--vct-ivory-muted)">Hãy thử từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
+                    <p class="mb-0 vct-text-muted">Hãy thử từ khóa khác hoặc xóa bộ lọc hiện tại.</p>
                 </div>
             }
             else
@@ -184,8 +104,7 @@
                                  class="collapse"
                                  data-load-url="@loadUrl"
                                  data-loaded="false">
-                                <div class="match-tournament-group__body p-4 text-center"
-                                     style="color: var(--vct-ivory-muted)">
+                                <div class="match-tournament-group__body p-4 text-center vct-text-muted">
                                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
                                     Đang tải @group.MatchCount trận đấu...
                                 </div>

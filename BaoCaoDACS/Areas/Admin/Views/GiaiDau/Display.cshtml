@@ -6,13 +6,12 @@
 <head>
 
     <link href="~/css/site.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
 </head>
 
 @if (Model == null)
 {
     <div class="alert alert-danger d-flex align-items-center" role="alert">
-        <i class="fas fa-exclamation-triangle me-2"></i>
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
         <div>Lỗi: Không tìm thấy thông tin giải đấu!</div>
     </div>
 }
@@ -34,10 +33,10 @@ else
                             <h6 class="mb-0 fw-bold">Chi tiết giải đấu</h6>
                             <div>
                                 <a class="btn btn-info btn-sm me-2" asp-action="Edit" asp-route-id="@Model.TournamentID">
-                                    <i class="fas fa-edit me-1"></i>Sửa
+                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Sửa
                                 </a>
                                 <a class="btn btn-light btn-sm" asp-action="Index">
-                                    <i class="fas fa-arrow-left me-1"></i>Quay lại
+                                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại
                                 </a>
                             </div>
                         </div>
@@ -50,62 +49,62 @@ else
                                     <table class="table table-bordered table-hover">
                                         <tbody>
                                             <tr>
-                                                <th class="bg-light text-primary" style="width: 40%;">
-                                                    <i class="fas fa-hashtag me-2"></i>Mã giải đấu
+                                                <th class="bg-light text-primary vct-col-40">
+                                                    <i class="bi bi-hash me-2" aria-hidden="true"></i>Mã giải đấu
                                                 </th>
                                                 <td>@Model.TournamentID</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-trophy me-2"></i>Tên giải đấu
+                                                    <i class="bi bi-trophy me-2" aria-hidden="true"></i>Tên giải đấu
                                                 </th>
                                                 <td class="fw-bold">@Model.Name</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-calendar-alt me-2"></i>Ngày bắt đầu
+                                                    <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>Ngày bắt đầu
                                                 </th>
                                                 <td>@Model.StartDate.ToString("dd/MM/yyyy")</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-calendar-check me-2"></i>Ngày kết thúc
+                                                    <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>Ngày kết thúc
                                                 </th>
                                                 <td>@Model.EndDate.ToString("dd/MM/yyyy")</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-map-marker-alt me-2"></i>Địa điểm
+                                                    <i class="bi bi-geo-alt me-2" aria-hidden="true"></i>Địa điểm
                                                 </th>
                                                 <td>@Model.Location</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-running me-2"></i>Hình thức thi đấu
+                                                    <i class="bi bi-activity me-2" aria-hidden="true"></i>Hình thức thi đấu
                                                 </th>
                                                 <td>@Model.HinhThucThiDau</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-user-friends me-2"></i>Đối tượng tham gia
+                                                    <i class="bi bi-people me-2" aria-hidden="true"></i>Đối tượng tham gia
                                                 </th>
                                                 <td>@Model.DoiTuongThamGia</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-users-cog me-2"></i>Quy mô tối đa
+                                                    <i class="bi bi-people-fill me-2" aria-hidden="true"></i>Quy mô tối đa
                                                 </th>
                                                 <td>@Model.QuyMoiaiDa</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-sitemap me-2"></i>Ban tổ chức
+                                                    <i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>Ban tổ chức
                                                 </th>
                                                 <td>@Model.BanToChuc</td>
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-chess me-2"></i>Loại hình thi đấu
+                                                    <i class="bi bi-award me-2" aria-hidden="true"></i>Loại hình thi đấu
                                                 </th>
                                                 <td>
                                                     @if (Model.LoaiHinhThiDau != null)
@@ -120,7 +119,7 @@ else
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-info-circle me-2"></i>Trạng thái
+                                                    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>Trạng thái
                                                 </th>
                                                 <td>
                                                     @{
@@ -156,12 +155,12 @@ else
                                             </tr>
                                             <tr>
                                                 <th class="bg-light text-primary">
-                                                    <i class="fas fa-image me-2"></i>Hình ảnh
+                                                    <i class="bi bi-image me-2" aria-hidden="true"></i>Hình ảnh
                                                 </th>
                                                 <td>
                                                     @if (!string.IsNullOrEmpty(Model.ImageUrl))
                                                     {
-                                                        <img src="@Model.ImageUrl" style="width: 100px; height: 100px; object-fit: cover;" />
+                                                        <img src="@Model.ImageUrl" class="vct-thumb-100" />
                                                     }
                                                     else
                                                     {
@@ -180,14 +179,14 @@ else
                                 <div class="card shadow-sm">
                                     <div class="card-header bg-light d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0 text-primary">
-                                            <i class="fas fa-users me-2"></i>Danh sách người tham gia
+                                            <i class="bi bi-people me-2" aria-hidden="true"></i>Danh sách người tham gia
                                             <span class="badge bg-primary ms-2">@(Model.participant?.Count() ?? 0)</span>
                                         </h6>
                                         <a class="btn btn-sm btn-primary"
                                            asp-controller="NguoiDung"
                                            asp-action="Add"
                                            asp-route-tournamentId="@Model.TournamentID">
-                                            <i class="fas fa-plus me-1"></i>Thêm người tham gia
+                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm người tham gia
                                         </a>
                                     </div>
 
@@ -195,7 +194,7 @@ else
                                         @if (Model.participant == null || !Model.participant.Any())
                                         {
                                             <div class="text-center py-5">
-                                                <i class="fas fa-users text-muted mb-3" style="font-size: 3rem;"></i>
+                                                <i class="bi bi-people text-muted mb-3 vct-empty-icon" aria-hidden="true"></i>
                                                 <p class="text-muted">Chưa có người tham gia nào được thêm vào giải đấu này.</p>
                                             </div>
                                         }
@@ -205,11 +204,11 @@ else
                                                 <table class="table table-hover mb-0 align-middle">
                                                     <thead class="bg-light">
                                                         <tr>
-                                                            <th class="text-center" style="width: 5%;">#</th>
-                                                            <th style="width: 30%;">Họ và tên</th>
-                                                            <th style="width: 20%;">Câu lạc bộ</th>
-                                                            <th style="width: 20%;">Liên Hệ</th>
-                                                            <th class="text-center" style="width: 15%;">Thao tác</th>
+                                                            <th class="text-center vct-col-5">#</th>
+                                                            <th class="vct-col-30">Họ và tên</th>
+                                                            <th class="vct-col-20">Câu lạc bộ</th>
+                                                            <th class="vct-col-20">Liên Hệ</th>
+                                                            <th class="text-center vct-col-15">Thao tác</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -226,7 +225,7 @@ else
                                                                     @if (!string.IsNullOrEmpty(participant.sdt))
                                                                     {
                                                                         <a href="tel:@participant.sdt" class="text-decoration-none me-2" title="Gọi">
-                                                                            <i class="fas fa-phone text-primary"></i>
+                                                                            <i class="bi bi-telephone text-primary" aria-hidden="true"></i>
                                                                         </a>
                                                                     }
                                                                     @if (!string.IsNullOrEmpty(participant.email))
@@ -235,7 +234,7 @@ else
                                                                            class="text-decoration-none"
                                                                            title="Mở Gmail"
                                                                            target="_blank">
-                                                                            <i class="fab fa-google text-danger"></i>
+                                                                            <i class="bi bi-envelope text-danger" aria-hidden="true"></i>
                                                                         </a>
                                                                     }
                                                                 </td>
@@ -246,14 +245,14 @@ else
                                                                        asp-action="Display"
                                                                        asp-route-id="@participant.ParticipantID"
                                                                        title="Xem chi tiết">
-                                                                        <i class="fas fa-eye"></i>
+                                                                        <i class="bi bi-eye" aria-hidden="true"></i>
                                                                     </a>
                                                                     <a class="btn btn-warning btn-sm me-1"
                                                                        asp-controller="NguoiDung"
                                                                        asp-action="Update"
                                                                        asp-route-id="@participant.ParticipantID"
                                                                        title="Chỉnh sửa">
-                                                                        <i class="fas fa-edit"></i>
+                                                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                                                     </a>
                                                                     <a class="btn btn-danger btn-sm"
                                                                        asp-controller="NguoiDung"
@@ -261,7 +260,7 @@ else
                                                                        asp-route-id="@participant.ParticipantID"
                                                                        data-confirm="Bạn có chắc chắn muốn xóa người tham gia này?"
                                                                        title="Xóa">
-                                                                        <i class="fas fa-trash"></i>
+                                                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                                                     </a>
                                                                 </td>
                                                             </tr>
