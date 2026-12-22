@@ -1,159 +1,439 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
-}
+﻿@model BaoCaoDACS.Services.HomePageViewModel
+@using System.Globalization
+@using System.Security.Claims
+@using BaoCaoDACS.Services
 @{
-    var loginUrl = Url.Page("/Account/Login", new { area = "Identity" });
-    var currentUserEmail = User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+    ViewData["Title"] = "Trang chủ";
+    var isAuthenticated = User?.Identity?.IsAuthenticated ?? false;
+    var currentUserEmail = User?.FindFirst(ClaimTypes.Email)?.Value
         ?? User?.Identity?.Name
         ?? string.Empty;
+    var returnUrl = Url.Action("Index", "Home") ?? "/";
+    var loginUrl = Url.Page("/Account/Login", new { area = "Identity", returnUrl });
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+    static (string CssClass, string Label, bool HasDot) GetStatusInfo(string status) => status switch
+    {
+        "Ongoing" => ("ui-status--live", "Đang diễn ra", true),
+        "Upcoming" => ("ui-status--upcoming", "Sắp diễn ra", false),
+        "Completed" => ("ui-status--done", "Đã kết thúc", false),
+        "Cancelled" => ("ui-status--cancelled", "Đã hủy", false),
+        _ => ("ui-status--upcoming", status, false)
+    };
+
+    static string FormatParticipants(int count, string capacityText)
+    {
+        var trimmed = capacityText?.Trim() ?? string.Empty;
+        if (int.TryParse(trimmed, out var cap) && cap > 0)
+            return $"{count} / {cap} vận động viên";
+
+        if (!string.IsNullOrEmpty(trimmed))
+            return $"{count} vận động viên · {trimmed}";
+
+        return $"{count} vận động viên";
+    }
 }
-<script>
-    // Razor sẽ in ra true hoặc false trực tiếp
-    const isAuthenticated = @((User?.Identity?.IsAuthenticated ?? false).ToString().ToLower());
-    const loginUrl = "@loginUrl";
-</script>
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/home.css" asp-append-version="true" />
+}
 
-<!-- Hero -->
-<section class="vct-hero">
-    <div class="container vct-hero__inner">
-        <div class="vct-hero__content">
-            <div class="vct-eyebrow">Bản lĩnh Việt · Điểm số minh bạch</div>
-            <h1>Hệ thống Chấm điểm Võ Cổ Truyền</h1>
-            <p>Nền tảng quản lý giải đấu và chấm điểm trực tuyến chính xác, minh bạch — nơi tinh thần thượng võ Việt Nam gặp một hệ thống vận hành hiện đại.</p>
-            <button class="vct-btn vct-btn--primary" id="explore-btn">
-                Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </button>
+@section Hero {
+    <section class="home-hero" aria-labelledby="homeHeroTitle">
+        <div class="ui-container home-hero__inner">
+            <div class="home-hero__copy">
+                <p class="home-hero__kicker ui-enter">Bản lĩnh Việt · Điểm số minh bạch</p>
+                <h1 id="homeHeroTitle" class="home-hero__title ui-enter">Hệ thống chấm điểm Võ cổ truyền</h1>
+                <p class="home-hero__lead ui-enter">Theo dõi giải đấu, lịch thi đấu và kết quả chấm điểm trực tuyến chính xác, minh bạch trên từng sàn đài.</p>
+                <div class="home-hero__actions ui-enter">
+                    <a class="vct-btn home-hero__btn-primary" href="#GiaDau">
+                        Xem giải đấu <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
+                    </a>
+                    <a class="vct-btn home-hero__btn-ghost" asp-area="" asp-controller="Home" asp-action="LichThiDau">
+                        Lịch thi đấu
+                    </a>
+                </div>
+                <dl class="home-hero__stats ui-enter" aria-label="Thống kê hệ thống">
+                    <div class="home-hero__stat">
+                        <dt class="home-hero__stat-label">Giải đấu</dt>
+                        <dd class="home-hero__stat-value">@Model.Totals.Tournaments.ToString("N0", viCulture)</dd>
+                    </div>
+                    <div class="home-hero__stat">
+                        <dt class="home-hero__stat-label">Vận động viên</dt>
+                        <dd class="home-hero__stat-value">@Model.Totals.Athletes.ToString("N0", viCulture)</dd>
+                    </div>
+                    <div class="home-hero__stat">
+                        <dt class="home-hero__stat-label">Trận đấu</dt>
+                        <dd class="home-hero__stat-value">@Model.Totals.Matches.ToString("N0", viCulture)</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="home-hero__media">
+                <div class="home-hero__stage" id="heroStage" data-hero-stage>
+                    <img src="~/images/giai-dau-vo-thuat-viet-nam-5.jpg"
+                         width="800"
+                         height="600"
+                         alt="Thi đấu đối kháng Võ cổ truyền trên sàn đài"
+                         fetchpriority="high"
+                         class="home-hero__image" />
+                </div>
+            </div>
         </div>
-        <span class="vct-hero__seal" aria-hidden="true">V</span>
+    </section>
+}
+
+<section class="vct-panel home-upcoming" aria-labelledby="upcomingTitle">
+    <div class="vct-panel__header">
+        <div class="home-upcoming__head-copy">
+            <h2 id="upcomingTitle">Trận sắp đấu</h2>
+            <p class="home-upcoming__subtitle">Các cặp đấu đối kháng gần nhất đã xác định hai góc đài</p>
+        </div>
+        <a class="vct-btn vct-btn--ghost vct-btn--sm home-upcoming__link" asp-area="" asp-controller="Home" asp-action="LichThiDau">
+            Xem toàn bộ lịch <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+    <div class="vct-panel__body">
+        @if (Model.UpcomingMatches.Count == 0)
+        {
+            <div class="ui-empty">
+                <div class="ui-empty__icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></div>
+                <h3 class="ui-empty__title">Chưa có trận sắp đấu</h3>
+                <p class="ui-empty__text">Lịch các cặp đấu tiếp theo sẽ hiển thị tại đây ngay khi ban tổ chức công bố.</p>
+                <div class="ui-empty__action">
+                    <a class="vct-btn vct-btn--ghost" asp-area="" asp-controller="Home" asp-action="LichThiDau">Xem toàn bộ lịch</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="home-upcoming__list">
+                @foreach (var match in Model.UpcomingMatches)
+                {
+                    var details = string.Join(" · ", new[]
+                    {
+                        string.IsNullOrWhiteSpace(match.Round) ? null : match.Round,
+                        string.IsNullOrWhiteSpace(match.Mat) ? null : $"Sàn {match.Mat}",
+                        string.IsNullOrWhiteSpace(match.WeightClass) ? null : match.WeightClass
+                    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+                    <article class="ui-match">
+                        <div class="ui-match__meta">
+                            <span class="ui-match__time">@match.Date.ToString("HH:mm · dd/MM")</span>
+                            @if (!string.IsNullOrWhiteSpace(details))
+                            {
+                                <span>@details</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(match.TournamentName))
+                            {
+                                <span>@match.TournamentName</span>
+                            }
+                        </div>
+                        <div class="ui-match__competitors">
+                            <div class="ui-match__side ui-match__side--blue">
+                                <span class="ui-corner ui-corner--blue">Xanh</span>
+                                <span class="ui-match__name">@match.BlueName</span>
+                                @if (!string.IsNullOrWhiteSpace(match.BlueClub))
+                                {
+                                    <span class="home-match__club">@match.BlueClub</span>
+                                }
+                            </div>
+                            <div class="ui-match__side ui-match__side--red">
+                                <span class="ui-corner ui-corner--red">Đỏ</span>
+                                <span class="ui-match__name">@match.RedName</span>
+                                @if (!string.IsNullOrWhiteSpace(match.RedClub))
+                                {
+                                    <span class="home-match__club">@match.RedClub</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="ui-match__actions">
+                            @if (match.IsLive)
+                            {
+                                <a class="ui-status ui-status--live home-match__live-link"
+                                   asp-area="" asp-controller="Live" asp-action="Board" asp-route-id="@match.MatchId">
+                                    <span class="ui-status__dot" aria-hidden="true"></span>Trực tiếp
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="ui-status ui-status--upcoming">Sắp đấu</span>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
     </div>
 </section>
 
-<!-- Main Content -->
-<main class="main-content container">
-    <section id="GiaDau">
-        <div class="vct-page-kicker">Sự kiện nổi bật</div>
-        <h2 class="section-title">Giải đấu sắp diễn ra</h2>
-        <div class="tournaments" id="tournaments">
-            <!-- Giải đấu 1 -->
-            
-           
+<section id="GiaDau" class="home-section ui-reveal" aria-labelledby="tournamentsTitle">
+    <div class="home-section__header">
+        <div>
+            <p class="ui-page-header__kicker">Mùa giải hiện tại</p>
+            <h2 id="tournamentsTitle" class="home-section__title">Giải đấu nổi bật</h2>
+            <p class="home-section__subtitle">Thông tin lịch tổ chức, số lượng vận động viên và đăng ký tham dự các giải đấu Võ cổ truyền.</p>
         </div>
-          
-    </section>
+    </div>
 
-    <!-- Lịch -->
-    <section class="calendar-section">
-        <div class="calendar-header">
-            <h2 class="section-title vct-section-title-flush">Lịch thi đấu</h2>
-            <div class="month-selector">
-                <button class="month-nav" id="prev-month">←</button>
-                <h3 id="current-month"></h3>
-                <button class="month-nav" id="next-month">→</button>
+    @if (Model.Tournaments.Count == 0)
+    {
+        <div class="ui-empty">
+            <div class="ui-empty__icon"><i class="bi bi-trophy" aria-hidden="true"></i></div>
+            <h3 class="ui-empty__title">Chưa có giải đấu đang mở</h3>
+            <p class="ui-empty__text">Các giải đấu mới sẽ xuất hiện tại đây khi ban tổ chức cập nhật lịch trình.</p>
+        </div>
+    }
+    else
+    {
+        <div class="home-tournaments-grid">
+            @foreach (var tournament in Model.Tournaments)
+            {
+                var statusInfo = GetStatusInfo(tournament.Status);
+                var isFinished = string.Equals(tournament.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(tournament.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
+                var countdownText = HomePageService.FormatCountdownText(
+                    tournament.Status, tournament.StartDate, tournament.EndDate, Model.GeneratedAtVietnam);
+                var countdownIso = HomePageService.FormatCountdownIso(
+                    tournament.Status, tournament.StartDate, tournament.EndDate);
+                var feeText = tournament.Fee > 0
+                    ? string.Format(viCulture, "{0:N0} đ", tournament.Fee)
+                    : "Miễn phí";
+
+                <article class="card home-tournament-card" data-tournament-id="@tournament.Id">
+                    <div class="home-tournament-card__media">
+                        <img src="@tournament.ImageUrl"
+                             width="640"
+                             height="360"
+                             loading="lazy"
+                             decoding="async"
+                             alt="@tournament.Name"
+                             class="home-tournament-card__img" />
+                    </div>
+                    <div class="home-tournament-card__body">
+                        <div class="home-tournament-card__top">
+                            <span class="ui-status @statusInfo.CssClass">
+                                @if (statusInfo.HasDot)
+                                {
+                                    <span class="ui-status__dot" aria-hidden="true"></span>
+                                }
+                                @statusInfo.Label
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(tournament.CompetitionType))
+                            {
+                                <span class="home-tournament-card__type">@tournament.CompetitionType</span>
+                            }
+                        </div>
+
+                        <h3 class="home-tournament-card__title">@tournament.Name</h3>
+
+                        @if (!string.IsNullOrEmpty(countdownText) && !string.IsNullOrEmpty(countdownIso))
+                        {
+                            <p class="home-tournament-card__countdown"
+                               data-countdown-status="@tournament.Status"
+                               data-countdown-target="@countdownIso">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                <span data-countdown-text>@countdownText</span>
+                            </p>
+                        }
+
+                        <ul class="home-tournament-card__meta">
+                            <li>
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span>@tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</span>
+                            </li>
+                            <li>
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                <span>@tournament.Location</span>
+                            </li>
+                            <li>
+                                <i class="bi bi-people" aria-hidden="true"></i>
+                                <span>@FormatParticipants(tournament.ParticipantCount, tournament.CapacityText)</span>
+                            </li>
+                            <li>
+                                <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                                <span>Lệ phí: @feeText</span>
+                            </li>
+                        </ul>
+
+                        <div class="home-tournament-card__actions">
+                            <a class="vct-btn vct-btn--ghost home-tournament-card__btn"
+                               asp-area="" asp-controller="Tournament" asp-action="Details" asp-route-id="@tournament.Id">
+                                <i class="bi bi-diagram-3" aria-hidden="true"></i> Sơ đồ và xếp hạng
+                            </a>
+
+                            @if (!isFinished)
+                            {
+                                if (isAuthenticated)
+                                {
+                                    <button type="button"
+                                            class="vct-btn vct-btn--primary home-tournament-card__btn"
+                                            data-register-open
+                                            data-tournament-id="@tournament.Id"
+                                            data-tournament-name="@tournament.Name">
+                                        <i class="bi bi-person-plus" aria-hidden="true"></i> Đăng ký tham gia
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a class="vct-btn vct-btn--primary home-tournament-card__btn" href="@loginUrl">
+                                        <i class="bi bi-person-plus" aria-hidden="true"></i> Đăng ký tham gia
+                                    </a>
+                                }
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<section id="Ketquamoinhat" class="home-section ui-reveal" aria-labelledby="resultsTitle">
+    <div class="home-section__header">
+        <div>
+            <p class="ui-page-header__kicker">Đối kháng đã hoàn tất</p>
+            <h2 id="resultsTitle" class="home-section__title">Kết quả mới nhất</h2>
+            <p class="home-section__subtitle">Điểm số chính thức và võ sinh giành chiến thắng từ các trận đấu gần nhất.</p>
+        </div>
+    </div>
+
+    @if (Model.LatestResults.Count == 0)
+    {
+        <div class="ui-empty">
+            <div class="ui-empty__icon"><i class="bi bi-award" aria-hidden="true"></i></div>
+            <h3 class="ui-empty__title">Chưa có kết quả thi đấu</h3>
+            <p class="ui-empty__text">Kết quả các trận đối kháng mới nhất sẽ hiển thị tại đây sau khi trọng tài xác nhận.</p>
+        </div>
+    }
+    else
+    {
+        <div class="home-results-list">
+            @foreach (var result in Model.LatestResults)
+            {
+                <article class="ui-match">
+                    <div class="ui-match__meta">
+                        <span class="ui-match__time">@result.Date.ToString("dd/MM/yyyy")</span>
+                        @if (!string.IsNullOrWhiteSpace(result.TournamentName))
+                        {
+                            <span>@result.TournamentName</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(result.Round))
+                        {
+                            <span>@result.Round</span>
+                        }
+                    </div>
+                    <div class="ui-match__competitors">
+                        <div class="ui-match__side ui-match__side--blue @(result.WinnerSide == "blue" ? "ui-match__side--winner" : "")">
+                            <span class="ui-corner ui-corner--blue">Xanh</span>
+                            <span class="ui-match__name">@result.BlueName</span>
+                            @if (result.WinnerSide == "blue")
+                            {
+                                <i class="bi bi-trophy-fill ui-match__winner-icon" role="img" aria-label="Thắng"></i>
+                            }
+                            <span class="ui-match__score">@(result.BlueScore?.ToString("0.##") ?? "—")</span>
+                        </div>
+                        <div class="ui-match__side ui-match__side--red @(result.WinnerSide == "red" ? "ui-match__side--winner" : "")">
+                            <span class="ui-corner ui-corner--red">Đỏ</span>
+                            <span class="ui-match__name">@result.RedName</span>
+                            @if (result.WinnerSide == "red")
+                            {
+                                <i class="bi bi-trophy-fill ui-match__winner-icon" role="img" aria-label="Thắng"></i>
+                            }
+                            <span class="ui-match__score">@(result.RedScore?.ToString("0.##") ?? "—")</span>
+                        </div>
+                    </div>
+                    <div class="ui-match__actions">
+                        <span class="ui-status ui-status--done">Kết thúc</span>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<div id="register-tournament-modal" class="home-modal" data-tournament-id="" hidden>
+    <div class="modal-content home-modal__dialog"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="registration-title"
+         aria-describedby="registration-desc"
+         tabindex="-1">
+        <div class="home-modal__header">
+            <div class="home-modal__head-copy">
+                <p class="ui-page-header__kicker">Thông tin vận động viên</p>
+                <h2 id="registration-title" class="modal-title">Đăng ký tham dự</h2>
+                <p id="registration-desc" class="home-modal__subtitle" data-register-tournament-name>Điền thông tin bên dưới để tham gia giải đấu.</p>
             </div>
+            <button type="button" class="home-modal__close" data-register-close aria-label="Đóng hộp thoại đăng ký">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
         </div>
-        <div class="calendar-grid">
-            <!-- Day names -->
-            <div class="day-name">CN</div>
-            <div class="day-name">T2</div>
-            <div class="day-name">T3</div>
-            <div class="day-name">T4</div>
-            <div class="day-name">T5</div>
-            <div class="day-name">T6</div>
-            <div class="day-name">T7</div>
-            <!-- Calendar days will be dynamically rendered here -->
-        </div>
-    </section>
-  
 
-    <!-- Kết quả mới nhất -->
-    <section class="results-section" id="Ketquamoinhat">
-        <h2 class="section-title">Kết Quả Mới Nhất</h2>
-        <table class="results-table" id="scoreTable">
-            <thead>
-                <tr>
-                    <th>Giải đấu</th>
-                    <th>Loại hình thi đấu</th>
-                    <th>Võ sinh</th>
-                    <th>CLB/Đội</th>
-                    <th>Điểm</th>
-                    <th>Ngày</th>
-                </tr>
-            </thead>
-            <tbody>
-                
-                <tr>
-                    <td>Giải Trẻ Toàn Quốc</td>
-                    <td>Phạm Thị D</td>
-                    <td>CLB Cần Thơ</td>
-                    <td class="score">9.0</td>
-                    <td>08/03/2025</td>
-                </tr>
-            </tbody>
-        </table>
-    </section>
-</main>
-
-
-
-
-
-@* Thedangkygiai *@
-<div id="register-tournament-modal" class="modal" data-tournament-id="">
-    <div class="modal-content vct-registration-card" role="dialog" aria-modal="true" aria-labelledby="registration-title">
-        <button type="button" class="modal-close vct-registration-close" aria-label="Đóng form đăng ký">&times;</button>
-        <div class="vct-registration-card__header">
-            <span class="vct-seal vct-seal--brand" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
-            <div>
-                <div class="vct-page-kicker">Thông tin võ sinh</div>
-                <h2 id="registration-title">Đăng ký tham dự</h2>
-                <p>Điền thông tin bên dưới để tham gia giải đấu.</p>
-            </div>
-        </div>
-        <form id="registrationForm" class="vct-registration-form" onsubmit="return false;">
-            <div class="vct-registration-grid">
-                <div class="form-group">
-                    <label for="register-name">Họ và tên <span aria-hidden="true">*</span></label>
-                    <input type="text" id="register-name" autocomplete="name" placeholder="Nguyễn Văn A" required>
+        <form id="registrationForm" class="home-modal__form" novalidate>
+            <div class="home-modal__grid">
+                <div class="ui-field">
+                    <label for="register-name" class="ui-label">
+                        Họ và tên <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input type="text"
+                           id="register-name"
+                           class="ui-input"
+                           autocomplete="name"
+                           placeholder="Nguyễn Văn A"
+                           required />
                 </div>
-                <div class="form-group">
-                    <label for="register-email">Email tài khoản</label>
-                    <input type="email" id="register-email" value="@currentUserEmail" autocomplete="email" readonly aria-readonly="true" title="Email được lấy từ tài khoản đang đăng nhập">
-                    <small class="vct-field-help"><i class="bi bi-lock-fill" aria-hidden="true"></i> Tài Khoản email hiện tại</small>
+
+                <div class="ui-field">
+                    <label for="register-email" class="ui-label">Email tài khoản</label>
+                    <input type="email"
+                           id="register-email"
+                           class="ui-input"
+                           value="@currentUserEmail"
+                           autocomplete="email"
+                           readonly
+                           aria-readonly="true" />
+                    <span class="ui-help">Email được lấy từ tài khoản đang đăng nhập.</span>
                 </div>
-                <div class="form-group">
-                    <label for="register-phone">Số điện thoại <span aria-hidden="true">*</span></label>
-                    <input type="tel" id="register-phone" autocomplete="tel" inputmode="tel" placeholder="09xx xxx xxx" required>
+
+                <div class="ui-field">
+                    <label for="register-phone" class="ui-label">
+                        Số điện thoại <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input type="tel"
+                           id="register-phone"
+                           class="ui-input"
+                           autocomplete="tel"
+                           inputmode="tel"
+                           placeholder="09xx xxx xxx"
+                           required />
                 </div>
-                <div class="form-group">
-                    <label for="register-club">Câu lạc bộ</label>
-                    <input type="text" id="register-club" autocomplete="organization" placeholder="Tên CLB hoặc đơn vị">
+
+                <div class="ui-field">
+                    <label for="register-club" class="ui-label">Câu lạc bộ</label>
+                    <input type="text"
+                           id="register-club"
+                           class="ui-input"
+                           autocomplete="organization"
+                           placeholder="Tên CLB hoặc đơn vị" />
                 </div>
             </div>
-            <p class="vct-registration-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Thông tin được dùng để lập danh sách thi đấu.</p>
-            <button type="submit" class="vct-btn vct-registration-submit"><i class="bi bi-check2-circle" aria-hidden="true"></i> Đăng ký tham dự</button>
+
+            <p class="home-modal__note">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                Thông tin được dùng để lập danh sách thi đấu.
+            </p>
+
+            <div class="home-modal__footer">
+                <button type="button" class="vct-btn vct-btn--ghost" data-register-close>Hủy</button>
+                <button type="submit" class="vct-btn vct-btn--primary" id="register-submit">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Đăng ký tham dự
+                </button>
+            </div>
         </form>
     </div>
 </div>
 
-
-<script>
-    fetch('/Home/TopScores')
-    .then(response => response.json())
-    .then(data => {
-        const tbody = document.querySelector('#scoreTable tbody');
-        tbody.innerHTML = '';
-        data.forEach(item => {
-            // textContent: tên và câu lạc bộ do người dùng tự nhập, không được chèn như HTML.
-            const row = tbody.insertRow();
-            [item.giai, item.loaiHinhThiDau, item.vanDongVien, item.clb, item.diem, item.ngayDau]
-                .forEach(value => row.insertCell().textContent = value ?? '');
-            row.cells[4].className = 'score';
-        });
-    });
-   
-</script>
-
 @section Scripts {
-    <script src="~/js/Layout.js" asp-append-version="true"></script>
+    <script src="~/js/home.js" asp-append-version="true"></script>
 }

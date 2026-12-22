@@ -1,21 +1,54 @@
 ﻿@page
 @model LogoutModel
 @{
-    ViewData["Title"] = "Log out";
+    ViewData["Title"] = "Đăng xuất";
 }
 
-<header>
-    <h1>@ViewData["Title"]</h1>
-    @{
-        if (User.Identity?.IsAuthenticated ?? false)
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/auth.css" asp-append-version="true" />
+}
+
+<section class="auth-shell" aria-labelledby="logoutTitle">
+    <div class="card auth-card">
+        <div class="auth-card__header">
+            <div class="auth-card__brand">
+                <span class="vct-seal vct-seal--small vct-seal--brand" aria-hidden="true">V</span>
+                <span>VCT Score</span>
+            </div>
+
+            @if (User.Identity?.IsAuthenticated ?? false)
+            {
+                <h1 id="logoutTitle" class="auth-card__title">Đăng xuất</h1>
+                <p class="auth-card__subtitle">Bạn có chắc muốn kết thúc phiên đăng nhập hiện tại không?</p>
+            }
+            else
+            {
+                <h1 id="logoutTitle" class="auth-card__title">Đã đăng xuất</h1>
+                <p class="auth-card__subtitle">Bạn đã đăng xuất khỏi hệ thống an toàn.</p>
+            }
+        </div>
+
+        @if (User.Identity?.IsAuthenticated ?? false)
         {
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">Click here to Logout</button>
+            <form class="auth-form" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
+                <button type="submit" class="vct-btn vct-btn--primary auth-submit">
+                    Xác nhận đăng xuất
+                </button>
+                <a class="vct-btn vct-btn--ghost auth-submit" asp-area="" asp-controller="Home" asp-action="Index">
+                    Quay về trang chủ
+                </a>
             </form>
         }
         else
         {
-            <p>You have successfully logged out of the application.</p>
+            <div class="auth-actions">
+                <a class="vct-btn vct-btn--primary auth-submit" asp-area="Identity" asp-page="/Account/Login">
+                    Đăng nhập lại
+                </a>
+                <a class="vct-btn vct-btn--ghost auth-submit" asp-area="" asp-controller="Home" asp-action="Index">
+                    Về trang chủ
+                </a>
+            </div>
         }
-    }
-</header>
+    </div>
+</section>
