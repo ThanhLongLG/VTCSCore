@@ -2,11 +2,6 @@
 //chấm điểm Biễu diền
 window.initTeamScoring = function () {
     attachTeamScoringEvents();
-    // Sự kiện submit
-    const submitWeaponButton = document.getElementById('submit-weapon');
-    if (submitWeaponButton) {
-        submitWeaponButton.addEventListener('click', handleSubmitTeamScore);
-    }
 }
 
 
