@@ -171,17 +171,17 @@
                 // Render danh sách gợi ý
                 list.innerHTML = data.map(x => `
                     <button type="button" class="list-group-item list-group-item-action"
-                            data-id="${x.participantId}">
+                            data-id="${escapeHtml(x.participantId)}">
                         <div class="d-flex justify-content-between">
                             <div>
-                                <div class="fw-semibold">${x.fullName} (${x.club ?? ""})</div>
+                                <div class="fw-semibold">${escapeHtml(x.fullName)} (${escapeHtml(x.club)})</div>
                                 <small class="text-muted">
                                     Elo: ${x.rating} • Kg: ${x.canNang ?? ""} • Cm: ${x.chieuCao ?? ""} • Tuổi: ${x.tuoi ?? ""}
                                 </small>
                             </div>
                             <small class="text-muted">${(x.matchScore ?? 0).toFixed(2)}</small>
                         </div>
-                        <small class="text-muted">${x.reason ?? ""}</small>
+                        <small class="text-muted">${escapeHtml(x.reason)}</small>
                     </button>
                 `).join("");
 

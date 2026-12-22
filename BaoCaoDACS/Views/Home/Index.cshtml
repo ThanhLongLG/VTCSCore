@@ -144,17 +144,11 @@
         const tbody = document.querySelector('#scoreTable tbody');
         tbody.innerHTML = '';
         data.forEach(item => {
-            const row = `
-                <tr>
-                    <td>${item.giai}</td>
-                    <td>${item.loaiHinhThiDau}</td>
-                    <td>${item.vanDongVien}</td>
-                    <td>${item.clb}</td>
-                    <td class="score">${item.diem}</td>
-                    <td>${item.ngayDau}</td>
-                </tr>
-            `;
-            tbody.innerHTML += row;
+            // textContent: tên và câu lạc bộ do người dùng tự nhập, không được chèn như HTML.
+            const row = tbody.insertRow();
+            [item.giai, item.loaiHinhThiDau, item.vanDongVien, item.clb, item.diem, item.ngayDau]
+                .forEach(value => row.insertCell().textContent = value ?? '');
+            row.cells[4].className = 'score';
         });
     });
    
