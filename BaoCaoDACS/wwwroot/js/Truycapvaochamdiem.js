@@ -12,20 +12,28 @@ function createMatchHtml(match) {
           </div>
           <div class="match-details">
               <div class="match-detail">
-                  <span class="detail-label">Thời gian</span>
-                  <span class="detail-value">${escapeHtml(match.date)}</span>
+                  <span class="detail-label">Giải đấu</span>
+                  <span class="detail-value" id="match-tournament-value">${escapeHtml(match.tournament || '—')}</span>
               </div>
-                <div class="match-detail">
-                  <span class="detail-label">Thời gian hiện tại</span>
-                  <span class="detail-value">${formattedDate}</span>
+              <div class="match-detail">
+                  <span class="detail-label">Vòng đấu</span>
+                  <span class="detail-value">${escapeHtml(match.vongdau)}</span>
+              </div>
+              <div class="match-detail">
+                  <span class="detail-label">Hạng cân</span>
+                  <span class="detail-value">${escapeHtml(match.hangcan ?? 'N/A')}</span>
               </div>
               <div class="match-detail">
                   <span class="detail-label">Sân đấu</span>
                   <span class="detail-value">${escapeHtml(match.sanDau)}</span>
               </div>
               <div class="match-detail">
-                  <span class="detail-label">Vòng đấu</span>
-                  <span class="detail-value">${escapeHtml(match.vongdau)}</span>
+                  <span class="detail-label">Thời gian</span>
+                  <span class="detail-value">${escapeHtml(match.date)}</span>
+              </div>
+              <div class="match-detail">
+                  <span class="detail-label">Ngày chấm</span>
+                  <span class="detail-value">${formattedDate}</span>
               </div>
               <div class="match-detail">
                   <span class="detail-label">Trọng tài chính</span>
@@ -109,8 +117,9 @@ function setupMatchUI(match) {
     tabs.forEach(tab => {
         tab.classList.remove('active');
         tab.classList.add('disabled');
-        tab.style.pointerEvents = 'none'; // Vô hiệu hóa click
-        tab.style.opacity = '0.5'; // Làm mờ tab
+        tab.setAttribute('aria-selected', 'false');
+        tab.setAttribute('aria-disabled', 'true');
+        tab.setAttribute('tabindex', '-1');
     });
 
     // Ẩn tất cả nội dung tab
@@ -141,8 +150,9 @@ function setupMatchUI(match) {
     if (activeTab) {
         activeTab.classList.remove('disabled');
         activeTab.classList.add('active');
-        activeTab.style.pointerEvents = 'auto'; // Cho phép click
-        activeTab.style.opacity = '1'; // Hiển thị bình thường
+        activeTab.setAttribute('aria-selected', 'true');
+        activeTab.setAttribute('aria-disabled', 'false');
+        activeTab.setAttribute('tabindex', '0');
     }
 
     if (activeContent) {
@@ -186,36 +196,45 @@ function setupMatchUI(match) {
         // Tương tự cho weapon và team
     }
 
-    // Thêm sự kiện click cho các tab
+    // Thêm sự kiện click và bàn phím cho các tab
+    function activateScoringTab(selectedTab) {
+        if (selectedTab.classList.contains('disabled')) return;
+
+        // Loại bỏ active khỏi tất cả các tab
+        tabs.forEach(t => {
+            t.classList.remove('active');
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+        });
+
+        // Ẩn tất cả nội dung tab
+        tabContents.forEach(content => {
+            content.classList.remove('active');
+            content.style.display = 'none';
+        });
+
+        // Kích hoạt tab được chọn
+        selectedTab.classList.add('active');
+        selectedTab.setAttribute('aria-selected', 'true');
+        selectedTab.setAttribute('tabindex', '0');
+
+        const tabName = selectedTab.getAttribute('data-tab');
+        const activeContent = document.getElementById(`${tabName}-scoring`);
+
+        if (activeContent) {
+            activeContent.classList.add('active');
+            activeContent.style.display = 'block';
+        }
+    }
+
     tabs.forEach(tab => {
         tab.addEventListener('click', function () {
-            // Chỉ cho phép chuyển tab nếu không bị disabled
-            if (!this.classList.contains('disabled')) {
-                // Loại bỏ active khỏi tất cả các tab
-                tabs.forEach(t => {
-                    t.classList.remove('active');
-                    t.style.opacity = '0.5';
-                    t.style.pointerEvents = 'none';
-                });
-
-                // Ẩn tất cả nội dung tab
-                tabContents.forEach(content => {
-                    content.classList.remove('active');
-                    content.style.display = 'none';
-                });
-
-                // Kích hoạt tab được chọn
-                this.classList.add('active');
-                this.style.opacity = '1';
-                this.style.pointerEvents = 'auto';
-
-                const tabName = this.getAttribute('data-tab');
-                const activeContent = document.getElementById(`${tabName}-scoring`);
-
-                if (activeContent) {
-                    activeContent.classList.add('active');
-                    activeContent.style.display = 'block';
-                }
+            activateScoringTab(this);
+        });
+        tab.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                activateScoringTab(this);
             }
         });
     });
@@ -242,6 +261,10 @@ function setupMatchUI(match) {
             })
             .then(data => {
                 console.log('Dữ liệu nhận được:', data);
+                const tournamentEl = document.getElementById('match-tournament-value');
+                if (tournamentEl && data.vanDongVien1?.giadau) {
+                    tournamentEl.textContent = data.vanDongVien1.giadau;
+                }
                 const tabMapping = {
                     'đối kháng': {
                         selector: '.athlete-cards-container',
@@ -376,9 +399,12 @@ function renderTeamAthlete(data, container) {
     });
 }
 function createAthleteCard(athlete, side) {
+    const cornerText = side === 'blue' ? 'Xanh' : 'Đỏ';
     return `
               <div class="athlete-header ${side}-header">
-                  <span class="corner-label">${side === 'blue' ? 'Góc Xanh' : 'Góc Đỏ'}</span>
+                  <div class="athlete-header__top">
+                      <span class="ui-corner ui-corner--${side} corner-label">${cornerText}</span>
+                  </div>
                   <h3 class="athlete-name">${escapeHtml(athlete.hoTen || 'Chưa xác định')}</h3>
                   <span class="athlete-club">${escapeHtml(athlete.clb || 'Chưa xác định')}</span>
               </div>
@@ -386,33 +412,46 @@ function createAthleteCard(athlete, side) {
                   <div class="info-grid">
                       <div class="info-item">
                           <span class="detail-label">Tuổi</span>
-                          <span class="detail-value">${athlete.tuoi || 'N/A'}</span>
+                          <span class="detail-value">${escapeHtml(athlete.tuoi || 'N/A')}</span>
                       </div>
                       <div class="info-item">
                           <span class="detail-label">Cân nặng</span>
-                          <span class="detail-value">${athlete.canNang ? `${athlete.canNang} kg` : 'N/A'}</span>
+                          <span class="detail-value">${athlete.canNang ? `${escapeHtml(athlete.canNang)} kg` : 'N/A'}</span>
                       </div>
                       <div class="info-item">
                           <span class="detail-label">Chiều cao</span>
-                          <span class="detail-value">${athlete.chieuCao ? `${athlete.chieuCao} cm` : 'N/A'}</span>
+                          <span class="detail-value">${athlete.chieuCao ? `${escapeHtml(athlete.chieuCao)} cm` : 'N/A'}</span>
                       </div>
                       <div class="info-item">
-                          <span class="detail-label">Số trận thắng/thua</span>
-                          <span class="detail-value">${athlete.soTranThang}/${athlete.soTranThua}</span>
+                          <span class="detail-label">Thắng / Thua</span>
+                          <span class="detail-value">${escapeHtml(athlete.soTranThang ?? 0)}/${escapeHtml(athlete.soTranThua ?? 0)}</span>
                       </div>
                   </div>
               </div>
-               <div class="athlete-score">
-                              <div class="score-total ${side}-score" id="${side}-score">0</div>
-                              <div class="scoring-buttons">
-                                  <button class="score-btn ${side}-btn" data-value="1" data-target="${side}">+1</button>
-                                  <button class="score-btn ${side}-btn" data-value="2" data-target="${side}">+2</button>
-                                  <button class="score-btn ${side}-btn" data-value="3" data-target="${side}">+3</button>
-                                  <button class="score-btn penalty-btn" data-value="-1" data-target="${side}">-1</button>
-                                  <button class="score-btn penalty-btn" data-value="-2" data-target="${side}">-2</button>
-                                  <button class="score-btn penalty-btn" data-value="caution" data-target="${side}">Cảnh cáo</button>
-                              </div>
+              <div class="athlete-score">
+                  <div class="score-total ${side}-score" id="${side}-score" aria-live="polite">0</div>
+                  <div class="scoring-buttons">
+                      <div class="scoring-btn-group scoring-btn-group--add" role="group" aria-label="Cộng điểm góc ${cornerText}">
+                          <span class="scoring-btn-group__label">Cộng điểm</span>
+                          <div class="scoring-btn-row scoring-btn-row--points">
+                              <button type="button" class="score-btn ${side}-btn" data-value="1" data-target="${side}">+1</button>
+                              <button type="button" class="score-btn ${side}-btn" data-value="2" data-target="${side}">+2</button>
+                              <button type="button" class="score-btn ${side}-btn" data-value="3" data-target="${side}">+3</button>
                           </div>
+                      </div>
+                      <div class="scoring-btn-group scoring-btn-group--penalty" role="group" aria-label="Trừ điểm và cảnh cáo góc ${cornerText}">
+                          <span class="scoring-btn-group__label">Trừ điểm &amp; cảnh cáo</span>
+                          <div class="scoring-btn-row scoring-btn-row--penalties">
+                              <button type="button" class="score-btn penalty-btn" data-value="-1" data-target="${side}">-1</button>
+                              <button type="button" class="score-btn penalty-btn" data-value="-2" data-target="${side}">-2</button>
+                              <button type="button" class="score-btn penalty-btn caution-btn" data-value="caution" data-target="${side}">
+                                  <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                                  <span>Cảnh cáo</span>
+                              </button>
+                          </div>
+                      </div>
+                  </div>
+              </div>
           `;
 }
 function createPerformanceAthlete(athlete, side) {
@@ -424,51 +463,51 @@ function createPerformanceAthlete(athlete, side) {
                       </div>
                       <div class="performance-body">
                           <div class="criteria-grid">
-                              <div class="criteria-name">Kỹ thuật biểu diễn<br><span style='font-size:0.9em'>(Demonstration Technique)</span></div>
+                              <div class="criteria-name">Kỹ thuật biểu diễn<span class="criteria-sub">(Demonstration Technique)</span></div>
                               <div class="criteria-score">
-                                  <button class="score-dec" data-target="perf-tech-score">-</button>
+                                  <button type="button" class="score-dec" data-target="perf-tech-score" aria-label="Giảm điểm kỹ thuật biểu diễn">-</button>
                                   <div class="score-display" id="perf-tech-score">5.0</div>
-                                  <button class="score-inc" data-target="perf-tech-score">+</button>
+                                  <button type="button" class="score-inc" data-target="perf-tech-score" aria-label="Tăng điểm kỹ thuật biểu diễn">+</button>
                               </div>
                           </div>
                           <div class="criteria-grid">
-                              <div class="criteria-name">Sức mạnh/Nhịp điệu/Điểm dừng KT/Tốc độ<br><span style='font-size:0.9em'>(Power/Movement Rhythm/Technical Pause/Speed)</span></div>
+                              <div class="criteria-name">Sức mạnh/Nhịp điệu/Điểm dừng KT/Tốc độ<span class="criteria-sub">(Power/Movement Rhythm/Technical Pause/Speed)</span></div>
                               <div class="criteria-score">
-                                  <button class="score-dec" data-target="perf-power-score">-</button>
+                                  <button type="button" class="score-dec" data-target="perf-power-score" aria-label="Giảm điểm sức mạnh nhịp điệu">-</button>
                                   <div class="score-display" id="perf-power-score">3.0</div>
-                                  <button class="score-inc" data-target="perf-power-score">+</button>
+                                  <button type="button" class="score-inc" data-target="perf-power-score" aria-label="Tăng điểm sức mạnh nhịp điệu">+</button>
                               </div>
                           </div>
                           <div class="criteria-grid">
-                              <div class="criteria-name">Thần thái/Thần khí<br><span style='font-size:0.9em'>(Soulfulness)</span></div>
+                              <div class="criteria-name">Thần thái/Thần khí<span class="criteria-sub">(Soulfulness)</span></div>
                               <div class="criteria-score">
-                                  <button class="score-dec" data-target="perf-spirit-score">-</button>
+                                  <button type="button" class="score-dec" data-target="perf-spirit-score" aria-label="Giảm điểm thần thái">-</button>
                                   <div class="score-display" id="perf-spirit-score">2.0</div>
-                                  <button class="score-inc" data-target="perf-spirit-score">+</button>
+                                  <button type="button" class="score-inc" data-target="perf-spirit-score" aria-label="Tăng điểm thần thái">+</button>
                               </div>
                           </div>
                           <div class="deduction-section">
                               <h4>Trừ điểm lỗi (Penalties)</h4>
                               <div class="deduction-grid">
                                   <div class="deduction-item">
-                                      <span class="deduction-name">Sai kỹ thuật<br><span style='font-size:0.9em'>(Faulty Technique)</span></span>
-                                      <div>
-                                          <button class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="perf-faulty">-0.2</button>
-                                          <span id="perf-faulty-count">0</span>
+                                      <span class="deduction-name">Sai kỹ thuật<span class="criteria-sub">(Faulty Technique)</span></span>
+                                      <div class="deduction-actions">
+                                          <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="perf-faulty">-0.2</button>
+                                          <span class="deduction-count" id="perf-faulty-count">0</span>
                                       </div>
                                   </div>
                                   <div class="deduction-item">
-                                      <span class="deduction-name">Thừa thiếu động tác<br><span style='font-size:0.9em'>(Left/Surplus Movement)</span></span>
-                                      <div>
-                                          <button class="deduction-btn" data-deduction="-0.2" data-type="surplus" data-target="perf-surplus">-0.2</button>
-                                          <span id="perf-surplus-count">0</span>
+                                      <span class="deduction-name">Thừa thiếu động tác<span class="criteria-sub">(Left/Surplus Movement)</span></span>
+                                      <div class="deduction-actions">
+                                          <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="surplus" data-target="perf-surplus">-0.2</button>
+                                          <span class="deduction-count" id="perf-surplus-count">0</span>
                                       </div>
                                   </div>
                                   <div class="deduction-item">
-                                      <span class="deduction-name">Thăng bằng/Chạm đất<br><span style='font-size:0.9em'>(Balance/Ground-touching)</span></span>
-                                      <div>
-                                          <button class="deduction-btn" data-deduction="-0.2" data-type="balance" data-target="perf-balance">-0.2</button>
-                                          <span id="perf-balance-count">0</span>
+                                      <span class="deduction-name">Thăng bằng/Chạm đất<span class="criteria-sub">(Balance/Ground-touching)</span></span>
+                                      <div class="deduction-actions">
+                                          <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="balance" data-target="perf-balance">-0.2</button>
+                                          <span class="deduction-count" id="perf-balance-count">0</span>
                                       </div>
                                   </div>
                               </div>
@@ -491,58 +530,58 @@ function createweaponAthlete(athlete, side) {
                         </div>
                         <div class="performance-body">
                             <div class="criteria-grid">
-                                <div class="criteria-name">Kỹ thuật biểu diễn/Sử dụng binh khí <br><span style='font-size:0.9em'>(Performance/Weapon Use)</span></div>
+                                <div class="criteria-name">Kỹ thuật biểu diễn/Sử dụng binh khí<span class="criteria-sub">(Performance/Weapon Use)</span></div>
                                 <div class="criteria-score">
-                                    <button class="score-dec" data-target="weapon-tech-score">-</button>
+                                    <button type="button" class="score-dec" data-target="weapon-tech-score" aria-label="Giảm điểm kỹ thuật binh khí">-</button>
                                     <div class="score-display" id="weapon-tech-score">5.0</div>
-                                    <button class="score-inc" data-target="weapon-tech-score">+</button>
+                                    <button type="button" class="score-inc" data-target="weapon-tech-score" aria-label="Tăng điểm kỹ thuật binh khí">+</button>
                                 </div>
                             </div>
                             <div class="criteria-grid">
-                                <div class="criteria-name">Kỹ năng sử dụng vũ khí<br><span style='font-size:0.9em'>(Weapon Skill)</span></div>
+                                <div class="criteria-name">Kỹ năng sử dụng vũ khí<span class="criteria-sub">(Weapon Skill)</span></div>
                                 <div class="criteria-score">
-                                    <button class="score-dec" data-target="weapon-skill-score">-</button>
+                                    <button type="button" class="score-dec" data-target="weapon-skill-score" aria-label="Giảm điểm kỹ năng vũ khí">-</button>
                                     <div class="score-display" id="weapon-skill-score">3.0</div>
-                                    <button class="score-inc" data-target="weapon-skill-score">+</button>
+                                    <button type="button" class="score-inc" data-target="weapon-skill-score" aria-label="Tăng điểm kỹ năng vũ khí">+</button>
                                 </div>
                             </div>
                             <div class="criteria-grid">
-                                <div class="criteria-name">Độ khó kỹ thuật<br><span style='font-size:0.9em'>(Technical Difficulty)</span></div>
+                                <div class="criteria-name">Độ khó kỹ thuật<span class="criteria-sub">(Technical Difficulty)</span></div>
                                 <div class="criteria-score">
-                                    <button class="score-dec" data-target="weapon-difficulty-score">-</button>
+                                    <button type="button" class="score-dec" data-target="weapon-difficulty-score" aria-label="Giảm điểm độ khó kỹ thuật">-</button>
                                     <div class="score-display" id="weapon-difficulty-score">2.0</div>
-                                    <button class="score-inc" data-target="weapon-difficulty-score">+</button>
+                                    <button type="button" class="score-inc" data-target="weapon-difficulty-score" aria-label="Tăng điểm độ khó kỹ thuật">+</button>
                                 </div>
                             </div>
                             <div class="deduction-section">
                                 <h4>Trừ điểm lỗi (Penalties)</h4>
                                 <div class="deduction-grid">
                                     <div class="deduction-item">
-                                        <span class="deduction-name">Sai kỹ thuật<br><span style='font-size:0.9em'>(Faulty Technique)</span></span>
-                                        <div>
-                                            <button class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="weapon-faulty">-0.2</button>
-                                            <span id="weapon-faulty-count">0</span>
+                                        <span class="deduction-name">Sai kỹ thuật<span class="criteria-sub">(Faulty Technique)</span></span>
+                                        <div class="deduction-actions">
+                                            <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="weapon-faulty">-0.2</button>
+                                            <span class="deduction-count" id="weapon-faulty-count">0</span>
                                         </div>
                                     </div>
                                     <div class="deduction-item">
-                                        <span class="deduction-name">Thừa thiếu động tác<br><span style='font-size:0.9em'>(Left/Surplus Movement)</span></span>
-                                        <div>
-                                            <button class="deduction-btn" data-deduction="-0.2" data-type="surplus" data-target="weapon-surplus">-0.2</button>
-                                            <span id="weapon-surplus-count">0</span>
+                                        <span class="deduction-name">Thừa thiếu động tác<span class="criteria-sub">(Left/Surplus Movement)</span></span>
+                                        <div class="deduction-actions">
+                                            <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="surplus" data-target="weapon-surplus">-0.2</button>
+                                            <span class="deduction-count" id="weapon-surplus-count">0</span>
                                         </div>
                                     </div>
                                     <div class="deduction-item">
-                                        <span class="deduction-name">Thăng bằng/Chạm đất<br><span style='font-size:0.9em'>(Balance/Ground-touching)</span></span>
-                                        <div>
-                                            <button class="deduction-btn" data-deduction="-0.2" data-type="balance" data-target="weapon-balance">-0.2</button>
-                                            <span id="weapon-balance-count">0</span>
+                                        <span class="deduction-name">Thăng bằng/Chạm đất<span class="criteria-sub">(Balance/Ground-touching)</span></span>
+                                        <div class="deduction-actions">
+                                            <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="balance" data-target="weapon-balance">-0.2</button>
+                                            <span class="deduction-count" id="weapon-balance-count">0</span>
                                         </div>
                                     </div>
                                     <div class="deduction-item">
-                                        <span class="deduction-name">Binh khí chạm đất<br><span style='font-size:0.9em'>(Weapon dropped)</span></span>
-                                        <div>
-                                            <button class="deduction-btn" data-deduction="-0.5" data-type="ground" data-target="weapon-ground">-0.5</button>
-                                            <span id="weapon-ground-count">0</span>
+                                        <span class="deduction-name">Binh khí chạm đất<span class="criteria-sub">(Weapon dropped)</span></span>
+                                        <div class="deduction-actions">
+                                            <button type="button" class="deduction-btn" data-deduction="-0.5" data-type="ground" data-target="weapon-ground">-0.5</button>
+                                            <span class="deduction-count" id="weapon-ground-count">0</span>
                                         </div>
                                     </div>
                                 </div>
@@ -563,81 +602,81 @@ function creatteamAthlete(athlete, side) {
 </div>
 <div class="performance-body">
     <div class="criteria-grid">
-        <div class="criteria-name">Kỹ thuật biểu diễn<br><span style='font-size:0.9em'>(Technique)</span></div>
+        <div class="criteria-name">Kỹ thuật biểu diễn<span class="criteria-sub">(Technique)</span></div>
         <div class="criteria-score">
-            <button class="score-dec" data-target="team-tech-score">-</button>
+            <button type="button" class="score-dec" data-target="team-tech-score" aria-label="Giảm điểm kỹ thuật biểu diễn">-</button>
             <div class="score-display" id="team-tech-score">4.0</div>
-            <button class="score-inc" data-target="team-tech-score">+</button>
+            <button type="button" class="score-inc" data-target="team-tech-score" aria-label="Tăng điểm kỹ thuật biểu diễn">+</button>
         </div>
     </div>
     <div class="criteria-grid">
-        <div class="criteria-name">Phối hợp/Nhịp điệu<br><span style='font-size:0.9em'>(Power/Rhythm)</span></div>
+        <div class="criteria-name">Phối hợp/Nhịp điệu<span class="criteria-sub">(Power/Rhythm)</span></div>
         <div class="criteria-score">
-            <button class="score-dec" data-target="team-power-score">-</button>
+            <button type="button" class="score-dec" data-target="team-power-score" aria-label="Giảm điểm phối hợp nhịp điệu">-</button>
             <div class="score-display" id="team-power-score">2.0</div>
-            <button class="score-inc" data-target="team-power-score">+</button>
+            <button type="button" class="score-inc" data-target="team-power-score" aria-label="Tăng điểm phối hợp nhịp điệu">+</button>
         </div>
     </div>
     <div class="criteria-grid">
-        <div class="criteria-name">Thẩm mỹ/Thần thái<br><span style='font-size:0.9em'>(Spirit)</span></div>
+        <div class="criteria-name">Thẩm mỹ/Thần thái<span class="criteria-sub">(Spirit)</span></div>
         <div class="criteria-score">
-            <button class="score-dec" data-target="team-spirit-score">-</button>
+            <button type="button" class="score-dec" data-target="team-spirit-score" aria-label="Giảm điểm thẩm mỹ thần thái">-</button>
             <div class="score-display" id="team-spirit-score">2.0</div>
-            <button class="score-inc" data-target="team-spirit-score">+</button>
+            <button type="button" class="score-inc" data-target="team-spirit-score" aria-label="Tăng điểm thẩm mỹ thần thái">+</button>
         </div>
     </div>
     <div class="criteria-grid">
-        <div class="criteria-name">Điểm sáng tạo<br><span style='font-size:0.9em'>(Creativity)</span></div>
+        <div class="criteria-name">Điểm sáng tạo<span class="criteria-sub">(Creativity)</span></div>
         <div class="criteria-score">
-            <button class="score-dec" data-target="team-creativity-score">-</button>
+            <button type="button" class="score-dec" data-target="team-creativity-score" aria-label="Giảm điểm sáng tạo">-</button>
             <div class="score-display" id="team-creativity-score">1.0</div>
-            <button class="score-inc" data-target="team-creativity-score">+</button>
+            <button type="button" class="score-inc" data-target="team-creativity-score" aria-label="Tăng điểm sáng tạo">+</button>
         </div>
     </div>
     <div class="criteria-grid">
-        <div class="criteria-name">Thời gian biểu diễn<br><span style='font-size:0.9em'>(Time)</span></div>
+        <div class="criteria-name">Thời gian biểu diễn<span class="criteria-sub">(Time)</span></div>
         <div class="criteria-score">
-            <button class="score-dec" data-target="team-time-score">-</button>
+            <button type="button" class="score-dec" data-target="team-time-score" aria-label="Giảm điểm thời gian biểu diễn">-</button>
             <div class="score-display" id="team-time-score">1.0</div>
-            <button class="score-inc" data-target="team-time-score">+</button>
+            <button type="button" class="score-inc" data-target="team-time-score" aria-label="Tăng điểm thời gian biểu diễn">+</button>
         </div>
     </div>
     <div class="deduction-section">
         <h4>Trừ điểm lỗi (Penalties)</h4>
         <div class="deduction-grid">
             <div class="deduction-item">
-                <span class="deduction-name">Sai kỹ thuật<br><span style='font-size:0.9em'>(Faulty Technique)</span></span>
-                <div>
-                    <button class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="team-faulty">-0.2</button>
-                    <span id="team-faulty-count">0</span>
+                <span class="deduction-name">Sai kỹ thuật<span class="criteria-sub">(Faulty Technique)</span></span>
+                <div class="deduction-actions">
+                    <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="faulty" data-target="team-faulty">-0.2</button>
+                    <span class="deduction-count" id="team-faulty-count">0</span>
                 </div>
             </div>
             <div class="deduction-item">
-                <span class="deduction-name">Sai nhịp điệu<br><span style='font-size:0.9em'>(Rhythm Error)</span></span>
-                <div>
-                    <button class="deduction-btn" data-deduction="-0.2" data-type="rhythm" data-target="team-rhythm">-0.2</button>
-                    <span id="team-rhythm-count">0</span>
+                <span class="deduction-name">Sai nhịp điệu<span class="criteria-sub">(Rhythm Error)</span></span>
+                <div class="deduction-actions">
+                    <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="rhythm" data-target="team-rhythm">-0.2</button>
+                    <span class="deduction-count" id="team-rhythm-count">0</span>
                 </div>
             </div>
             <div class="deduction-item">
-                <span class="deduction-name">Lố thời gian<br><span style='font-size:0.9em'>(Overtime)</span></span>
-                <div>
-                    <button class="deduction-btn" data-deduction="-0.2" data-type="overtime" data-target="team-overtime">-0.2</button>
-                    <span id="team-overtime-count">0</span>
+                <span class="deduction-name">Lố thời gian<span class="criteria-sub">(Overtime)</span></span>
+                <div class="deduction-actions">
+                    <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="overtime" data-target="team-overtime">-0.2</button>
+                    <span class="deduction-count" id="team-overtime-count">0</span>
                 </div>
             </div>
             <div class="deduction-item">
-                <span class="deduction-name">Lỗi trang phục<br><span style='font-size:0.9em'>(Costume Error)</span></span>
-                <div>
-                    <button class="deduction-btn" data-deduction="-0.2" data-type="costume" data-target="team-costume">-0.2</button>
-                    <span id="team-costume-count">0</span>
+                <span class="deduction-name">Lỗi trang phục<span class="criteria-sub">(Costume Error)</span></span>
+                <div class="deduction-actions">
+                    <button type="button" class="deduction-btn" data-deduction="-0.2" data-type="costume" data-target="team-costume">-0.2</button>
+                    <span class="deduction-count" id="team-costume-count">0</span>
                 </div>
             </div>
             <div class="deduction-item" id="team-direct-elim-item">
-                <span class="deduction-name">Loại trực tiếp<br><span style='font-size:0.9em'>(Direct Elimination)</span></span>
-                <div>
-                    <button class="deduction-btn" id="team-direct-btn" style="background:#b71c1c;">Loại trực tiếp</button>
-                    <span id="team-direct-status" style="color:#b71c1c; font-weight:600; margin-left:8px;"></span>
+                <span class="deduction-name">Loại trực tiếp<span class="criteria-sub">(Direct Elimination)</span></span>
+                <div class="deduction-actions">
+                    <button type="button" class="deduction-btn deduction-btn--direct" id="team-direct-btn">Loại trực tiếp</button>
+                    <span class="team-direct-status" id="team-direct-status"></span>
                 </div>
             </div>
         </div>

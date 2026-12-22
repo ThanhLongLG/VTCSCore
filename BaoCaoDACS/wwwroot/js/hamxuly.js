@@ -2,12 +2,6 @@
 //chấm điểm Biễu diền
 window.initTeamScoring = function () {
     attachTeamScoringEvents();
-    updateTeamScoringEvents();
-    // Sự kiện submit
-    const submitWeaponButton = document.getElementById('submit-weapon');
-    if (submitWeaponButton) {
-        submitWeaponButton.addEventListener('click', handleSubmitTeamScore);
-    }
 }
 
 
@@ -160,7 +154,7 @@ async function handleSubmitTeamScore(event) {
         const confirmSubmit = await Swal.fire({
             title: 'Xác Nhận Gửi Điểm Đồng đội',
             html: `
-        <div style="text-align: left; padding: 10px;">
+        <div class="vct-swal-summary">
             <p><strong>Kỹ thuật biểu diễn:</strong> ${techScore}</p>
             <p><strong>Phối hợp/Nhịp điệu:</strong> ${powerScore}</p>
             <p><strong>Thẩm mỹ/Thần thái:</strong> ${spiritScore}</p>
@@ -306,13 +300,14 @@ function updateScoreColor(score) {
     const finalScoreEl = document.getElementById('final-team-score');
     if (!finalScoreEl) return;
 
+    finalScoreEl.classList.remove('score-tier--high', 'score-tier--mid', 'score-tier--low', 'score-tier--critical');
     if (score >= 8) {
-        finalScoreEl.style.color = 'green';
+        finalScoreEl.classList.add('score-tier--high');
     } else if (score >= 6) {
-        finalScoreEl.style.color = 'orange';
+        finalScoreEl.classList.add('score-tier--mid');
     } else if (score >= 4) {
-        finalScoreEl.style.color = 'darkorange';
+        finalScoreEl.classList.add('score-tier--low');
     } else {
-        finalScoreEl.style.color = 'red';
+        finalScoreEl.classList.add('score-tier--critical');
     }
 }
