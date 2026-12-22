@@ -3,44 +3,36 @@
     var canScore = User.IsInRole(SD.Role_Admin) || User.IsInRole(SD.Role_Employee);
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isHome = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+    var isSchedule = string.Equals(currentController, "Home", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentAction, "LichThidau", StringComparison.OrdinalIgnoreCase);
+    var isLive = string.Equals(currentController, "Live", StringComparison.OrdinalIgnoreCase);
+    var isNews = string.Equals(currentController, "News", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta id="vctThemeColor" name="theme-color" content="#1c1a16" />
+    <meta id="vctThemeColor" name="theme-color" content="#FFFFFF" />
     <title>@ViewData["Title"] - VCT Score</title>
-    <script>
-        (() => {
-            const storageKey = "vct-theme";
-            let theme = "dark";
-            try {
-                const savedTheme = localStorage.getItem(storageKey);
-                theme = savedTheme === "light" || savedTheme === "dark"
-                    ? savedTheme
-                    : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-            } catch {
-                theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-            }
-            document.documentElement.dataset.theme = theme;
-        })();
-    </script>
-    <!-- Bootstrap CSS -->
-    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/BaoCaoDACS.styles.css" asp-append-version="true" />
-    <link href="~/css/Layout.css" rel="stylesheet" />
-    <link href="~/css/vct-theme.css" rel="stylesheet" asp-append-version="true" />
-    <link href="~/css/news.css" rel="stylesheet" asp-append-version="true" />
-    <link href="~/css/vct-theme-mobile.css" rel="stylesheet" asp-append-version="true" media="(max-width: 1199.98px)" />
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css">
+    <partial name="_ThemeInit" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/be-vietnam-pro/be-vietnam-pro.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shell.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="vct-public">
+    <a class="ui-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
     @Html.AntiForgeryToken()
-    <header class="header">
-        <div class="container-fluid header-container vct-header-container d-flex align-items-center justify-content-between">
+
+    <header class="ui-header">
+        <div class="ui-container ui-header__inner">
             <a class="vct-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="VCT Score - Trang chủ">
                 <span class="vct-seal vct-seal--brand" aria-hidden="true">V</span>
                 <span class="vct-brand__copy">
@@ -48,237 +40,155 @@
                     <span class="vct-brand__sub">Võ cổ truyền</span>
                 </span>
             </a>
-            <nav class="navbar navbar-expand-xl navbar-dark">
-                <div class="container-fluid">
 
-                    <div class="collapse navbar-collapse" id="navbarMenu">
-                        <ul class="navbar-nav ms-auto mb-2 mb-xl-0">
-                            <li class="nav-item">
-                                <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="@Url.Action("Index", "Home", new { area = "" })#GiaDau">Giải đấu</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="LichThidau">Lịch thi đấu</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @(currentController == "Live" ? "active" : "")" asp-area="" asp-controller="Live" asp-action="Index">Trực tiếp</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="@Url.Action("Index", "Home", new { area = "" })#Ketquamoinhat">Kết quả</a>
-                            </li>
-                            @if (canScore)
-                            {
-                                <li class="nav-item">
-                                    <button class="nav-link" id="chamDiemBtn" onclick="hienThiDanhSachGiaiDau()">Chấm điểm</button>
-                                </li>
-                            }
-
-                            <li class="nav-item">
-                                <a class="nav-link @(currentController == "News" ? "active" : "")" asp-area="" asp-controller="News" asp-action="Index">Tin tức</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
+            <nav class="ui-nav ui-nav__collapse collapse" id="navbarMenu" aria-label="Điều hướng chính">
+                <ul class="ui-nav__list">
+                    <li>
+                        <a class="ui-nav__link @(isHome ? "active" : "")"
+                           aria-current="@(isHome ? "page" : null)"
+                           asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    </li>
+                    <li>
+                        <a class="ui-nav__link" href="@Url.Action("Index", "Home", new { area = "" })#GiaDau">Giải đấu</a>
+                    </li>
+                    <li>
+                        <a class="ui-nav__link @(isSchedule ? "active" : "")"
+                           aria-current="@(isSchedule ? "page" : null)"
+                           asp-area="" asp-controller="Home" asp-action="LichThidau">Lịch thi đấu</a>
+                    </li>
+                    <li>
+                        <a class="ui-nav__link @(isLive ? "active" : "")"
+                           aria-current="@(isLive ? "page" : null)"
+                           asp-area="" asp-controller="Live" asp-action="Index">Trực tiếp</a>
+                    </li>
+                    <li>
+                        <a class="ui-nav__link" href="@Url.Action("Index", "Home", new { area = "" })#Ketquamoinhat">Kết quả</a>
+                    </li>
+                    @if (canScore)
+                    {
+                        <li>
+                            <button type="button" class="ui-nav__link" id="chamDiemBtn">Chấm điểm</button>
+                        </li>
+                    }
+                    <li>
+                        <a class="ui-nav__link @(isNews ? "active" : "")"
+                           aria-current="@(isNews ? "page" : null)"
+                           asp-area="" asp-controller="News" asp-action="Index">Tin tức</a>
+                    </li>
+                </ul>
             </nav>
+
             <div class="vct-header-actions">
                 <partial name="_LoginPartial" />
-                <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện sáng" title="Chuyển sang giao diện sáng">
+                <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối">
                     <i class="bi bi-sun-fill vct-theme-toggle__sun" aria-hidden="true"></i>
                     <i class="bi bi-moon-stars-fill vct-theme-toggle__moon" aria-hidden="true"></i>
                 </button>
-                <button class="navbar-toggler vct-mobile-nav-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                <button class="vct-mobile-nav-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
                         aria-controls="navbarMenu" aria-expanded="false" aria-label="Mở menu điều hướng">
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
             </div>
-            <div id="real-time-clock" class="ms-2 vct-realtime-clock"></div>
         </div>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <main id="main" class="ui-main">
+        @if (IsSectionDefined("Hero"))
+        {
+            <div class="ui-hero-slot">
+                @await RenderSectionAsync("Hero", required: false)
+            </div>
+        }
+        <div class="ui-container ui-main__body">
             <partial name="_FlashMessages" />
             @RenderBody()
-        </main>
-    </div>
+        </div>
+    </main>
 
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>Giới thiệu</h3>
-                    <p>Hệ thống chấm điểm Võ Cổ Truyền chuyên nghiệp, hiện đại nhất hiện nay.</p>
-                    <div class="social-icons">
-                        <a href="#" class="social-icon">f</a>
-                        <a href="#" class="social-icon">in</a>
-                        <a href="#" class="social-icon">yt</a>
-                    </div>
+    <footer class="ui-footer">
+        <div class="ui-container">
+            <div class="ui-footer__grid">
+                <div class="ui-footer__brand">
+                    <a class="vct-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="vct-seal vct-seal--brand" aria-hidden="true">V</span>
+                        <span class="vct-brand__copy">
+                            <span class="vct-brand__name">VCT Score</span>
+                            <span class="vct-brand__sub">Võ cổ truyền</span>
+                        </span>
+                    </a>
+                    <p>Hệ thống quản lý giải đấu và chấm điểm Võ Cổ Truyền minh bạch, chính xác.</p>
                 </div>
 
-                <div class="footer-section">
-                    <h3>Liên kết</h3>
-                    <ul>
-                        <li><a href="#">Trang chủ</a></li>
-                        <li><a href="#">Giải đấu</a></li>
-                        <li><a href="#">Lịch thi đấu</a></li>
-                        <li><a href="#">Kết quả</a></li>
-                        <li><a href="#">Thống kê</a></li>
+                <div>
+                    <h2 class="ui-footer__heading">Điều hướng</h2>
+                    <ul class="ui-footer__links">
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                        <li><a href="@Url.Action("Index", "Home", new { area = "" })#GiaDau">Giải đấu</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="LichThidau">Lịch thi đấu</a></li>
+                        <li><a asp-area="" asp-controller="Live" asp-action="Index">Trực tiếp</a></li>
+                        <li><a href="@Url.Action("Index", "Home", new { area = "" })#Ketquamoinhat">Kết quả</a></li>
+                        <li><a asp-area="" asp-controller="News" asp-action="Index">Tin tức</a></li>
+                        <li><a asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a></li>
                     </ul>
                 </div>
 
-                <div class="footer-section">
-                    <h3>Hỗ trợ</h3>
-                    <ul>
-                        <li><a href="#">Hướng dẫn sử dụng</a></li>
-                        <li><a href="#">Câu hỏi thường gặp</a></li>
-                        <li><a href="#">Liên hệ</a></li>
-                        <li><a href="#">Báo lỗi</a></li>
+                <div>
+                    <h2 class="ui-footer__heading">Liên hệ</h2>
+                    <ul class="ui-footer__contact">
+                        <li><i class="bi bi-envelope" aria-hidden="true"></i><span>Email: info@vctscore.vn</span></li>
+                        <li><i class="bi bi-telephone" aria-hidden="true"></i><span>Điện thoại: (84) 91 220 9095</span></li>
+                        <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Địa chỉ: 123 Nguyễn Văn Linh, TP HCM</span></li>
                     </ul>
                 </div>
-
-                <div class="footer-section">
-                    <h3>Liên hệ</h3>
-                    <p>Email: info@vctscore.vn</p>
-                    <p>Điện thoại: (84) 91 220 9095</p>
-                    <p>Địa chỉ: 123 Nguyễn Văn Linh, TP HCM</p>
-                </div>
             </div>
 
-            <div class="copyright">
-                &copy; 2025 Hệ thống Chấm điểm Võ Cổ Truyền. Đã đăng ký bản quyền.
+            <div class="ui-footer__bottom">
+                &copy; @DateTime.Now.Year Hệ thống Chấm điểm Võ Cổ Truyền. Đã đăng ký bản quyền.
             </div>
-
-            @if (canScore)
-            {
-            <div id="tournamentModal" class="modal-overlay">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5>Chọn trận đấu</h5>
-                    </div>
-                    <div class="modal-body">
-                        <select class="form-select" data-vct-select>
-                            <option value="">Đang tải dữ liệu...</option>
-                        </select>
-                        <div class="loading-spinner"></div>
-                        <div class="button-group mt-3">
-                            <button class="btn btn-confirm">Xác nhận</button>
-                            <button class="btn btn-cancel">Hủy bỏ</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            }
-            <df-messenger intent="WELCOME"
-                          chat-title="dacs"
-                          agent-id="794bf910-6903-46cc-87a0-f7bf47471235"
-                          language-code="en"></df-messenger>
-	</footer>
-
-    <!-- jQuery first, then Bootstrap Bundle with Popper -->
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom JS -->
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/js/ui-feedback.js" asp-append-version="true"></script>
-    <script src="~/js/Layout.js" asp-append-version="true"></script>
-    <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
-    <script src="~/js/custom-select.js" asp-append-version="true"></script>
-    <script src="~/lib/sweetalert2/dist/sweetalert2.all.min.js"></script>
-    <script src="https://www.gstatic.com/dialogflow-console/fast/messenger/bootstrap.js?v=1"></script>
-
-    @await RenderSectionAsync("Scripts", required: false)
+        </div>
+    </footer>
 
     @if (canScore)
     {
-    <script>
-        (() => {
-            const modal = document.getElementById('tournamentModal');
-            const select = modal?.querySelector('select');
-            const spinner = modal?.querySelector('.loading-spinner');
-            const confirmButton = modal?.querySelector('.btn-confirm');
-            const cancelButton = modal?.querySelector('.btn-cancel');
-
-            const closeScoringModal = () => {
-                if (!modal) return;
-                modal.style.display = 'none';
-                document.body.classList.remove('modal-open');
-            };
-
-            const formatMatchLabel = (match) => {
-                const details = [
-                    match.tournamentName,
-                    match.loaiHinhThiDau,
-                    match.vongdau ? `Vòng ${match.vongdau}` : null,
-                    match.date,
-                    match.sanDau ? `Sàn ${match.sanDau}` : null
-                ].filter(Boolean);
-
-                return `${match.matchId} — ${details.join(' · ')}`;
-            };
-
-            window.hienThiDanhSachGiaiDau = async () => {
-                if (!modal || !select || !spinner) return;
-
-                modal.style.display = 'flex';
-                document.body.classList.add('modal-open');
-                spinner.style.display = 'block';
-                select.disabled = true;
-                select.replaceChildren(new Option('Đang tải danh sách trận đấu...', ''));
-
-                try {
-                    const response = await fetch('/Home/GetMatches', {
-                        headers: { Accept: 'application/json' },
-                        credentials: 'same-origin'
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`Không thể tải danh sách trận đấu (HTTP ${response.status}).`);
-                    }
-
-                    const matches = await response.json();
-                    select.replaceChildren(new Option('Chọn trận đấu', ''));
-
-                    matches.forEach((match) => {
-                        select.add(new Option(formatMatchLabel(match), match.matchId));
-                    });
-
-                    if (matches.length === 0) {
-                        select.replaceChildren(new Option('Hiện không có trận đấu cần chấm điểm', ''));
-                    }
-                } catch (error) {
-                    console.error('Lỗi tải danh sách trận đấu:', error);
-                    select.replaceChildren(new Option('Không thể tải danh sách trận đấu', ''));
-                    Swal.fire('Lỗi', error.message, 'error');
-                } finally {
-                    spinner.style.display = 'none';
-                    select.disabled = false;
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            };
-
-            confirmButton?.addEventListener('click', () => {
-                const matchId = select?.value;
-                if (!matchId) {
-                    Swal.fire('Cảnh báo', 'Vui lòng chọn một trận đấu.', 'warning');
-                    return;
-                }
-
-                window.location.href = `/ChamDiem/Index?matchId=${encodeURIComponent(matchId)}`;
-            });
-
-            cancelButton?.addEventListener('click', closeScoringModal);
-            modal?.addEventListener('click', (event) => {
-                if (event.target === modal) closeScoringModal();
-            });
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && modal?.style.display === 'flex') {
-                    closeScoringModal();
-                }
-            });
-        })();
-    </script>
+        <div id="tournamentModal" class="modal-overlay">
+            <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="tournamentModalTitle" tabindex="-1">
+                <div class="modal-header">
+                    <h5 id="tournamentModalTitle">Chọn trận đấu</h5>
+                    <button type="button" class="btn-close" aria-label="Đóng hộp thoại"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="ui-field">
+                        <label for="scoringMatchSelect" class="ui-label">Trận đấu cần chấm điểm</label>
+                        <select id="scoringMatchSelect" class="form-select" data-vct-select>
+                            <option value="">Đang tải dữ liệu...</option>
+                        </select>
+                    </div>
+                    <div class="loading-spinner" role="status" aria-label="Đang tải"></div>
+                    <div class="button-group mt-3">
+                        <button type="button" class="vct-btn vct-btn--ghost btn-cancel">Hủy bỏ</button>
+                        <button type="button" class="vct-btn vct-btn--primary btn-confirm">Xác nhận</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     }
 
+    <button type="button" id="chatLauncher" class="ui-chat-launcher" aria-label="Mở trợ lý trò chuyện">
+        <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+        <span>Trợ lý</span>
+    </button>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sweetalert2/dist/sweetalert2.all.min.js"></script>
+    <script src="~/js/ui-feedback.js" asp-append-version="true"></script>
+    <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
+    <script src="~/js/custom-select.js" asp-append-version="true"></script>
+    <script src="~/js/chat-launcher.js" asp-append-version="true"></script>
+    @if (canScore)
+    {
+        <script src="~/js/scoring-launcher.js" asp-append-version="true"></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
