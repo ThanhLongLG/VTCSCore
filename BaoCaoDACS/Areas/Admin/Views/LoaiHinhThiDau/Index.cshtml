@@ -1,66 +1,87 @@
 @model IEnumerable<BaoCaoDACS.Models.LoaiHinhThiDau>
 @{
-    ViewData["Title"] = "Quản lý loại hình thi đấu";
+    ViewData["Title"] = "Loại hình thi đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
+    var items = Model?.ToList() ?? new List<BaoCaoDACS.Models.LoaiHinhThiDau>();
 }
 
-<div class="container-fluid py-4">
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb bg-transparent">
-            <li class="breadcrumb-item"><a href="/Admin/TrangQL" class="text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Loại hình thi đấu</li>
-        </ol>
-    </nav>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Danh sách loại hình thi đấu</h5>
-            <div>
-                <a asp-action="Create" class="btn btn-light btn-sm">
-                    <i class="bi bi-plus-circle me-1"></i> Thêm mới
-                </a>
-                <a asp-action="CreateQuickData" class="btn btn-success btn-sm">
-                    <i class="bi bi-database-add me-1"></i> Tạo dữ liệu mẫu
-                </a>
-            </div>
-        </div>
-        <div class="card-body p-0">
-            @if (Model != null && Model.Any())
-            {
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>ID</th>
-                            <th>Tên loại hình</th>
-                            <th>Môn võ</th>
-                            <th>Số giải đấu</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model)
-                        {
-                            <tr>
-                                <td>@item.LoaiHinhThiDauId</td>
-                                <td>@item.Name</td>
-                                <td>@item.MonVo</td>
-                                <td>@(item.tournament != null ? item.tournament.Count : 0)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <div class="alert alert-info m-3">
-                    <i class="bi bi-info-circle-fill me-2"></i> Chưa có dữ liệu loại hình thi đấu
-                </div>
-            }
-        </div>
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Loại hình thi đấu</h1>
+        <p class="ui-page-header__subtitle">Quản lý danh mục nội dung thi đấu và môn võ áp dụng cho các giải đấu.</p>
     </div>
-
-    <div class="mt-4">
-        <a asp-area="Admin" asp-controller="GiaiDau" asp-action="Index" class="btn btn-primary">
-            <i class="bi bi-arrow-left me-1"></i> Quay lại giải đấu
+    <div class="ui-page-header__actions">
+        @if (items.Count == 0)
+        {
+            <a asp-action="CreateQuickData" class="vct-btn vct-btn--ghost">
+                <i class="bi bi-database-add" aria-hidden="true"></i> Tạo dữ liệu mẫu
+            </a>
+        }
+        <a asp-action="Create" class="vct-btn vct-btn--primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm loại hình
         </a>
     </div>
 </div>
+
+<section class="vct-panel" aria-label="Danh sách loại hình thi đấu">
+    <div class="ui-toolbar admin-panel-toolbar">
+        <div class="admin-toolbar-meta">
+            <span>Tổng cộng: <strong>@items.Count</strong> loại hình</span>
+        </div>
+        @if (items.Count > 0)
+        {
+            <div class="ui-toolbar__actions">
+                <a asp-action="CreateQuickData" class="vct-btn vct-btn--ghost vct-btn--sm">
+                    <i class="bi bi-database-add" aria-hidden="true"></i> Tạo dữ liệu mẫu
+                </a>
+            </div>
+        }
+    </div>
+
+    @if (items.Count > 0)
+    {
+        <div class="ui-table-wrap">
+            <table class="ui-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="ui-num">Mã</th>
+                        <th scope="col">Tên loại hình</th>
+                        <th scope="col">Môn võ</th>
+                        <th scope="col" class="ui-num">Số giải đấu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr>
+                            <td class="ui-num">@item.LoaiHinhThiDauId</td>
+                            <td class="admin-cell-primary">@item.Name</td>
+                            <td>@item.MonVo</td>
+                            <td class="ui-num">@(item.tournament != null ? item.tournament.Count : 0)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="ui-empty admin-empty--panel">
+            <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-collection"></i></div>
+            <h2 class="ui-empty__title">Chưa có loại hình thi đấu</h2>
+            <p class="ui-empty__text">Hãy thêm loại hình mới hoặc khởi tạo nhanh bộ dữ liệu mẫu để sử dụng khi tạo giải đấu.</p>
+            <div class="ui-empty__action vct-actions">
+                <a asp-action="Create" class="vct-btn vct-btn--primary">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm loại hình
+                </a>
+                <a asp-action="CreateQuickData" class="vct-btn vct-btn--ghost">
+                    <i class="bi bi-database-add" aria-hidden="true"></i> Tạo dữ liệu mẫu
+                </a>
+            </div>
+        </div>
+    }
+</section>
