@@ -27,7 +27,7 @@ public class StaticAssetReferenceTests
 
         // Capture only the web path, leaving any tilde, query or fragment outside the group.
         var reference = new Regex(
-            """(?:^|["'`(]\s*)~?(/(?:css|js|lib|images|img|Models|fonts)/[^"'`<>?#@\s()]+\.[a-z0-9]+)(?=["'`?#)]|\s|$)""",
+            """(?:^|["'`(]\s*)~?(/(?:css|js|lib|images|img|Models|fonts|chart\.js)/[^"'`<>?#@\s()]+\.[a-z0-9]+)(?=["'`?#)]|\s|$)""",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var errors = new List<string>();
         foreach (var file in sources.SelectMany(dir => Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)))
