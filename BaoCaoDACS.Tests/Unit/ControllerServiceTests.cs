@@ -50,9 +50,9 @@ public class ControllerServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Schedule_excludes_completed_matches_and_skips_prediction_for_empty_matches()
+    public async Task Schedule_excludes_old_completed_matches_and_skips_prediction_for_empty_matches()
     {
-        var completed = MatchFor("closed", -2);
+        var completed = MatchFor("closed", -20);
         completed.trangthai = 1;
         db.match.AddRange(completed, MatchFor("later", 2), MatchFor("first", -1));
         await db.SaveChangesAsync();
