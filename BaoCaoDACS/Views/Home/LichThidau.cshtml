@@ -1,279 +1,420 @@
-﻿@using BaoCaoDACS.Areas.Admin.Models
+﻿@using System.Globalization
+@using BaoCaoDACS.Areas.Admin.Models
+@using BaoCaoDACS.Models
 @model List<BaoCaoDACS.Models.Match>
 @{
     var canScore = User.IsInRole(SD.Role_Admin) || User.IsInRole(SD.Role_Employee);
-    ViewData["Title"] = "Lịch Thi Đấu";
-    var now = DateTime.Now;
+    ViewData["Title"] = "Lịch thi đấu";
     var scoringToday = ViewBag.VietnamToday is DateTime vietnamToday
-        ? vietnamToday
+        ? vietnamToday.Date
         : DateTime.Today;
     var winRateMap = ViewData["WinRateMap"] as Dictionary<string, float>;
+
+    string FormatDayHeading(DateTime day)
+    {
+        if (day.Date == scoringToday)
+        {
+            return $"Hôm nay · {day:dd/MM/yyyy}";
+        }
+
+        var weekday = day.DayOfWeek switch
+        {
+            DayOfWeek.Sunday => "Chủ Nhật",
+            DayOfWeek.Monday => "Thứ Hai",
+            DayOfWeek.Tuesday => "Thứ Ba",
+            DayOfWeek.Wednesday => "Thứ Tư",
+            DayOfWeek.Thursday => "Thứ Năm",
+            DayOfWeek.Friday => "Thứ Sáu",
+            DayOfWeek.Saturday => "Thứ Bảy",
+            _ => ""
+        };
+        return $"{weekday} · {day:dd/MM/yyyy}";
+    }
+
+    string StatusKeyOf(Match m) => m.trangthai == 1
+        ? "done"
+        : m.Date.Date == scoringToday ? "today" : "upcoming";
+
+    var allCount = Model.Count;
+    var todayCount = Model.Count(m => StatusKeyOf(m) == "today");
+    var upcomingCount = Model.Count(m => StatusKeyOf(m) == "upcoming");
+    var doneCount = Model.Count(m => StatusKeyOf(m) == "done");
+
+    var tournaments = Model
+        .Where(m => m.TournamentID.HasValue && m.Tournament != null && !string.IsNullOrWhiteSpace(m.Tournament.Name))
+        .GroupBy(m => m.TournamentID!.Value)
+        .Select(g => (Id: g.Key, Name: g.First().Tournament!.Name))
+        .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    var dayGroups = Model
+        .GroupBy(m => m.Date.Date)
+        .OrderBy(g => g.Key < scoringToday ? 1 : 0)
+        .ThenBy(g => g.Key < scoringToday ? -g.Key.Ticks : g.Key.Ticks)
+        .Select(g => (Day: g.Key, Matches: g.OrderBy(m => m.Date).ToList()))
+        .ToList();
 }
 
-<div class="container my-4 vct-schedule-page">
-    <div class="card vct-schedule-panel mb-4">
-        <div class="card-header vct-schedule-heading py-3">
-            <h3 class="mb-0">
-                <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>Lịch Thi Đấu
-            </h3>
-            <span>Lịch trình và trạng thái các trận đấu</span>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/schedule.css" asp-append-version="true" />
+}
+
+<section class="vct-schedule" aria-labelledby="schedule-page-title">
+    <div class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <p class="ui-page-header__kicker">Lịch trình thi đấu</p>
+            <h1 id="schedule-page-title" class="ui-page-header__title">Lịch thi đấu</h1>
+            <p class="ui-page-header__subtitle">Theo dõi các trận đấu hôm nay, sắp diễn ra và kết quả trong 14 ngày gần nhất.</p>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="ui-empty">
+            <div class="ui-empty__icon"><i class="bi bi-calendar-x" aria-hidden="true"></i></div>
+            <h2 class="ui-empty__title">Chưa có lịch thi đấu</h2>
+            <p class="ui-empty__text">Hiện chưa có trận đấu nào được công bố trong giai đoạn này.</p>
+        </div>
+    }
+    else
+    {
+        <div class="ui-toolbar vct-schedule-toolbar" role="search" aria-label="Bộ lọc lịch thi đấu">
+            <div class="vct-schedule-toolbar__tabs">
+                <div class="ui-filter-tabs vct-schedule-tabs" role="group" aria-label="Lọc theo trạng thái">
+                    <button type="button" class="ui-filter-tabs__item is-active" data-filter-status="all" aria-pressed="true">
+                        <span>Tất cả</span>
+                        <span class="vct-schedule-tab-count">@allCount</span>
+                    </button>
+                    <button type="button" class="ui-filter-tabs__item" data-filter-status="today" aria-pressed="false">
+                        <span>Hôm nay</span>
+                        <span class="vct-schedule-tab-count">@todayCount</span>
+                    </button>
+                    <button type="button" class="ui-filter-tabs__item" data-filter-status="upcoming" aria-pressed="false">
+                        <span>Sắp tới</span>
+                        <span class="vct-schedule-tab-count">@upcomingCount</span>
+                    </button>
+                    <button type="button" class="ui-filter-tabs__item" data-filter-status="done" aria-pressed="false">
+                        <span>Đã xong</span>
+                        <span class="vct-schedule-tab-count">@doneCount</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="vct-schedule-toolbar__controls">
+                @if (tournaments.Count > 0)
+                {
+                    <div class="vct-schedule-select">
+                        <label for="scheduleTournamentFilter" class="visually-hidden">Lọc theo giải đấu</label>
+                        <select id="scheduleTournamentFilter" class="form-select" data-vct-select aria-label="Lọc theo giải đấu">
+                            <option value="">Tất cả giải đấu</option>
+                            @foreach (var item in tournaments)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="vct-schedule-search">
+                    <label for="scheduleSearch" class="visually-hidden">Tìm theo võ sinh hoặc câu lạc bộ</label>
+                    <i class="bi bi-search vct-schedule-search__icon" aria-hidden="true"></i>
+                    <input id="scheduleSearch"
+                           type="search"
+                           class="form-control"
+                           placeholder="Tìm võ sinh, CLB..."
+                           autocomplete="off" />
+                </div>
+            </div>
         </div>
 
-        <div class="card-body">
-            @if (!Model.Any())
+        <p id="scheduleResultCount" class="vct-schedule-summary" aria-live="polite">Hiển thị @allCount trận đấu</p>
+
+        <div class="vct-schedule-days">
+            @foreach (var group in dayGroups)
             {
-                <div class="text-center text-muted py-4">
-                    Không có lịch thi đấu nào được tìm thấy.
-                </div>
-            }
-            else
-            {
-                <div class="matches-grid" id="matches-grid">
-                    @foreach (var match in Model)
-                    {
-                        // Lấy 2 võ sinh đầu tiên
-                        var scores = match.Socre
-                        .OrderBy(s => s.ParticipantId)
-                        .ToList();
+                <section class="vct-schedule-day" data-day-group aria-label="@FormatDayHeading(group.Day)">
+                    <div class="vct-schedule-day__heading">
+                        <h2 class="vct-schedule-day__title">@FormatDayHeading(group.Day)</h2>
+                        <span class="vct-schedule-day__count" data-day-count>@group.Matches.Count trận</span>
+                    </div>
 
-                        var p1 = scores.Count > 0 ? scores[0].participant : null;
-                        var p2 = scores.Count > 1 ? scores[1].participant : null;
-
-
-                        string nguoi1 = p1?.FullName ?? "Đang cập nhật";
-                        string club1 = p1?.Club ?? "";
-
-                        string nguoi2 = p2?.FullName ?? "Đang cập nhật";
-                        string club2 = p2?.Club ?? "";
-
-                        float? winA = null;
-                        if (winRateMap != null && winRateMap.TryGetValue(match.MatchId, out var w))
+                    <div class="ui-match-list">
+                        @foreach (var match in group.Matches)
                         {
-                            winA = w; // giả sử w là %
-                        }
-                        var winB = winA.HasValue ? 100f - winA.Value : (float?)null;
+                            var isFinished = match.trangthai == 1;
+                            var statusKey = StatusKeyOf(match);
+                            var (statusText, statusClass) = statusKey switch
+                            {
+                                "done" => ("Đã xong", "ui-status--done"),
+                                "today" => ("Hôm nay", "ui-status--pending"),
+                                _ => ("Sắp tới", "ui-status--upcoming")
+                            };
 
+                            var orderedScores = (match.Socre ?? Array.Empty<Socre>())
+                                .OrderBy(s => s.ParticipantId, StringComparer.Ordinal)
+                                .ToList();
 
+                            var blueAssigned = match.Participants?.FirstOrDefault(p => p.Slot == MatchParticipantSlot.Blue)?.Participant;
+                            var redAssigned = match.Participants?.FirstOrDefault(p => p.Slot == MatchParticipantSlot.Red)?.Participant;
+                            var soloAssigned = match.Participants?.FirstOrDefault(p => p.Slot == MatchParticipantSlot.Solo)?.Participant;
 
-                        // Thời gian thi đấu
-                        var startTime = match.Date;
-                        var endTime = match.Date.AddMinutes(30);
+                            var isCombat = string.Equals(match.LoaiHinhThiDau?.Name, "Đối Kháng", StringComparison.OrdinalIgnoreCase);
+                            var hasExplicitCorners = blueAssigned != null || redAssigned != null;
+                            var isSolo = !hasExplicitCorners && (soloAssigned != null || (!isCombat && orderedScores.Count == 1));
 
-                        // Trạng thái (tùy bạn map lại theo trangthai)
-                        string statusText;
-                        string statusClass;
+                            Participant? blueParticipant = null;
+                            Participant? redParticipant = null;
+                            Participant? soloParticipant = null;
+                            Socre? blueScoreRow = null;
+                            Socre? redScoreRow = null;
+                            Socre? soloScoreRow = null;
 
-                        if (match.trangthai == 2) // ví dụ: 2 = đã hoàn thành
-                        {
-                            statusText = "Đã hoàn thành";
-                            statusClass = "status-completed";
-                        }
-                        else if (match.trangthai == 1) // ví dụ: 1 = đang diễn ra
-                        {
-                            statusText = "Đang diễn ra";
-                            statusClass = "status-ongoing";
-                        }
-                        else // 0 hoặc khác = đã lên lịch
-                        {
-                            statusText = "Đã lên lịch";
-                            statusClass = "status-scheduled";
-                        }
-                        <div class="match-card">
-                            <div class="match-header">
-                                <div class="match-status @statusClass">@statusText</div>
-                                <div class="match-time">
-                                    @startTime.ToString("HH:mm") - @endTime.ToString("HH:mm")
-                                    <span class="match-date d-block">@startTime.ToString("dd/MM/yyyy")</span>
-                                </div>
-                            </div>
+                            if (isSolo)
+                            {
+                                soloParticipant = soloAssigned ?? orderedScores.FirstOrDefault()?.participant;
+                                soloScoreRow = soloParticipant != null
+                                    ? orderedScores.FirstOrDefault(s => s.ParticipantId == soloParticipant.ParticipantID)
+                                    : orderedScores.FirstOrDefault();
+                            }
+                            else if (hasExplicitCorners)
+                            {
+                                blueParticipant = blueAssigned;
+                                redParticipant = redAssigned;
+                                blueScoreRow = blueParticipant != null
+                                    ? orderedScores.FirstOrDefault(s => s.ParticipantId == blueParticipant.ParticipantID)
+                                    : null;
+                                redScoreRow = redParticipant != null
+                                    ? orderedScores.FirstOrDefault(s => s.ParticipantId == redParticipant.ParticipantID)
+                                    : null;
+                            }
+                            else
+                            {
+                                blueScoreRow = orderedScores.Count > 0 ? orderedScores[0] : null;
+                                redScoreRow = orderedScores.Count > 1 ? orderedScores[1] : null;
+                                blueParticipant = blueScoreRow?.participant;
+                                redParticipant = redScoreRow?.participant;
+                            }
 
-                            <div class="match-content">
-                                <div class="match-competitors">
-                                    <div class="competitor red-corner">
-                                        <div class="competitor-name">@nguoi1</div>
-                                        @if (!string.IsNullOrWhiteSpace(club1))
-                                        {
-                                            <div class="competitor-club">@club1</div>
-                                        }
-                                    </div>
+                            var blueName = blueParticipant?.FullName ?? "Đang cập nhật";
+                            var blueClub = blueParticipant?.Club ?? "";
+                            var redName = redParticipant?.FullName ?? "Đang cập nhật";
+                            var redClub = redParticipant?.Club ?? "";
+                            var soloName = soloParticipant?.FullName ?? "Đang cập nhật";
+                            var soloClub = soloParticipant?.Club ?? "";
 
-                                    <div class="vs-indicator @(statusClass == "status-ongoing" ? "live" : "")">
-                                        VS
-                                    </div>
+                            var blueWon = isFinished && blueScoreRow?.Kq == 1;
+                            var redWon = isFinished && redScoreRow?.Kq == 1;
 
-                                    <div class="competitor blue-corner">
-                                        <div class="competitor-name">@nguoi2</div>
-                                        @if (!string.IsNullOrWhiteSpace(club2))
-                                        {
-                                            <div class="competitor-club">@club2</div>
-                                        }
-                                    </div>
-                                </div>
-                                @if (winA.HasValue)
+                            float? blueWinRate = null;
+                            if (!isFinished && !isSolo && winRateMap != null && winRateMap.TryGetValue(match.MatchId, out var rawRate))
+                            {
+                                var firstScoreParticipantId = orderedScores.Count > 0 ? orderedScores[0].ParticipantId : null;
+                                var rate = Math.Clamp(rawRate, 0f, 100f);
+                                if (redParticipant != null
+                                    && firstScoreParticipantId != null
+                                    && string.Equals(redParticipant.ParticipantID, firstScoreParticipantId, StringComparison.Ordinal)
+                                    && !string.Equals(blueParticipant?.ParticipantID, firstScoreParticipantId, StringComparison.Ordinal))
                                 {
-                                    <div class="winrate-row">
-                                        <div class="winrate-item red">
-                                            <span>@nguoi1</span>
-                                            <b>@winA.Value.ToString("0.#")%</b>
-                                        </div>
-
-                                        <div class="winrate-bar">
-                                            <div class="winrate-fill" style="width:@winA.Value.ToString("0.##")%"></div>
-                                        </div>
-
-                                        <div class="winrate-item blue">
-                                            <b>@winB.Value.ToString("0.#")%</b>
-                                            <span>@nguoi2</span>
-                                        </div>
-                                    </div>
+                                    blueWinRate = 100f - rate;
                                 }
                                 else
                                 {
-                                    <div class="winrate-row text-muted vct-winrate-empty">
-                                        (Chưa có dự đoán)
-                                    </div>
+                                    blueWinRate = rate;
                                 }
+                            }
 
+                            var bluePercentDisplay = blueWinRate.HasValue ? (int)Math.Round(blueWinRate.Value) : 0;
+                            var redPercentDisplay = 100 - bluePercentDisplay;
+                            var blueBarWidth = blueWinRate.HasValue
+                                ? blueWinRate.Value.ToString("0.##", CultureInfo.InvariantCulture)
+                                : "50";
 
+                            var searchBlob = string.Join(" ", new[]
+                            {
+                                isSolo ? soloName : blueName,
+                                isSolo ? soloClub : blueClub,
+                                isSolo ? "" : redName,
+                                isSolo ? "" : redClub,
+                                match.Tournament?.Name,
+                                match.LoaiHinhThiDau?.Name,
+                                match.Vongdau,
+                                match.Hangcan,
+                                match.SanDau
+                            }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-                                <div class="match-info">
-                                    <div class="match-category">
-                                        @(string.IsNullOrEmpty(match.LoaiHinhThiDau?.Name)
-                                            ? "Loại hình: Chưa xác định"
-                                            : "Loại hình: " + match.LoaiHinhThiDau.Name)
-                                    </div>
-                                    <div class="match-round">
-                                        Vòng: @match.Vongdau
-                                        @if (!string.IsNullOrEmpty(match.Hangcan))
+                            var metaParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(match.Vongdau))
+                            {
+                                metaParts.Add(match.Vongdau);
+                            }
+                            if (!string.IsNullOrWhiteSpace(match.Hangcan))
+                            {
+                                metaParts.Add($"Hạng cân {match.Hangcan}");
+                            }
+                            if (!string.IsNullOrWhiteSpace(match.SanDau))
+                            {
+                                metaParts.Add($"Sàn {match.SanDau}");
+                            }
+
+                            <article class="ui-match vct-schedule-match"
+                                     data-match-item
+                                     data-status="@statusKey"
+                                     data-tournament="@(match.TournamentID?.ToString() ?? "")"
+                                     data-search="@searchBlob">
+                                <div class="ui-match__meta vct-schedule-match__meta">
+                                    <span class="ui-match__time vct-schedule-match__time">@match.Date.ToString("HH:mm")</span>
+                                    <div class="vct-schedule-match__meta-list">
+                                        @if (match.Tournament != null && match.TournamentID.HasValue)
                                         {
-                                            <span> • Hạng cân: @match.Hangcan</span>
+                                            <a class="vct-schedule-match__tournament"
+                                               asp-controller="Tournament"
+                                               asp-action="Details"
+                                               asp-route-id="@match.TournamentID.Value">@match.Tournament.Name</a>
                                         }
-                                        @if (!string.IsNullOrEmpty(match.SanDau))
+                                        @if (!string.IsNullOrWhiteSpace(match.LoaiHinhThiDau?.Name))
                                         {
-                                            <span> • Sàn: @match.SanDau</span>
+                                            <span>@match.LoaiHinhThiDau.Name</span>
+                                        }
+                                        @if (metaParts.Count > 0)
+                                        {
+                                            <span>@string.Join(" · ", metaParts)</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(match.Trongtai))
+                                        {
+                                            <span class="vct-schedule-match__ref">Trọng tài: @match.Trongtai</span>
                                         }
                                     </div>
-                                    @if (!string.IsNullOrEmpty(match.Trongtai))
+                                </div>
+
+                                <div class="ui-match__competitors">
+                                    @if (isSolo)
                                     {
-                                        <div class="match-referee">
-                                            Trọng tài: @match.Trongtai
+                                        <div class="ui-match__side ui-match__side--solo">
+                                            <span class="vct-schedule-competitor">
+                                                <span class="ui-match__name">@soloName</span>
+                                                @if (!string.IsNullOrWhiteSpace(soloClub))
+                                                {
+                                                    <span class="vct-schedule-club">@soloClub</span>
+                                                }
+                                            </span>
+                                            @if (isFinished && soloScoreRow?.Diem != null)
+                                            {
+                                                <span class="ui-match__score">@soloScoreRow.Diem.Value.ToString("0.##")</span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="ui-match__side ui-match__side--blue @(blueWon ? "ui-match__side--winner" : "")">
+                                            <span class="ui-corner ui-corner--blue">Xanh</span>
+                                            <span class="vct-schedule-competitor">
+                                                <span class="ui-match__name">@blueName</span>
+                                                @if (!string.IsNullOrWhiteSpace(blueClub))
+                                                {
+                                                    <span class="vct-schedule-club">@blueClub</span>
+                                                }
+                                            </span>
+                                            @if (blueWon)
+                                            {
+                                                <i class="bi bi-trophy-fill ui-match__winner-icon" role="img" aria-label="Thắng"></i>
+                                            }
+                                            @if (isFinished && blueScoreRow?.Diem != null)
+                                            {
+                                                <span class="ui-match__score">@blueScoreRow.Diem.Value.ToString("0.##")</span>
+                                            }
+                                        </div>
+
+                                        <div class="ui-match__side ui-match__side--red @(redWon ? "ui-match__side--winner" : "")">
+                                            <span class="ui-corner ui-corner--red">Đỏ</span>
+                                            <span class="vct-schedule-competitor">
+                                                <span class="ui-match__name">@redName</span>
+                                                @if (!string.IsNullOrWhiteSpace(redClub))
+                                                {
+                                                    <span class="vct-schedule-club">@redClub</span>
+                                                }
+                                            </span>
+                                            @if (redWon)
+                                            {
+                                                <i class="bi bi-trophy-fill ui-match__winner-icon" role="img" aria-label="Thắng"></i>
+                                            }
+                                            @if (isFinished && redScoreRow?.Diem != null)
+                                            {
+                                                <span class="ui-match__score">@redScoreRow.Diem.Value.ToString("0.##")</span>
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (blueWinRate.HasValue)
+                                    {
+                                        <div class="vct-prediction">
+                                            <div class="vct-prediction__head">
+                                                <span class="vct-prediction__text">Dự đoán: @bluePercentDisplay% – @redPercentDisplay%</span>
+                                                <span class="vct-prediction__note">Chỉ mang tính tham khảo</span>
+                                            </div>
+                                            <div class="vct-prediction__bar" aria-hidden="true">
+                                                <div class="vct-prediction__fill" style="width:@(blueBarWidth)%"></div>
+                                            </div>
                                         </div>
                                     }
                                 </div>
-                            </div>
 
-                            <div class="match-actions">
-                                @if (canScore && match.Date.Date <= scoringToday)
-                                {
-                                    <button type="button"
-                                            class="vct-btn vct-btn--score"
-                                            onclick="xuLyChonGiaiDau2('@match.MatchId')">
-                                        <i class="bi bi-calculator" aria-hidden="true"></i> Chấm điểm
-                                    </button>
-                                }
-                                else if (canScore)
-                                {
-                                    <button type="button"
-                                            class="vct-btn vct-btn--score"
-                                            disabled
-                                            title="Chỉ được chấm điểm từ ngày @match.Date.ToString("dd/MM/yyyy")">
-                                        <i class="bi bi-lock" aria-hidden="true"></i> Chưa đến ngày
-                                    </button>
-                                }
+                                <div class="ui-match__actions vct-schedule-match__actions">
+                                    <span class="ui-status @statusClass">
+                                        @if (statusKey == "today")
+                                        {
+                                            <span class="ui-status__dot" aria-hidden="true"></span>
+                                        }
+                                        @statusText
+                                    </span>
 
-                                @* Trang này chỉ liệt kê trận chưa có kết quả; bảng điểm cần đủ hai góc Xanh và Đỏ. *@
-                                @if (scores.Count == 2 && string.Equals(match.LoaiHinhThiDau?.Name, "Đối Kháng", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <a asp-controller="Live"
-                                       asp-action="Board"
-                                       asp-route-id="@match.MatchId"
-                                       class="vct-btn vct-btn--ghost">
-                                        <i class="bi bi-broadcast" aria-hidden="true"></i> Bảng điểm
-                                    </a>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
+                                    <div class="vct-schedule-match__btns">
+                                        @if (canScore && !isFinished && match.Date.Date <= scoringToday)
+                                        {
+                                            <button type="button"
+                                                    class="vct-btn vct-btn--primary"
+                                                    data-score-match="@match.MatchId">
+                                                <i class="bi bi-calculator" aria-hidden="true"></i> Chấm điểm
+                                            </button>
+                                        }
+                                        else if (canScore && !isFinished)
+                                        {
+                                            <button type="button"
+                                                    class="vct-btn vct-btn--ghost"
+                                                    disabled
+                                                    title="Chỉ được chấm điểm từ ngày @match.Date.ToString("dd/MM/yyyy")">
+                                                <i class="bi bi-lock" aria-hidden="true"></i> Chưa đến ngày
+                                            </button>
+                                        }
+
+                                        @if (orderedScores.Count == 2 && isCombat)
+                                        {
+                                            <a asp-controller="Live"
+                                               asp-action="Board"
+                                               asp-route-id="@match.MatchId"
+                                               class="vct-btn vct-btn--ghost">
+                                                <i class="bi bi-broadcast" aria-hidden="true"></i> Bảng điểm
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </section>
             }
         </div>
-    </div>
-</div>
+
+        <div id="scheduleFilterEmpty" class="ui-empty vct-schedule-empty" hidden>
+            <div class="ui-empty__icon"><i class="bi bi-search" aria-hidden="true"></i></div>
+            <h2 class="ui-empty__title">Không tìm thấy trận đấu phù hợp</h2>
+            <p class="ui-empty__text">Thử thay đổi bộ lọc trạng thái, giải đấu hoặc từ khóa tìm kiếm.</p>
+            <div class="ui-empty__action">
+                <button type="button" id="scheduleResetFilters" class="vct-btn vct-btn--ghost">Đặt lại bộ lọc</button>
+            </div>
+        </div>
+    }
+</section>
 
 @section Scripts {
-    @if (canScore)
-    {
-    <script>
-        async function xuLyChonGiaiDau2(matchId) {
-            try {
-                console.log('xuLyChonGiaiDau, matchId =', matchId);
-
-                if (!matchId || matchId === 'undefined') {
-                    Swal.fire('Cảnh báo', 'Vui lòng chọn trận đấu hợp lệ', 'warning');
-                    return;
-                }
-
-                // 1. Gọi API kiểm tra trạng thái trận đấu
-                const response = await fetch(`/ChamDiem/GetMatchParticipants?matchId=${encodeURIComponent(matchId)}`, {
-                    method: 'GET',
-                    headers: {
-                        'Accept': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Lỗi kiểm tra trạng thái: ${response.status}`);
-                }
-
-                const data = await response.json();
-                console.log('matchStatus:', data);
-
-                const vdv1 = data.vanDongVien1 || data.VanDongVien1;
-
-                // Nếu trạng thái là 1 (đã chấm điểm)
-                if (vdv1 && vdv1.trangthai === 1) {
-                    const { isConfirmed } = await Swal.fire({
-                        title: 'CẢNH BÁO',
-                        html: `
-                            <div class="text-center">
-                                <p>Trận đấu này đã được chấm điểm.</p>
-                                <p>Bạn có muốn xem lại kết quả không?</p>
-                            </div>
-                        `,
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonText: 'Xem kết quả',
-                        cancelButtonText: 'Đóng'
-                    });
-
-                    if (isConfirmed) {
-                        window.location.href = '/Home/Index';
-                    }
-                    return;
-                }
-
-                // 2. Hỏi xác nhận chấm điểm (không cần lấy text từ option nữa)
-                const { isConfirmed } = await Swal.fire({
-                    title: 'XÁC NHẬN CHẤM ĐIỂM',
-                    html: `<p>Bạn có chắc muốn chấm điểm cho trận đấu <b>${matchId}</b> không?</p>`,
-                    icon: 'question',
-                    showCancelButton: true,
-                    confirmButtonText: 'Đồng ý',
-                    cancelButtonText: 'Hủy'
-                });
-
-                if (isConfirmed) {
-                    const searchParams = new URLSearchParams({ matchId });
-                    window.location.href = `/ChamDiem/Index?${searchParams.toString()}`;
-                }
-
-
-            } catch (error) {
-                console.error('Chi tiết lỗi:', error);
-                Swal.fire('LỖI HỆ THỐNG', error.message, 'error');
-            }
-        }
-    </script>
-    }
+    <script src="~/js/schedule.js" asp-append-version="true"></script>
 }
-
