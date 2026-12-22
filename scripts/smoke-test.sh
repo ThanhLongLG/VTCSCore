@@ -23,6 +23,7 @@ until check_page / "$home"; do
   sleep 2
 done
 check_page /News /dev/null
+check_page /Live /dev/null
 # Loaded only by the admin statistics page, which needs a signed-in user.
 check_page /chart.js/Chart.min.js /dev/null
 

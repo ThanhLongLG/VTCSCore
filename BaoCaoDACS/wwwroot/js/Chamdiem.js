@@ -21,8 +21,10 @@ function startTimer() {
                 clearInterval(timerInterval);
                 timerInterval = null;
                 uiNotify("Hết giờ!", 'warning');
+                window.liveScore?.publish();
             }
         }, 1000);
+        window.liveScore?.publish();
     }
 }
 
@@ -30,13 +32,15 @@ function pauseTimer() {
     if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
+        window.liveScore?.publish();
     }
 }
 
 function resetTimer() {
+    pauseTimer();
     timeRemaining = 120;
     updateTimerDisplay();
-    pauseTimer();
+    window.liveScore?.publish();
 }
 
 // Gắn sự kiện sau khi DOM tải xong

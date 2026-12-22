@@ -1,14 +1,13 @@
 ﻿//chấm điểm quyền pháp
 
 
+// Quản lý trạng thái cảnh cáo; live-score-publisher.js cũng đọc và khôi phục biến này.
+const cautionState = {
+    blue: 0,
+    red: 0
+};
+
 document.addEventListener('DOMContentLoaded', function () {
-    // Quản lý trạng thái cảnh cáo
-    const cautionState = {
-        blue: 0,
-        red: 0
-    };
-
-
 
 // Xử lý sự kiện click cho các nút chấm điểm
 document.addEventListener('click', function (event) {
@@ -51,6 +50,7 @@ document.addEventListener('click', function (event) {
             // Đặt điểm về 0 khi bị truất quyền
             document.getElementById(`${target}-score`).textContent = '0';
         }
+        window.liveScore?.publish();
         return;
     }
 
@@ -60,6 +60,7 @@ document.addEventListener('click', function (event) {
 
     // Đảm bảo điểm không âm
     scoreElement.textContent = Math.max(0, newScore);
+    window.liveScore?.publish();
 
     // Hiệu ứng nhấp nháy khi thay đổi điểm
     scoreElement.classList.add('score-changed');
@@ -186,6 +187,9 @@ function submitMatchResult(matchResult, submitButton) {
                     return response.json();
                 })
                 .then(data => {
+                    // Ngắt phát trước: dừng đồng hồ cũng gửi điểm, mà trận này đã có kết quả.
+                    window.liveScore?.stop();
+                    pauseTimer();
                     // Hiển thị thông báo thành công
                     Swal.fire({
                         icon: 'success',

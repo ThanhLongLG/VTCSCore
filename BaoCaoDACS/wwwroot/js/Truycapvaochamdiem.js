@@ -95,6 +95,11 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
 });
+// Máy chủ không phân biệt hoa thường ("Đối kháng" và "Đối Kháng" là một), trang này cũng vậy.
+function competitionType(match) {
+    return (match.loaiHinhThiDau?.name ?? '').trim().toLowerCase();
+}
+
 function setupMatchUI(match) {
     // Lấy các tab
     const tabs = document.querySelectorAll('.scoring-tabs .tab');
@@ -120,14 +125,14 @@ function setupMatchUI(match) {
 
     // Danh sách các loại hình thi đấu
     const tabMapping = {
-        'Đối Kháng': 'combat',
-        'Quyền Pháp': 'performance',
-        'Binh Khí': 'weapon',
-        'Đồng Đội': 'team'
+        'đối kháng': 'combat',
+        'quyền pháp': 'performance',
+        'binh khí': 'weapon',
+        'đồng đội': 'team'
     };
 
     // Lấy tab tương ứng, mặc định là combat nếu không tìm thấy
-    const activeTabName = tabMapping[match.loaiHinhThiDau.name] || 'combat';
+    const activeTabName = tabMapping[competitionType(match)] || 'combat';
 
     // Kích hoạt tab
     const activeTab = document.querySelector(`.tab[data-tab="${activeTabName}"]`);
@@ -238,28 +243,28 @@ function setupMatchUI(match) {
             .then(data => {
                 console.log('Dữ liệu nhận được:', data);
                 const tabMapping = {
-                    'Đối Kháng': {
+                    'đối kháng': {
                         selector: '.athlete-cards-container',
                         renderFunction: renderCombatAthletes
                     },
-                    'Quyền Pháp': {
+                    'quyền pháp': {
                         selector: '#performance-scoring-card',
                         renderFunction: renderPerformanceAthlete
                     },
-                    'Binh Khí': {
+                    'binh khí': {
                         selector: '#performance-weapon-scoring',
                         renderFunction: renderWeaponAthlete
                     },
-                    'Đồng Đội': {
+                    'đồng đội': {
                         selector: '#performance-team-scoring',
                         renderFunction: renderTeamAthlete
                     }
                 };
 
-                const matchType = match.loaiHinhThiDau.name;
-                const tabConfig = tabMapping[matchType] || tabMapping['Đối Kháng'];
+                const matchType = competitionType(match);
+                const tabConfig = tabMapping[matchType] || tabMapping['đối kháng'];
 
-                if (matchType === 'Đối Kháng') {
+                if (matchType === 'đối kháng') {
                     const blueContainer = document.querySelector('.athlete-cards-1-container');
                     const redContainer = document.querySelector('.athlete-cards-2-container');
 
@@ -276,6 +281,7 @@ function setupMatchUI(match) {
                     console.log('Dữ liệu nhận khác:', currentMatchId);
                     console.log('Dữ liệu nhận khác:', blueParticipantId);
                     console.log('Dữ liệu nhận khác:', redParticipantId);
+                    window.liveScore?.start(currentMatchId);
                 } else {
                     const container = document.querySelector(tabConfig.selector);
                     if (container) {

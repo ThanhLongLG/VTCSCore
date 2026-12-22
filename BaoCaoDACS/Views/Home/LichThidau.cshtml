@@ -181,12 +181,16 @@
                                     </button>
                                 }
 
-                                <a asp-controller="Home"
-                                   asp-action="ChiTietTranDau"
-                                   asp-route-id="@match.MatchId"
-                                   class="vct-btn vct-btn--ghost">
-                                    <i class="bi bi-eye" aria-hidden="true"></i> Chi tiết
-                                </a>
+                                @* Trang này chỉ liệt kê trận chưa có kết quả; bảng điểm cần đủ hai góc Xanh và Đỏ. *@
+                                @if (scores.Count == 2 && string.Equals(match.LoaiHinhThiDau?.Name, "Đối Kháng", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <a asp-controller="Live"
+                                       asp-action="Board"
+                                       asp-route-id="@match.MatchId"
+                                       class="vct-btn vct-btn--ghost">
+                                        <i class="bi bi-broadcast" aria-hidden="true"></i> Bảng điểm
+                                    </a>
+                                }
                             </div>
                         </div>
                     }

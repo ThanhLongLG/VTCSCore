@@ -22,7 +22,7 @@ public class ControllerContracts : IDisposable
 
     private ChamDiemController Scoring => new(NullLogger<HomeController>.Instance,
         new ScoringService(db, new EFRankingService(db), new BracketProgressionService(db),
-            NullLogger<HomeController>.Instance));
+            NullLogger<HomeController>.Instance), null!);
 
     private Match AddMatch(string id, params string[] players)
     {

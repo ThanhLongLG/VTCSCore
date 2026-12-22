@@ -31,6 +31,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IParticipantProfileService, ParticipantProfileService>();
         services.AddScoped<IResultManagementService, ResultManagementService>();
         services.AddScoped<IScoringService, ScoringService>();
+        services.AddSingleton<LiveScoreStore>();
+        services.AddScoped<ILiveScoreService, LiveScoreService>();
         services.AddScoped<IScoreFormOptionsService, ScoreFormOptionsService>();
         services.AddScoped<IImageUploadService, ImageUploadService>();
         services.AddScoped<IRankingService, EFRankingService>();
