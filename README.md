@@ -8,7 +8,8 @@
 
 - Đăng ký giải và thanh toán lệ phí qua VNPay hoặc MoMo trong môi trường thử nghiệm (sandbox), hoặc qua cổng mô phỏng có sẵn để demo.
 - Quản lý giải, tạo trận đấu, xem trước và xác nhận nhánh đấu (`Bracket`).
-- Tra cứu lịch thi đấu, chấm điểm trực tiếp cho nội dung đối kháng và biểu diễn (`ChamDiem`).
+- Tra cứu lịch thi đấu, chấm điểm cho nội dung đối kháng và biểu diễn (`ChamDiem`).
+- Khán giả xem điểm và đồng hồ trận đối kháng theo thời gian thực tại `/Live`, có bảng điểm toàn màn hình cho sàn đấu.
 - Xem kết quả, theo dõi xếp hạng Elo và dự đoán thắng thua bằng AI (`Predict`).
 - Quản lý người dùng, đăng tin tức và thống kê số người tham gia theo tháng.
 
@@ -18,6 +19,7 @@
 | --- | --- |
 | Ứng dụng web | ASP.NET Core 8 MVC, Razor Pages cho ASP.NET Core Identity |
 | Dữ liệu | Entity Framework Core 9 và SQL Server |
+| Điểm trực tiếp | ASP.NET Core SignalR |
 | Dự đoán kết quả | ML.NET với mô hình hồi quy logistic (`LbfgsLogisticRegression`) |
 | Thanh toán | VNPay và MoMo (sandbox) |
 | Cập nhật trạng thái giải | `TournamentStatusBackgroundService` chạy nền bằng `BackgroundService` |
@@ -32,6 +34,7 @@ flowchart TD
     mvc --> upload[ImageUploadService] --> images["wwwroot/images"]
     mvc --> predict[Dịch vụ dự đoán] --> pool[PredictionEnginePool]
     pool --> model["ML.NET · wwwroot/Models/match_predictor.zip"]
+    mvc --> live["LiveScoreHub · SignalR"] --> browser
     mvc --> payment[Dịch vụ thanh toán] --> gateway["VNPay và MoMo · sandbox"]
     worker["TournamentStatusBackgroundService cập nhật trạng thái giải"] --> ef
 ```
@@ -44,6 +47,7 @@ flowchart TD
 - Các trang danh sách dùng truy vấn bất đồng bộ, phân trang và `AsNoTracking()` khi chỉ đọc dữ liệu.
 - Ứng dụng nén phản hồi và lưu kết quả trang tin công khai trong 60 giây.
 - `TournamentRegistrationService` xử lý đăng ký giải. `ScoreFormOptionsService` chuẩn bị các lựa chọn cho biểu mẫu chấm điểm.
+- `LiveScoreHub` cho mọi người xem điểm nhưng chỉ trọng tài và quản trị viên được gửi. Điểm đang chấm nằm trong bộ nhớ của một máy chủ; cơ sở dữ liệu chỉ lưu kết quả cuối.
 - `AddApplicationServices` tập trung phần đăng ký dịch vụ trong thư mục `Extensions/`.
 - Bộ kiểm thử xUnit dùng `WebApplicationFactory`, EF Core InMemory và xác thực giả lập cho kiểm thử tích hợp. CI đo độ bao phủ mã.
 

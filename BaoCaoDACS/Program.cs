@@ -1,6 +1,7 @@
 using BAO_CAO.Models;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Extensions;
+using BaoCaoDACS.Hubs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddDefaultTokenProviders()
     .AddEntityFrameworkStores<AppDbContext>();
 builder.Services.AddRazorPages();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -107,6 +109,7 @@ app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapRazorPages();
+app.MapHub<LiveScoreHub>("/hubs/live-score");
 
 
 app.MapControllerRoute(

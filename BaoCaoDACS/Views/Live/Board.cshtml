@@ -1,0 +1,29 @@
+@model BaoCaoDACS.Services.LiveMatchViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.BlueName - @Model.RedName · VCT Score</title>
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link href="~/css/vct-theme.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/Live.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="vct-live-board">
+    <header>
+        <h1>@(Model.Tournament ?? "Trận đấu")</h1>
+        <nav>
+            <a class="vct-btn vct-btn--ghost" asp-action="Index"><i class="bi bi-list-ul" aria-hidden="true"></i> Tất cả trận</a>
+            <button type="button" class="vct-btn vct-btn--ghost" data-live-fullscreen><i class="bi bi-fullscreen" aria-hidden="true"></i> Toàn màn hình</button>
+        </nav>
+    </header>
+    <p class="vct-live-offline" data-live-offline role="status" hidden><i class="bi bi-wifi-off" aria-hidden="true"></i> Mất kết nối. Đang thử kết nối lại...</p>
+    <main><partial name="_Scoreboard" model="Model" /></main>
+
+    <script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/live-score.js" asp-append-version="true"></script>
+</body>
+</html>

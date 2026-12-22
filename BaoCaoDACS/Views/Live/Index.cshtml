@@ -1,0 +1,41 @@
+@model IReadOnlyList<BaoCaoDACS.Services.LiveMatchViewModel>
+@{
+    ViewData["Title"] = "Trực tiếp";
+}
+<link href="~/css/Live.css" rel="stylesheet" asp-append-version="true" />
+
+<section class="vct-live-page" aria-labelledby="live-page-title" data-live-all>
+    <div class="vct-page-kicker">Đối kháng hôm nay</div>
+    <h1 id="live-page-title">Điểm trực tiếp</h1>
+    <p class="vct-live-page__lead">Điểm tự cập nhật khi trọng tài chấm, không cần tải lại trang.</p>
+    <p class="vct-live-offline" data-live-offline role="status" hidden><i class="bi bi-wifi-off" aria-hidden="true"></i> Mất kết nối. Đang thử kết nối lại...</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="vct-live-empty">
+            <span class="vct-seal" aria-hidden="true"><i class="bi bi-broadcast"></i></span>
+            <h2>Hôm nay chưa có trận đối kháng</h2>
+            <a class="vct-btn vct-btn--primary" asp-controller="Home" asp-action="LichThiDau">Xem lịch thi đấu</a>
+        </div>
+    }
+    else
+    {
+        <div class="vct-live-grid">
+            @foreach (var match in Model)
+            {
+                <article class="vct-live-card">
+                    <h2>@(match.Tournament ?? "Trận đấu")</h2>
+                    <partial name="_Scoreboard" model="match" />
+                    <a class="vct-btn vct-btn--ghost" asp-action="Board" asp-route-id="@match.MatchId">
+                        <i class="bi bi-fullscreen" aria-hidden="true"></i> Mở bảng điểm lớn
+                    </a>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/live-score.js" asp-append-version="true"></script>
+}

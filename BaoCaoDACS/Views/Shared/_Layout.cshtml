@@ -63,6 +63,9 @@
                                 <a class="nav-link" asp-area="" asp-controller="Home" asp-action="LichThidau">Lịch thi đấu</a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link @(currentController == "Live" ? "active" : "")" asp-area="" asp-controller="Live" asp-action="Index">Trực tiếp</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" href="@Url.Action("Index", "Home", new { area = "" })#Ketquamoinhat">Kết quả</a>
                             </li>
                             @if (canScore)

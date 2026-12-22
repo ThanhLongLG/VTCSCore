@@ -1,0 +1,32 @@
+@model BaoCaoDACS.Services.LiveMatchViewModel
+@{
+    var score = Model.Score;
+    var state = score is null ? "waiting" : score.Finished ? "finished" : "live";
+    var seconds = score?.RemainingSeconds ?? 120;
+}
+@* live-score.js cập nhật các phần tử data-live; nhãn trạng thái phải khớp với tệp đó. *@
+<div class="vct-live-match" data-live-match="@Model.MatchId" data-state="@state" data-winner="@score?.Winner">
+    <div class="vct-live-match__meta">
+        <span class="vct-live-state" data-live="state">@(state switch { "live" => "Đang đấu", "finished" => "Kết thúc", _ => "Chưa bắt đầu" })</span>
+        <span>@Model.Round@(string.IsNullOrWhiteSpace(Model.WeightClass) ? "" : $" · {Model.WeightClass}") · Sàn @Model.Court · @Model.Date.ToString("HH:mm dd/MM")</span>
+    </div>
+    <div class="vct-live-match__corners">
+        <div class="vct-live-corner vct-live-corner--blue">
+            <span class="vct-live-corner__label">Xanh</span>
+            <strong class="vct-live-corner__name">@Model.BlueName</strong>
+            <span class="vct-live-corner__club">@Model.BlueClub</span>
+            <span class="vct-live-corner__score" data-live="blueScore">@(score?.BlueScore ?? 0)</span>
+            <span class="vct-live-corner__cautions">Cảnh cáo: <b data-live="blueCautions">@(score?.BlueCautions ?? 0)</b></span>
+            <span class="vct-live-corner__winner"><i class="bi bi-trophy-fill" aria-hidden="true"></i> Thắng</span>
+        </div>
+        <div class="vct-live-clock" data-live="clock" aria-label="Thời gian còn lại">@($"{seconds / 60:00}:{seconds % 60:00}")</div>
+        <div class="vct-live-corner vct-live-corner--red">
+            <span class="vct-live-corner__label">Đỏ</span>
+            <strong class="vct-live-corner__name">@Model.RedName</strong>
+            <span class="vct-live-corner__club">@Model.RedClub</span>
+            <span class="vct-live-corner__score" data-live="redScore">@(score?.RedScore ?? 0)</span>
+            <span class="vct-live-corner__cautions">Cảnh cáo: <b data-live="redCautions">@(score?.RedCautions ?? 0)</b></span>
+            <span class="vct-live-corner__winner"><i class="bi bi-trophy-fill" aria-hidden="true"></i> Thắng</span>
+        </div>
+    </div>
+</div>
