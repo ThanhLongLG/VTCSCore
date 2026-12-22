@@ -341,7 +341,8 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 }
                 catch (Exception ex)
                 {
-                    ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật khách hàng: " + ex.Message);
+                    _logger.LogError(ex, "Lỗi khi cập nhật trận đấu");
+                    ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật trận đấu. Vui lòng thử lại.");
                 }
             }
             var tournaments = await _context.Tournaments.AsNoTracking().ToListAsync();

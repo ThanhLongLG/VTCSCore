@@ -79,8 +79,7 @@
                 let msg = 'Đã có lỗi xảy ra.';
                 if (payload) {
                     if (typeof payload === 'string') msg = payload;
-                    else if (payload.Message) msg = payload.Message;
-                    else if (payload.detail) msg = payload.detail || payload.Detail || JSON.stringify(payload);
+                    else if (payload.message) msg = payload.message;
                     else msg = JSON.stringify(payload);
                 } else {
                     msg = `HTTP ${resp.status}`;

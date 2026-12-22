@@ -99,7 +99,7 @@ public class ChamDiemController(ILogger<HomeController> _logger, IScoringService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Lỗi khi lưu kết quả trận đấu");
-            return StatusCode(500, new { message = "Có lỗi xảy ra khi lưu kết quả", error = ex.Message });
+            return StatusCode(500, new { message = "Có lỗi xảy ra khi lưu kết quả" });
         }
     }
 
@@ -124,7 +124,8 @@ public class ChamDiemController(ILogger<HomeController> _logger, IScoringService
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new { message = "Có lỗi xảy ra khi chấm điểm", error = ex.Message });
+            _logger.LogError(ex, "Lỗi khi lưu điểm biểu diễn");
+            return StatusCode(500, new { message = "Có lỗi xảy ra khi chấm điểm" });
         }
     }
 }

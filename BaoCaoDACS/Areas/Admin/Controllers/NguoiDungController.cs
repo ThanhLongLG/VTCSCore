@@ -230,8 +230,8 @@ namespace BAO_CAO.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                // Ghi log lỗi
-                ModelState.AddModelError("", "Không thể xóa người dùng: " + ex.Message);
+                _logger.LogError(ex, "Lỗi khi xóa người dùng {Id}", id);
+                ModelState.AddModelError("", "Không thể xóa người dùng. Vui lòng thử lại.");
                 return View("Delete", khachHang);
             }
         }
@@ -320,7 +320,8 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 }
                 catch (Exception ex)
                 {
-                    ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật khách hàng: " + ex.Message);
+                    _logger.LogError(ex, "Lỗi khi cập nhật khách hàng");
+                    ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật khách hàng. Vui lòng thử lại.");
                 }
             }
 

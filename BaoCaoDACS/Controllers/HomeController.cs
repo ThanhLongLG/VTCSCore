@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BAO_CAO.Models;
+using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -71,6 +72,7 @@ public class HomeController(
         return View(result.Matches);
     }
 
+    [Authorize]
     public async Task<IActionResult> Profile()
     {
         var user = await _userManager.GetUserAsync(User);
@@ -84,6 +86,7 @@ public class HomeController(
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Profile(Participant model)
     {
@@ -114,7 +117,8 @@ public class HomeController(
         }
         catch (Exception ex)
         {
-            ModelState.AddModelError("", "Có lỗi xảy ra: " + ex.Message);
+            _logger.LogError(ex, "Unexpected error when saving a profile");
+            ModelState.AddModelError("", "Có lỗi xảy ra. Vui lòng thử lại.");
             return View("Profile", model);
         }
     }
@@ -157,31 +161,36 @@ public class HomeController(
         catch (DbUpdateException dbEx)
         {
             _logger.LogError(dbEx, "Database error when creating participant");
-            var sqlMessage = dbEx.InnerException?.Message ?? dbEx.Message;
-            return StatusCode(500, new { Message = "Database update error", Detail = sqlMessage });
+            return StatusCode(500, new { Message = "Không thể lưu đăng ký. Vui lòng thử lại." });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error");
-            return StatusCode(500, new { Message = "Unexpected error", Detail = ex.Message });
+            return StatusCode(500, new { Message = "Có lỗi xảy ra. Vui lòng thử lại." });
         }
     }
 
-    [HttpGet("{id}")]
+    [HttpGet]
+    [Authorize]
     public async Task<ActionResult<Participant>> GetParticipant(string id)
     {
         var participant = await profiles.GetParticipantAsync(id);
-        return participant ?? (ActionResult<Participant>)NotFound();
+        var canView = participant != null
+            && (participant.UserId == _userManager.GetUserId(User)
+                || User.IsInRole(SD.Role_Admin) || User.IsInRole(SD.Role_Employee));
+
+        // Trả về 404 cho cả hai trường hợp để không tiết lộ mã vận động viên có tồn tại hay không.
+        return canView ? participant! : NotFound();
     }
 
     [HttpGet]
     public async Task<IActionResult> GetTournaments() => Json(await profiles.GetTournamentsAsync());
 
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> KiemtraGiaDau(int tournamentId)
     {
-        var user = await _userManager.GetUserAsync(User);
-        var result = await profiles.CheckRegistrationAsync(user!.Id, tournamentId);
+        var result = await profiles.CheckRegistrationAsync(_userManager.GetUserId(User)!, tournamentId);
         return Json(new { result.canRegister, result.message });
     }
 
@@ -194,11 +203,8 @@ public class HomeController(
         }
         catch (Exception ex)
         {
-            return StatusCode(500, new
-            {
-                Error = "Lỗi hệ thống",
-                Detail = ex.Message
-            });
+            _logger.LogError(ex, "Unexpected error when listing matches");
+            return StatusCode(500, new { Error = "Lỗi hệ thống" });
         }
     }
 
