@@ -51,7 +51,7 @@
                 </div>
                 <div class="admin-form-grid">
                     <div class="ui-field">
-                        <label asp-for="TournamentID" class="ui-label">Giải đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                        <label for="tournamentSelect" class="ui-label">Giải đấu <span class="ui-required" aria-hidden="true">*</span></label>
                         <select asp-for="TournamentID" asp-items="ViewBag.Tournaments" class="ui-select form-select" id="tournamentSelect">
                             <option value="">-- Chọn giải đấu --</option>
                         </select>
@@ -116,7 +116,7 @@
                 </div>
                 <div class="admin-form-grid">
                     <div class="ui-field">
-                        <label asp-for="BlueParticipantId" class="ui-label admin-label-corner">
+                        <label for="blueParticipantSelect" class="ui-label admin-label-corner">
                             <span class="ui-corner ui-corner--blue">Xanh</span>
                             <span>Vận động viên xanh <span class="ui-required" aria-hidden="true">*</span></span>
                         </label>
@@ -127,7 +127,7 @@
                     </div>
 
                     <div class="ui-field">
-                        <label asp-for="RedParticipantId" class="ui-label admin-label-corner">
+                        <label for="redParticipantSelect" class="ui-label admin-label-corner">
                             <span class="ui-corner ui-corner--red">Đỏ</span>
                             <span>Vận động viên đỏ</span>
                         </label>

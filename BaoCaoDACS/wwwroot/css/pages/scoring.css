@@ -282,6 +282,14 @@ body.vct-scoring {
     cursor: not-allowed;
 }
 
+@media (max-width: 479.98px) {
+    .scoring-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow-x: visible;
+    }
+}
+
 .tab-content {
     display: none;
 }
