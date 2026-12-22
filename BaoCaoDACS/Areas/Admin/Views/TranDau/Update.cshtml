@@ -1,165 +1,127 @@
 ﻿@model BaoCaoDACS.Models.Match
-
 @{
-    ViewData["Title"] = "Cập nhật Trận Đấu";
+    ViewData["Title"] = "Cập nhật trận đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
-<head>
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
-<div class="container-fluid py-4">
-    <nav class="mt-2 mb-4" aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active text-white">Danh sách Trận Đấu</li>
-        </ol>
-    </nav>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
 
-    <div class="card">
-        <div class="card-header pb-0 bg-primary text-white">
-            <h5 class="mb-0">Cập nhật trận đấu</h5>
-        </div>
-        <div class="card-body">
-            <form asp-action="Update" method="post" class="needs-validation" novalidate>
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-                <input type="hidden" asp-for="MatchId" />
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-controller="TranDau" asp-action="Index">Trận đấu</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Cập nhật</li>
+    </ol>
+</nav>
 
-                <div class="row">
-                    <div class="form-group col-md-6 mb-3">
-                        <label asp-for="Vongdau" class="control-label">Vòng Đấu</label>
-                        <select asp-for="Vongdau" class="form-select" required>
-                            <option value="">-- Chọn vòng đấu --</option>
-                            <option value="Vòng 1">Vòng 1</option>
-                            <option value="Vòng 2">Vòng 2</option>
-                            <option value="Vòng 3">Vòng 3</option>
-                            <option value="Tứ kết">Tứ kết</option>
-                            <option value="Bán kết">Bán kết</option>
-                            <option value="Chung kết">Chung kết</option>
-                        </select>
-                        <span asp-validation-for="Vongdau" class="text-danger"></span>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="SanDau" class="form-label">Sân Đấu</label>
-                            <input asp-for="SanDau"
-                                   class="form-control"
-                                   required
-                                   placeholder="Nhập sân đấu" />
-                            <div class="invalid-feedback">Vui lòng nhập sân đấu.</div>
-                            <span asp-validation-for="SanDau" class="text-danger"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="Hangcan" class="form-label">Hạng Cân</label>
-                            <input asp-for="Hangcan"
-                                   class="form-control"
-                                   required
-                                   placeholder="Nhập hạng cân" />
-                            <div class="invalid-feedback">Vui lòng nhập hạng cân.</div>
-                            <span asp-validation-for="Hangcan" class="text-danger"></span>
-                        </div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="Trongtai" class="form-label">Trọng Tài</label>
-                            <input asp-for="Trongtai"
-                                   class="form-control"
-                                   required
-                                   placeholder="Nhập tên trọng tài" />
-                            <div class="invalid-feedback">Vui lòng nhập tên trọng tài.</div>
-                            <span asp-validation-for="Trongtai" class="text-danger"></span>
-                        </div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="trangthai" class="form-label">Trạng thái (1 or 0 "đã chấm or chưa chấm")</label>
-                            <input asp-for="trangthai"
-                                   class="form-control"
-                                   placeholder="Nhập trạng tháui" />
-                            <div class="invalid-feedback">Vui lòng nhập trạng thái.</div>
-                            <span asp-validation-for="trangthai" class="text-danger"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="Date" class="form-label">Ngày Thi Đấu</label>
-                            <input asp-for="Date"
-                                   class="form-control"
-                                   type="datetime-local"
-                                   required />
-                            <div class="invalid-feedback">Vui lòng chọn ngày thi đấu.</div>
-                            <span asp-validation-for="Date" class="text-danger"></span>
-                        </div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <div class="form-group">
-                            <label asp-for="LoaiHinhThiDauId" class="form-label">Loại Hình Thi Đấu</label>
-                            <select asp-for="LoaiHinhThiDauId"
-                                    asp-items="ViewBag.LoaiHinhThiDauList"
-                                    class="form-control"
-                                    required>
-                                <option value="">-- Chọn loại hình --</option>
-                            </select>
-                            <div class="invalid-feedback">Vui lòng chọn loại hình thi đấu.</div>
-                            <span asp-validation-for="LoaiHinhThiDauId" class="text-danger"></span>
-                        </div>
-                    </div>
-        
-                </div>
-
-                <div class="row">
-                    <div class="col-md-12 mb-3">
-                        <div class="form-group">
-                            <label asp-for="TournamentID" class="form-label">Giải Đấu</label>
-                            <select asp-for="TournamentID"
-                                    class="form-select"
-                                    asp-items="ViewBag.Tournaments">
-                                <option value="">-- Chọn Giải Đấu (Không bắt buộc) --</option>
-                            </select>
-                            <span asp-validation-for="TournamentID" class="text-danger"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-start gap-3 mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-floppy me-2" aria-hidden="true"></i> Lưu thay đổi
-                    </button>
-                    <a class="btn btn-secondary" asp-action="Index">
-                        <i class="bi bi-arrow-left me-2" aria-hidden="true"></i> Quay lại
-                    </a>
-                </div>
-            </form>
-        </div>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Cập nhật trận đấu</h1>
+        <p class="ui-page-header__subtitle">Chỉnh sửa lịch thi đấu, trọng tài và trạng thái của trận @Model.MatchId.</p>
     </div>
-</div>
+</header>
+
+<section class="vct-panel admin-form-panel">
+    <form asp-action="Update" method="post" class="needs-validation" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="MatchId" />
+
+        <div class="vct-panel__body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="admin-form-grid">
+                <div class="ui-field">
+                    <label asp-for="Vongdau" class="ui-label">Vòng đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="Vongdau" class="ui-select form-select" required>
+                        <option value="">-- Chọn vòng đấu --</option>
+                        <option value="Vòng 1">Vòng 1</option>
+                        <option value="Vòng 2">Vòng 2</option>
+                        <option value="Vòng 3">Vòng 3</option>
+                        <option value="Tứ kết">Tứ kết</option>
+                        <option value="Bán kết">Bán kết</option>
+                        <option value="Chung kết">Chung kết</option>
+                    </select>
+                    <span asp-validation-for="Vongdau" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="SanDau" class="ui-label">Sân đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <input asp-for="SanDau" class="ui-input form-control" required placeholder="Nhập sân đấu" />
+                    <span class="invalid-feedback">Vui lòng nhập sân đấu.</span>
+                    <span asp-validation-for="SanDau" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Hangcan" class="ui-label">Hạng cân <span class="ui-required" aria-hidden="true">*</span></label>
+                    <input asp-for="Hangcan" class="ui-input form-control" required placeholder="Nhập hạng cân" />
+                    <span class="invalid-feedback">Vui lòng nhập hạng cân.</span>
+                    <span asp-validation-for="Hangcan" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Trongtai" class="ui-label">Trọng tài <span class="ui-required" aria-hidden="true">*</span></label>
+                    <input asp-for="Trongtai" class="ui-input form-control" required placeholder="Nhập tên trọng tài" />
+                    <span class="invalid-feedback">Vui lòng nhập tên trọng tài.</span>
+                    <span asp-validation-for="Trongtai" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Date" class="ui-label">Ngày giờ thi đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <input asp-for="Date" class="ui-input form-control" type="datetime-local" required />
+                    <span class="invalid-feedback">Vui lòng chọn ngày thi đấu.</span>
+                    <span asp-validation-for="Date" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="trangthai" class="ui-label">Trạng thái</label>
+                    <select asp-for="trangthai" class="ui-select form-select">
+                        <option value="">-- Chọn trạng thái --</option>
+                        <option value="0">Chưa chấm</option>
+                        <option value="1">Đã chấm</option>
+                    </select>
+                    <span class="ui-help">Trận đấu có trạng thái 1 được tính là đã chấm điểm.</span>
+                    <span asp-validation-for="trangthai" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="LoaiHinhThiDauId" class="ui-label">Loại hình thi đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="LoaiHinhThiDauId"
+                            asp-items="ViewBag.LoaiHinhThiDauList"
+                            class="ui-select form-select"
+                            required>
+                        <option value="">-- Chọn loại hình --</option>
+                    </select>
+                    <span class="invalid-feedback">Vui lòng chọn loại hình thi đấu.</span>
+                    <span asp-validation-for="LoaiHinhThiDauId" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="TournamentID" class="ui-label">Giải đấu</label>
+                    <select asp-for="TournamentID"
+                            class="ui-select form-select"
+                            asp-items="ViewBag.Tournaments">
+                        <option value="">-- Chọn giải đấu (Không bắt buộc) --</option>
+                    </select>
+                    <span asp-validation-for="TournamentID" class="ui-error"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--primary">
+                <i class="bi bi-check2" aria-hidden="true"></i>
+                <span>Lưu thay đổi</span>
+            </button>
+        </div>
+    </form>
+</section>
 
 @section Scripts {
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
-    <script>
-        // Bootstrap 5 validation
-        (() => {
-            'use strict'
-            const forms = document.querySelectorAll('.needs-validation')
-            Array.from(forms).forEach(form => {
-                form.addEventListener('submit', event => {
-                    if (!form.checkValidity()) {
-                        event.preventDefault()
-                        event.stopPropagation()
-                    }
-                    form.classList.add('was-validated')
-                }, false)
-            })
-        })()
-    </script>
+    <script src="~/js/admin-matches.js" asp-append-version="true"></script>
 }
