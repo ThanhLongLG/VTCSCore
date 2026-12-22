@@ -48,6 +48,8 @@
 }
 
 .home-hero__copy {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     gap: var(--ui-space-4);
@@ -179,7 +181,7 @@
     font-weight: 500;
 }
 
-/* Right stage: stable aspect ratio and relative positioning for future 3D canvas */
+/* Right stage: stable aspect ratio and relative positioning for progressive 3D canvas */
 .home-hero__media {
     min-width: 0;
 }
@@ -193,26 +195,125 @@
     background-color: var(--home-hero-from);
     overflow: hidden;
     box-shadow: var(--ui-shadow-md);
+    transition:
+        border-color 600ms var(--ui-ease),
+        background-color 600ms var(--ui-ease),
+        box-shadow 600ms var(--ui-ease);
 }
 
 .home-hero__stage::after {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: linear-gradient(
         180deg,
         color-mix(in srgb, var(--home-hero-from) 24%, transparent) 0%,
         color-mix(in srgb, var(--home-hero-from) 54%, transparent) 100%
     );
+    opacity: 1;
     pointer-events: none;
+    transition: opacity 600ms var(--ui-ease);
 }
 
 .home-hero__image {
     display: block;
     width: 100%;
     height: 100%;
+    border-radius: inherit;
     object-fit: cover;
     object-position: center 22%;
+    opacity: 1;
+    transition: opacity 600ms var(--ui-ease);
+}
+
+.home-hero__canvas {
+    position: absolute;
+    top: -12%;
+    left: -6%;
+    width: 118%;
+    height: 124%;
+    display: block;
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms var(--ui-ease);
+}
+
+.home-hero__motion-toggle {
+    position: absolute;
+    right: var(--ui-space-2);
+    bottom: var(--ui-space-2);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    min-height: 36px;
+    padding: var(--ui-space-1) var(--ui-space-3);
+    border: 1px solid color-mix(in srgb, var(--ui-on-corner) 26%, transparent);
+    border-radius: var(--ui-radius-pill);
+    background-color: color-mix(in srgb, var(--home-hero-from) 56%, transparent);
+    color: color-mix(in srgb, var(--ui-on-corner) 86%, transparent);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-xs);
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 600ms var(--ui-ease),
+        border-color var(--ui-duration-fast) var(--ui-ease),
+        background-color var(--ui-duration-fast) var(--ui-ease),
+        color var(--ui-duration-fast) var(--ui-ease);
+}
+
+.home-hero__motion-toggle:hover {
+    border-color: var(--home-hero-gold);
+    background-color: color-mix(in srgb, var(--home-hero-from) 76%, transparent);
+    color: var(--ui-on-corner);
+}
+
+.home-hero__motion-toggle:focus-visible {
+    outline: 2px solid var(--home-hero-gold);
+    outline-offset: 2px;
+}
+
+.home-hero__motion-toggle[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--home-hero-gold) 65%, transparent);
+}
+
+.home-hero__stage.is-3d {
+    overflow: visible;
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.home-hero__stage.is-3d::after {
+    opacity: 0;
+}
+
+.home-hero__stage.is-3d .home-hero__image {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.home-hero__stage.is-3d .home-hero__canvas {
+    opacity: 1;
+}
+
+.home-hero__stage.is-3d .home-hero__motion-toggle {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media print {
+    .home-hero__canvas,
+    .home-hero__motion-toggle {
+        display: none;
+    }
 }
 
 @media (min-width: 992px) {
