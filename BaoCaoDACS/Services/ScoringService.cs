@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BaoCaoDACS.Services;
 
-public sealed record ScoringResult(string? Error = null, bool IsFuture = false, int? ScoreId = null);
+public sealed record ScoringResult(string? Error = null, bool IsFuture = false, int? ScoreId = null, bool IsInvalid = false);
 
 public interface IScoringService
 {
@@ -72,6 +72,12 @@ public sealed class ScoringService(
             .Include(s => s.participant)
             .Include(s => s.match)
             .ThenInclude(m => m.Tournament)
+            // Xanh trước, Đỏ sau theo vị trí trong nhánh; trận tạo tay không có vị trí thì theo thứ tự thêm.
+            .OrderBy(s => _context.MatchParticipants
+                .Where(p => p.MatchId == s.MatchId && p.ParticipantId == s.ParticipantId)
+                .Select(p => (int?)p.Slot)
+                .FirstOrDefault())
+            .ThenBy(s => s.ScoreId)
             .ToListAsync();
 
         var participants = new List<object>();
@@ -129,53 +135,36 @@ public sealed class ScoringService(
             ? redScore
             : 0;
 
-        string kietQua1 = DetermineResultText(blueScoreValue, redScoreValue);
-        byte kq1 = DetermineResultByte(blueScoreValue, redScoreValue);
-        string kietQua2 = DetermineResultText(redScoreValue, blueScoreValue);
-        byte kq2 = DetermineResultByte(redScoreValue, blueScoreValue);
+        var (blueWins, winnerError) = ResolveWinner(blueScoreValue, redScoreValue, scoreData.Result, scoreData.Winner);
+        if (winnerError != null)
+            return new ScoringResult(Error: winnerError, IsInvalid: true);
 
         await using var transaction = await _context.Database
             .BeginTransactionAsync(IsolationLevel.Serializable);
 
-        var socre = await _context.socre
-           .FirstOrDefaultAsync(p =>
-               p.ParticipantId == scoreData.BlueParticipantId &&
-               p.MatchId == scoreData.MatchId);
+        var scores = await _context.socre
+            .Where(s => s.MatchId == scoreData.MatchId)
+            .ToListAsync();
+        var blue = scores.FirstOrDefault(s => s.ParticipantId == scoreData.BlueParticipantId);
+        var red = scores.FirstOrDefault(s => s.ParticipantId == scoreData.RedParticipantId);
 
-        if (socre == null)
-        {
+        if (blue == null || red == null || blue == red)
             return new ScoringResult(Error: "Không tìm thấy thông tin Kết quả");
-        }
-        else
-        {
-            socre.Diem = blueScoreValue;
-            socre.Kq = kq1;
-            socre.KietQua = kietQua1;
-            socre.Danhgia = scoreData.BlueCautions.ToString();
-        }
 
-        var socre2 = await _context.socre
-          .FirstOrDefaultAsync(p =>
-              p.ParticipantId == scoreData.RedParticipantId &&
-              p.MatchId == scoreData.MatchId);
+        if (scores.Any(s => s.Kq == 1))
+            return new ScoringResult(
+                Error: "Trận đấu đã có kết quả. Quản trị viên có thể sửa tại trang quản lý kết quả.",
+                IsInvalid: true);
 
-        if (socre2 == null)
-        {
-            return new ScoringResult(Error: "Không tìm thấy thông tin Kết quả");
-        }
-        else
-        {
-            socre2.Diem = redScoreValue;
-            socre2.Kq = kq2;
-            socre2.KietQua = kietQua2;
-            socre2.Danhgia = scoreData.BlueCautions.ToString();
-        }
+        ApplyResult(blue, blueScoreValue, blueWins, scoreData.Result, scoreData.BlueCautions);
+        ApplyResult(red, redScoreValue, !blueWins, scoreData.Result, scoreData.RedCautions);
         match.trangthai = 1;
 
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation($"Đã lưu kết quả trận đấu {scoreData.MatchId}. " +
-            $"Xanh: {blueScoreValue}, Đỏ: {redScoreValue}");
+        _logger.LogInformation(
+            "Đã lưu kết quả trận đấu {MatchId}. Xanh: {BlueScore}, Đỏ: {RedScore}, thắng: {Winner}",
+            scoreData.MatchId, blueScoreValue, redScoreValue, blueWins ? "Xanh" : "Đỏ");
 
         await _bracketProgressionService.AdvanceWinnerAsync(scoreData.MatchId);
         await _context.SaveChangesAsync();
@@ -185,16 +174,41 @@ public sealed class ScoringService(
         return new ScoringResult();
     }
 
-    private string DetermineResultText(float blueScore, float redScore)
+    // Điểm chỉ quyết định khi trận kết thúc bằng tính điểm và hai bên không bằng nhau.
+    // Mọi trường hợp khác (hòa, KO, bỏ cuộc, truất quyền...) phải do trọng tài chỉ định.
+    internal static (bool BlueWins, string? Error) ResolveWinner(
+        float blueScore, float redScore, string? method, string? winner)
     {
-        if (blueScore > redScore) return "Thắng";
-        else return "Thua";
+        bool? chosen = winner?.Trim().ToLowerInvariant() switch
+        {
+            "blue" => true,
+            "red" => false,
+            _ => null
+        };
+
+        if (IsDecidedByScore(method) && blueScore != redScore)
+        {
+            var blueWins = blueScore > redScore;
+            return chosen.HasValue && chosen != blueWins
+                ? (false, "Người thắng được chọn không khớp với điểm số.")
+                : (blueWins, null);
+        }
+
+        return chosen.HasValue
+            ? (chosen.Value, null)
+            : (false, "Vui lòng chọn người thắng khi điểm bằng nhau hoặc trận không kết thúc bằng tính điểm.");
     }
 
-    private byte DetermineResultByte(float blueScore, float redScore)
+    private static bool IsDecidedByScore(string? method) =>
+        string.IsNullOrWhiteSpace(method) || method.Equals("SCORING", StringComparison.OrdinalIgnoreCase);
+
+    private static void ApplyResult(Socre score, float points, bool wins, string? method, int cautions)
     {
-        if (blueScore > redScore) return 1;
-        return 0;
+        var text = wins ? "Thắng" : "Thua";
+        score.Diem = points;
+        score.Kq = (byte)(wins ? 1 : 0);
+        score.KietQua = IsDecidedByScore(method) ? text : $"{text} ({method})";
+        score.Danhgia = cautions.ToString();
     }
 
     public async Task<ScoringResult> SubmitPerformanceAsync(PerformanceScoreDto performanceData)

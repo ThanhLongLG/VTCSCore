@@ -88,6 +88,8 @@ public class ChamDiemController(ILogger<HomeController> _logger, IScoringService
             if (result.Error != null)
             {
                 var error = new { message = result.Error };
+                if (result.IsInvalid)
+                    return BadRequest(error);
                 return result.IsFuture ? Conflict(error) : NotFound(error);
             }
 
@@ -147,5 +149,8 @@ public class Scoreupdate
     public string RedScore { get; set; }
     public int BlueCautions { get; set; }
     public int RedCautions { get; set; }
-    public string Result { get; set; }
+    // Cách kết thúc trận: SCORING, WO, KO, DISQ, Advance, RSC.
+    public string? Result { get; set; }
+    // "blue" hoặc "red"; bắt buộc khi điểm không quyết định được người thắng.
+    public string? Winner { get; set; }
 }
