@@ -109,6 +109,11 @@ body.vct-admin {
     color: inherit;
 }
 
+/* Không thừa kế màu của thẻ header, vốn luôn trắng kể cả ở giao diện sáng. */
+.vct-public .vct-brand {
+    color: var(--vct-ivory);
+}
+
 .vct-seal {
     position: relative;
     display: inline-grid;
