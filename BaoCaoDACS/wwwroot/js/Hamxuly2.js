@@ -48,7 +48,7 @@ function handleSubmitWeaponScore(event) {
     Swal.fire({
         title: 'Xác Nhận Gửi Điểm Binh Khí',
         html: `
-        <div style="text-align: left; padding: 10px;">
+        <div class="vct-swal-summary">
             <p><strong>Kỹ thuật biểu diễn:</strong> ${techScore}</p>
             <p><strong>Kỹ năng sử dụng vũ khí:</strong> ${skillScore}</p>
             <p><strong>Độ khó kỹ thuật:</strong> ${difficultyScore}</p>

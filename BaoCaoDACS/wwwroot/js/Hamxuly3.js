@@ -132,7 +132,7 @@ window.handleSubmitPerformanceScore = async function (event) {
         Swal.fire({
             title: 'Kết Quả Đánh Giá',
             html: `
-        <div style="text-align: left; padding: 10px;">
+        <div class="vct-swal-summary">
             <p><strong>Kỹ thuật:</strong> ${techScore}</p>
             <p><strong>Sức mạnh/Nhịp điệu:</strong> ${powerScore}</p>
             <p><strong>Thần thái:</strong> ${spiritScore}</p>
