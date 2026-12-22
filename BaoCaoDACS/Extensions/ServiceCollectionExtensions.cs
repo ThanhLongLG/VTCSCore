@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBracketProgressionService, BracketProgressionService>();
         services.AddScoped<IMomoService, MomoService>();
         services.AddHostedService<TournamentStatusBackgroundService>();
+        services.AddScoped<IParticipantPaymentService, ParticipantPaymentService>();
         services.AddScoped<IVnPayService, VnPayService>();
 
         return services;

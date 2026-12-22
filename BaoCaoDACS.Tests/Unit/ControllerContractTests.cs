@@ -59,7 +59,7 @@ public class ControllerContracts : IDisposable
         AddMatch("final", "Binh", "An");
         await db.SaveChangesAsync();
         var home = new HomeController(NullLogger<HomeController>.Instance, null!, null!,
-            new ScheduleService(db, new Ratings()));
+            new ScheduleService(db, new Ratings()), null!, null!);
 
         var view = Assert.IsType<ViewResult>(await home.LichThiDau());
 

@@ -50,6 +50,10 @@
                         <dt>Nội dung</dt>
                         <dd>@Model.MomoInfo.OrderInfo</dd>
                     </div>
+                    <div>
+                        <dt>Trạng thái</dt>
+                        <dd>@Model.Status</dd>
+                    </div>
                     <div class="vct-payment-details__total">
                         <dt>Tổng thanh toán</dt>
                         <dd>@Model.MomoInfo.Amount.ToString("N0") <span>VNĐ</span></dd>
@@ -58,10 +62,14 @@
 
                 <p class="vct-payment-summary__note">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    Sau khi thanh toán thành công, trạng thái tham gia giải sẽ được xác nhận.
+                    @(Model.CanPay
+                        ? "Sau khi thanh toán thành công, trạng thái thanh toán sẽ được cập nhật tại đây."
+                        : "Lượt đăng ký này không còn khoản phí nào cần thanh toán.")
                 </p>
             </article>
 
+            @if (Model.CanPay)
+            {
             <section class="vct-payment-methods" aria-labelledby="payment-method-title">
                 <div class="vct-payment-methods__heading">
                     <div class="vct-page-kicker">Phương thức</div>
@@ -69,9 +77,6 @@
                 </div>
 
                 <form method="post" asp-action="CreatePaymentUrl" asp-controller="Payment">
-                    <input type="hidden" asp-for="MomoInfo.FullName" />
-                    <input type="hidden" asp-for="MomoInfo.Amount" />
-                    <input type="hidden" asp-for="MomoInfo.OrderInfo" />
                     <button class="vct-payment-method vct-payment-method--momo" name="PayUrl" type="submit">
                         <span class="vct-payment-method__icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
                         <span class="vct-payment-method__copy">
@@ -83,10 +88,6 @@
                 </form>
 
                 <form method="post" asp-action="CreateVnpayPaymentUrl" asp-controller="Payment">
-                    <input type="hidden" asp-for="VnpayInfo.Name" />
-                    <input type="hidden" asp-for="VnpayInfo.Amount" />
-                    <input type="hidden" asp-for="VnpayInfo.OrderDescription" />
-                    <input type="hidden" asp-for="VnpayInfo.OrderType" />
                     <button class="vct-payment-method vct-payment-method--vnpay" type="submit">
                         <span class="vct-payment-method__icon"><i class="bi bi-bank" aria-hidden="true"></i></span>
                         <span class="vct-payment-method__copy">
@@ -97,11 +98,38 @@
                     </button>
                 </form>
 
+                @if (Model.MockEnabled)
+                {
+                    <form method="get" asp-action="Mock" asp-controller="Payment">
+                        <button class="vct-payment-method vct-payment-method--mock" type="submit">
+                            <span class="vct-payment-method__icon"><i class="bi bi-controller" aria-hidden="true"></i></span>
+                            <span class="vct-payment-method__copy">
+                                <strong>Thanh toán mô phỏng</strong>
+                                <small>Dùng để demo, không có giao dịch thật</small>
+                            </span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                }
+
                 <div class="vct-payment-trust">
                     <span><i class="bi bi-lock-fill" aria-hidden="true"></i> Kết nối mã hóa</span>
                     <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Đối tác xác thực</span>
                 </div>
             </section>
+            }
+            else
+            {
+            <section class="vct-payment-empty">
+                <span class="vct-seal" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+                <h2>@Model.Status</h2>
+                <p>Bạn đã sẵn sàng thi đấu. Theo dõi lịch để không bỏ lỡ trận của mình.</p>
+                <a class="vct-payment-primary" asp-controller="Home" asp-action="LichThiDau">
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                    Xem lịch thi đấu
+                </a>
+            </section>
+            }
         </div>
     }
 </section>

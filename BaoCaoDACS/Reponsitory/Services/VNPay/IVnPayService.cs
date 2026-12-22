@@ -5,7 +5,7 @@ namespace BaoCaoDACS.Reponsitory.Services
 {
     public interface IVnPayService
     {
-        string CreatePaymentUrl(PaymentInformationModel model, HttpContext context);
+        string CreatePaymentUrl(PaymentInformationModel model, string participantId, HttpContext context);
         PaymentResponseModel PaymentExecute(IQueryCollection collections);
 
     }

@@ -6,7 +6,7 @@
 
 ## Tính năng chính
 
-- Đăng ký giải và thanh toán lệ phí qua VNPay hoặc MoMo trong môi trường thử nghiệm (sandbox).
+- Đăng ký giải và thanh toán lệ phí qua VNPay hoặc MoMo trong môi trường thử nghiệm (sandbox), hoặc qua cổng mô phỏng có sẵn để demo.
 - Quản lý giải, tạo trận đấu, xem trước và xác nhận nhánh đấu (`Bracket`).
 - Tra cứu lịch thi đấu, chấm điểm trực tiếp cho nội dung đối kháng và biểu diễn (`ChamDiem`).
 - Xem kết quả, theo dõi xếp hạng Elo và dự đoán thắng thua bằng AI (`Predict`).
@@ -101,7 +101,9 @@ Trong [BaoCaoDACS/appsettings.json](BaoCaoDACS/appsettings.json), sửa `Connect
 
 ### 3. Cấu hình thanh toán thử nghiệm
 
-Thay từng giá trị trong dấu ngoặc nhọn bằng thông tin sandbox tương ứng. Lưu các khóa bằng User Secrets của dự án web trong môi trường `Development`. Không ghi khóa vào `appsettings.json`.
+Môi trường `Development` bật sẵn cổng **Thanh toán mô phỏng** (`Payment:EnableMock`). Cổng này không cần khóa hay mạng và không tạo giao dịch thật: chọn thành công hoặc thất bại để xem trạng thái lệ phí thay đổi. Khoản trả theo cách này được ghi là "Đã thanh toán (mô phỏng)". Các môi trường khác tắt cổng này theo mặc định.
+
+Chỉ cần làm bước dưới đây nếu muốn thử VNPay hoặc MoMo. Thay từng giá trị trong dấu ngoặc nhọn bằng thông tin sandbox tương ứng. Lưu các khóa bằng User Secrets của dự án web trong môi trường `Development`. Không ghi khóa vào `appsettings.json`.
 
 ```sh
 dotnet user-secrets set "MomoAPI:SecretKey" "<MOMO_SECRET_KEY>" --project BaoCaoDACS
@@ -173,7 +175,7 @@ Xem [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo nhánh và 
 
 ## Bảo mật
 
-Xem [báo cáo rà soát bảo mật](docs/security-audit.md). Ứng dụng vẫn ghi nhận đăng ký trước khi xác nhận thanh toán. Chỉ dùng tính năng này để demo.
+Xem [báo cáo rà soát bảo mật](docs/security-audit.md). Ứng dụng vẫn ghi nhận đăng ký trước khi xác nhận thanh toán và chưa chặn người chưa trả phí thi đấu. Chỉ dùng tính năng này để demo.
 
 Nếu phát hiện lỗ hổng, hãy [gửi báo cáo riêng tư](SECURITY.md).
 
