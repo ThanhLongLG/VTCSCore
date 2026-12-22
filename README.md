@@ -11,6 +11,7 @@
 - Tra cứu lịch thi đấu, chấm điểm trực tiếp cho nội dung đối kháng và biểu diễn (`ChamDiem`).
 - Xem kết quả, theo dõi xếp hạng Elo và dự đoán thắng thua bằng AI (`Predict`).
 - Quản lý người dùng, đăng tin tức và thống kê số người tham gia theo tháng.
+- Trang công khai của từng giải (`/Tournament/Details/{id}`) có sơ đồ thi đấu và bảng xếp hạng Elo.
 
 ## Công nghệ
 

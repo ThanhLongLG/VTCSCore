@@ -264,6 +264,9 @@ function escapeHtml(s) {
                                 </div>
                                 <!-- Nút xem chi tiết - tự động đẩy xuống dưới cùng -->
                                 <div class="mt-auto pt-2">
+                                    <a class="vct-btn vct-btn--ghost w-100 mb-2" href="/Tournament/Details/${tournament.tournamentID}">
+                                        <i class="bi bi-diagram-3" aria-hidden="true"></i> Sơ đồ và xếp hạng
+                                    </a>
                                           
                                        ${actionButtonHtml}                                
                                  

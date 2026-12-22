@@ -163,8 +163,10 @@ namespace BaoCaoDACS.Reponsitory
         public async Task<List<LeaderboardRowDto>> GetLeaderboardAsync(int tournamentId, int take = 50)
         {
             return await _context.TournamentRankings
-                .Where(r => r.TournamentId == tournamentId)
+                .Where(r => r.TournamentId == tournamentId && r.MatchesPlayed > 0)
                 .OrderByDescending(r => r.Rating)
+                .ThenByDescending(r => r.Wins)
+                .ThenBy(r => r.User.Fullname)
                 .Take(take)
                 .Select(r => new LeaderboardRowDto
                 {
