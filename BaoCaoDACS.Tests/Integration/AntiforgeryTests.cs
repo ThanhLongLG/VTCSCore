@@ -39,7 +39,7 @@ public class AntiforgeryTests(AppFactory factory) : IClassFixture<AppFactory>
                 exemptions.Add($"{action.ControllerName}.{action.ActionName}");
         }
 
-        Assert.Equal(new[] { "Home.ThanhToan", "Home.ThanhToansucces", "Payment.MomoNotify", "Payment.PaymentCallbackVnpay" },
+        Assert.Equal(new[] { "Home.ThanhToan", "Home.ThanhToansucces", "Payment.MomoNotify" },
             exemptions.Order(StringComparer.Ordinal));
     }
 

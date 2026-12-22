@@ -152,7 +152,7 @@ public class PaymentTests : IDisposable
     {
         public double Amount { get; private set; }
 
-        public string CreatePaymentUrl(PaymentInformationModel model, HttpContext context)
+        public string CreatePaymentUrl(PaymentInformationModel model, string participantId, HttpContext context)
         {
             Amount = model.Amount;
             return "https://example.test";

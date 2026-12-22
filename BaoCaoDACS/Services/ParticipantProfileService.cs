@@ -1,6 +1,5 @@
 using BAO_CAO.Models;
 using BaoCaoDACS.Models.NewFolder;
-using BaoCaoDACS.Models.VnPay;
 using BaoCaoDACS.Controllers;
 using BaoCaoDACS.Models;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,6 @@ namespace BaoCaoDACS.Services;
 
 public interface IParticipantProfileService
 {
-    Task<PaymentMultiViewModel?> GetPaymentAsync(string? userId);
     Task<Participant?> GetProfileAsync(string userId);
     Task SaveProfileAsync(string userId, Participant model);
     Task<int?> CountAsync(int id);
@@ -24,43 +22,6 @@ public sealed class ParticipantProfileService(
     ITournamentRegistrationService registration,
     ILogger<HomeController> logger) : IParticipantProfileService
 {
-    public async Task<PaymentMultiViewModel?> GetPaymentAsync(string? userId)
-    {
-        var participant = await _context.Participants.AsNoTracking()
-           .FirstOrDefaultAsync(p => p.UserId == userId);
-        if (participant == null)
-        {
-            return null;
-        }
-        var tournament = await _context.Tournaments.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.TournamentID == participant.TournamentID);
-
-        if (tournament == null)
-        {
-            return null;
-        }
-
-        var paymentViewModel = new MomoInfoModel
-        {
-            FullName = participant?.FullName ?? "Người tham dự",
-            Amount = tournament.Phithamgia,
-            OrderInfo = $"Thanh toán phí giải đấu {tournament.Name}"
-        };
-        var vnpay = new PaymentInformationModel
-        {
-            Name = participant?.FullName ?? "Người tham dự",
-            Amount = tournament.Phithamgia,
-            OrderDescription = $"Thanh toán phí giải đấu {tournament.Name}",
-            OrderType = "other"
-        };
-        var vm = new PaymentMultiViewModel
-        {
-            MomoInfo = paymentViewModel,
-            VnpayInfo = vnpay
-        };
-        return vm;
-    }
-
     public async Task<Participant?> GetProfileAsync(string userId)
     {
         var now = VietnamNow();

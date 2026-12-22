@@ -2,6 +2,7 @@ using System.Diagnostics;
 using BAO_CAO.Models;
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Models;
+using BaoCaoDACS.Reponsitory.Services;
 using BaoCaoDACS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,7 +15,9 @@ public class HomeController(
     ILogger<HomeController> _logger,
     UserManager<ApplicationUser> _userManager,
     IParticipantProfileService profiles,
-    IScheduleService schedule) : Controller
+    IScheduleService schedule,
+    IParticipantPaymentService payments,
+    IVnPayService vnPay) : Controller
 {
     public IActionResult Index()
     {
@@ -22,42 +25,48 @@ public class HomeController(
     }
 
     [IgnoreAntiforgeryToken]
-    public IActionResult ThanhToansucces()
+    public async Task<IActionResult> ThanhToansucces()
     {
-        var responseCode = Request.Query["vnp_ResponseCode"].ToString();
-        var transactionStatus = Request.Query["vnp_TransactionStatus"];
-        var amount = Request.Query["vnp_Amount"];
-        var orderInfo = Request.Query["vnp_OrderInfo"];
-        var bankCode = Request.Query["vnp_BankCode"];
-        var payDate = Request.Query["vnp_PayDate"];
-        var txnRef = Request.Query["vnp_TxnRef"];
+        if (!Request.Query.ContainsKey("vnp_ResponseCode"))
+            return View();
 
-        if (responseCode == "00" && transactionStatus == "00")
+        // Tham số trên URL ai cũng sửa được; chỉ tin khi chữ ký của VNPay khớp.
+        var response = vnPay.PaymentExecute(Request.Query);
+        if (!response.Success)
         {
-            ViewBag.Message = "Thanh toán thành công!";
-            ViewBag.Amount = amount.ToString();
-            ViewBag.OrderInfo = orderInfo.ToString();
-            ViewBag.BankCode = bankCode.ToString();
-            ViewBag.PayDate = payDate.ToString();
-            ViewBag.TxnRef = txnRef.ToString();
+            _logger.LogWarning("Rejected a VNPay return with an invalid signature");
+            ViewBag.Message = "Không xác minh được giao dịch!";
+            return View();
         }
-        else if (!string.IsNullOrEmpty(responseCode))
+
+        if (!response.IsPaid)
         {
             ViewBag.Message = "Thanh toán thất bại hoặc bị hủy!";
-        }
-        else
-        {
-            ViewBag.Message = null;
+            return View();
         }
 
+        if (response.ParticipantId == null
+            || !await payments.MarkPaidAsync(response.ParticipantId, response.Amount))
+        {
+            _logger.LogError("VNPay payment {OrderId} of {Amount} does not match a registration",
+                response.OrderId, response.Amount);
+            ViewBag.Message = "Giao dịch không khớp với lệ phí. Vui lòng liên hệ ban tổ chức!";
+            return View();
+        }
+
+        ViewBag.Message = "Thanh toán thành công!";
+        ViewBag.Amount = response.Amount;
+        ViewBag.OrderInfo = response.OrderDescription;
+        ViewBag.BankCode = response.BankCode;
+        ViewBag.PayDate = response.PayDate;
+        ViewBag.TxnRef = response.TransactionId;
         return View();
     }
 
     [IgnoreAntiforgeryToken]
     public async Task<IActionResult> ThanhToan()
     {
-        var vm = await profiles.GetPaymentAsync(_userManager.GetUserId(User));
-        return vm == null ? View("ThanhToan", null) : View(vm);
+        return View("ThanhToan", await payments.GetCheckoutAsync(_userManager.GetUserId(User)));
     }
 
     public IActionResult Privacy()

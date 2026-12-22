@@ -1,109 +1,107 @@
 ﻿using System.Text;
-using Microsoft.AspNetCore.Authorization;
 using BAO_CAO.Models;
 using BaoCaoDACS.Models;
 using BaoCaoDACS.Models.VnPay;
-using BaoCaoDACS.Reponsitory;
 using BaoCaoDACS.Reponsitory.Services;
+using BaoCaoDACS.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BaoCaoDACS.Controllers
 {
-
-    public class PaymentController : Controller
+    public class PaymentController(
+        IMomoService _momoService,
+        IVnPayService _vnPayService,
+        IParticipantPaymentService _payments,
+        UserManager<ApplicationUser> _userManager,
+        ILogger<PaymentController> _logger) : Controller
     {
-        private IMomoService _momoService;
-        private readonly IVnPayService _vnPayService;
-        private readonly ILogger<PaymentController> _logger;
+        private Task<PaymentMultiViewModel?> CheckoutAsync() =>
+            _payments.GetCheckoutAsync(_userManager.GetUserId(User));
 
-        private readonly AppDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager;
-
-        public PaymentController(IMomoService momoService, IVnPayService vnPayService, ILogger<PaymentController> logger,
-            AppDbContext context, UserManager<ApplicationUser> userManager)
+        private IActionResult BackToCheckout(string error)
         {
-            _context = context;
-            _userManager = userManager;
-            _momoService = momoService;
-            _vnPayService = vnPayService;
-            _logger = logger;
-
-        }
-        private async Task<Participant?> CurrentParticipantAsync()
-        {
-            var userId = _userManager.GetUserId(User);
-            if (string.IsNullOrEmpty(userId))
-                return null;
-
-            return await _context.Participants.AsNoTracking()
-                .Include(p => p.Tournament)
-                .FirstOrDefaultAsync(p => p.UserId == userId);
+            TempData["ErrorMessage"] = error;
+            return RedirectToAction("ThanhToan", "Home");
         }
 
+        private IActionResult NothingToPay() => BackToCheckout("Bạn không có khoản phí nào cần thanh toán.");
+
+        // Tên, số tiền và giải đấu đều lấy từ lượt đăng ký, không nhận từ biểu mẫu.
         [Authorize]
         [HttpPost]
         [Route("CreatePaymentUrl")]
-        public async Task<IActionResult> CreatePaymentUrl(PaymentMultiViewModel vm)
+        public async Task<IActionResult> CreatePaymentUrl()
         {
-            var participant = await CurrentParticipantAsync();
-            if (participant?.Tournament == null)
-                return BadRequest("Không tìm thấy người tham dự hoặc giải đấu.");
+            var checkout = await CheckoutAsync();
+            if (checkout is not { CanPay: true })
+                return NothingToPay();
 
-            var model = vm.MomoInfo;
-            if (model == null)
-                return BadRequest("Thông tin thanh toán không hợp lệ");
+            try
+            {
+                var response = await _momoService.CreatePaymentAsync(checkout.MomoInfo, checkout.ParticipantId!);
+                if (!string.IsNullOrEmpty(response?.PayUrl))
+                    return Redirect(response.PayUrl);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating MoMo payment");
+            }
 
-            model.Amount = participant.Tournament.Phithamgia;
-            var response = await _momoService.CreatePaymentAsync(model, participant.ParticipantID);
-            if (response == null || string.IsNullOrEmpty(response.PayUrl))
-                return BadRequest("Không tạo được URL thanh toán.");
-            return Redirect(response.PayUrl);
+            return BackToCheckout("Không tạo được giao dịch MoMo. Vui lòng chọn phương thức khác.");
         }
 
         [Authorize]
         [HttpPost]
         [Route("CreateVnpayPaymentUrl")]
-        public async Task<IActionResult> CreateVnpayPaymentUrl(PaymentMultiViewModel vm)
+        public async Task<IActionResult> CreateVnpayPaymentUrl()
         {
+            var checkout = await CheckoutAsync();
+            if (checkout is not { CanPay: true })
+                return NothingToPay();
+
             try
             {
-                _logger.LogInformation("Received VNPay payment request");
-                
-                var model = vm?.VnpayInfo;
-                
-                // Kiểm tra model validation
-                if (model == null)
-                {
-                    _logger.LogWarning("VNPay model is null");
-                    return BadRequest("Dữ liệu gửi sang không đúng định dạng");
-                }
-                
-                var participant = await CurrentParticipantAsync();
-                if (participant?.Tournament == null)
-                    return BadRequest("Không tìm thấy người tham dự hoặc giải đấu.");
-
-                model.Amount = participant.Tournament.Phithamgia;
-                if (string.IsNullOrEmpty(model.Name) || model.Amount <= 0)
-                {
-                    _logger.LogWarning("Invalid VNPay payment data: Name={Name}, Amount={Amount}", 
-                        model.Name, model.Amount);
-                    return BadRequest("Thông tin thanh toán không hợp lệ");
-                }
-
-                _logger.LogInformation("Creating VNPay URL for: {Name}, Amount: {Amount}", 
-                    model.Name, model.Amount);
-
-                var url = _vnPayService.CreatePaymentUrl(model, HttpContext);
-
-                return Redirect(url);
+                return Redirect(_vnPayService.CreatePaymentUrl(checkout.VnpayInfo, checkout.ParticipantId!, HttpContext));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating VNPay payment URL");
-                return BadRequest("Có lỗi xảy ra khi tạo URL thanh toán");
+                return BackToCheckout("Không tạo được giao dịch VNPay. Vui lòng chọn phương thức khác.");
             }
+        }
+
+        // Cổng mô phỏng để demo; trả về 404 khi Payment:EnableMock tắt.
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> Mock()
+        {
+            if (!_payments.MockEnabled)
+                return NotFound();
+
+            var checkout = await CheckoutAsync();
+            return checkout is { CanPay: true } ? View(checkout) : NothingToPay();
+        }
+
+        [Authorize]
+        [HttpPost]
+        public async Task<IActionResult> Mock(string participantId, bool success)
+        {
+            if (!_payments.MockEnabled)
+                return NotFound();
+
+            var checkout = await CheckoutAsync();
+            if (checkout is not { CanPay: true } || checkout.ParticipantId != participantId)
+                return NothingToPay();
+
+            if (!success)
+                return BackToCheckout("Thanh toán mô phỏng thất bại. Bạn có thể thử lại.");
+
+            await _payments.MarkPaidAsync(participantId, (long)checkout.MomoInfo.Amount, PaymentStatus.PaidMock);
+            _logger.LogInformation("Recorded a mock payment for {ParticipantId}", participantId);
+            TempData["SuccessMessage"] = "Thanh toán mô phỏng thành công!";
+            return RedirectToAction("ThanhToan", "Home");
         }
 
         [HttpPost]
@@ -128,28 +126,8 @@ namespace BaoCaoDACS.Controllers
                 return NoContent();
             }
 
-            var participant = await _context.Participants.Include(p => p.Tournament)
-                .FirstOrDefaultAsync(p => p.ParticipantID == participantId);
-            const string paid = "Đã thanh toán";
-            if (participant?.Tournament != null && participant.Tournament.Phithamgia == ipn.Amount
-                && participant.Thanhtoan != paid)
-            {
-                participant.Thanhtoan = paid;
-                await _context.SaveChangesAsync();
-            }
-
+            await _payments.MarkPaidAsync(participantId, ipn.Amount);
             return NoContent();
         }
-
-        [HttpGet]
-        // VNPay redirects the browser here without an application antiforgery token.
-        [IgnoreAntiforgeryToken]
-        public IActionResult PaymentCallbackVnpay()
-        {
-            var response = _vnPayService.PaymentExecute(Request.Query);
-
-            return Json(response);
-        }
-
     }
 }

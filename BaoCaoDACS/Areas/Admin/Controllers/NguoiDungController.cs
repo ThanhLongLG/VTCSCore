@@ -39,6 +39,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
         public async Task<IActionResult> Index(string? searchValue, int page = 1)
         {
             var result = await _nguoidungreponsitory.Query(searchValue)
+                .Include(p => p.Tournament)
                 .OrderBy(p => p.ParticipantID)
                 .ToPagedResultAsync(page, 10);
             ViewBag.Pagination = result.Pagination(nameof(searchValue), searchValue);
@@ -170,6 +171,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
                 return NotFound();
             }
 
+            await _context.Entry(khachHang).Reference(p => p.Tournament).LoadAsync();
             return View(await BuildAdminDetailsViewModelAsync(khachHang));
         }
 

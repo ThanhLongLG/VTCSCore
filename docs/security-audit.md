@@ -50,7 +50,11 @@ Các kiểm thử `Customer_cannot_open_scoring`, `Customer_cannot_submit_result
 
 Luồng `PostParticipant` trong `Controllers/HomeController.cs` ghi nhận người tham gia trước khi cổng thanh toán xác nhận giao dịch. Nếu người dùng dừng ở bước thanh toán, đăng ký giải có thu phí vẫn tồn tại. Phần lưu đăng ký nằm trong `Services/TournamentRegistrationService.cs`.
 
-Đề xuất lưu đăng ký ở trạng thái chờ. Máy chủ cần kiểm tra chữ ký thông báo từ VNPay hoặc MoMo, đối chiếu mã đơn, số tiền và trạng thái giao dịch. Chỉ xác nhận tham gia khi thanh toán thành công. Mỗi giao dịch chỉ được ghi nhận một lần kể cả khi cổng gửi lại thông báo.
+Trạng thái lệ phí nay hiển thị cho vận động viên và quản trị viên. Máy chủ kiểm tra chữ ký, số tiền và trạng thái giao dịch của cả hai cổng trước khi ghi nhận. Kết quả VNPay hiện chỉ được ghi khi trình duyệt quay lại trang web, vì IPN cần địa chỉ công khai. Người đóng trình duyệt sớm có thể đã trả tiền mà chưa được ghi nhận.
+
+Cổng mô phỏng (`Payment:EnableMock`) cho phép đánh dấu đã trả mà không mất tiền. Không bật tùy chọn này khi triển khai thật.
+
+Đề xuất lưu đăng ký ở trạng thái chờ và bổ sung IPN của VNPay. Chỉ xác nhận tham gia khi thanh toán thành công. Mỗi giao dịch chỉ được ghi nhận một lần kể cả khi cổng gửi lại thông báo.
 
 ## vuln-0008 — Kết hợp lỗi đăng ký và tải ảnh
 

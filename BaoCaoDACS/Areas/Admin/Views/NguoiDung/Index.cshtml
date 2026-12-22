@@ -69,6 +69,7 @@
                         <th>Câu lạc bộ</th>
                         <th>Số điện thoại</th>
                         <th>Email</th>
+                        <th>Lệ phí</th>
                         <th>Điểm ranking</th>
                         <th>Hạng</th>
                         <th class="vct-action-column">Thao tác</th>
@@ -92,6 +93,7 @@
                             <td>@item.Club</td>
                             <td class="vct-mono-value">@item.sdt</td>
                             <td>@item.email</td>
+                            <td>@BaoCaoDACS.Models.PaymentStatus.Label(item.Thanhtoan, item.Tournament?.Phithamgia)</td>
                             <td class="vct-mono-value">
                                 @(ranking == null ? "Chưa có" : ranking.Rating.ToString("0.##"))
                             </td>

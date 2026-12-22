@@ -53,6 +53,10 @@ else
                                                 <th class="text-primary">Câu lạc bộ</th>
                                                 <td>@Model.Participant.Club</td>
                                             </tr>
+                                            <tr>
+                                                <th class="text-primary">Lệ phí</th>
+                                                <td>@BaoCaoDACS.Models.PaymentStatus.Label(Model.Participant.Thanhtoan, Model.Participant.Tournament?.Phithamgia)</td>
+                                            </tr>
                                             
                                             @if (Model.Participant.sdt != null)
                                             {

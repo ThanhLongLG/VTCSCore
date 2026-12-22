@@ -26,34 +26,47 @@ namespace BaoCaoDACS.Libraries
                     vnPay.AddResponseData(key, value);
                 }
             }
-            var orderId = Convert.ToInt64(vnPay.GetResponseData("vnp_TxnRef"));
-            var vnPayTranId = Convert.ToInt64(vnPay.GetResponseData("vnp_TransactionNo"));
-            var vnpResponseCode = vnPay.GetResponseData("vnp_ResponseCode");
-            var vnpSecureHash =
-                collection.FirstOrDefault(k => k.Key == "vnp_SecureHash").Value; //hash của dữ liệu trả về
-            var orderInfo = vnPay.GetResponseData("vnp_OrderInfo");
-            var checkSignature =
-                vnPay.ValidateSignature(vnpSecureHash, hashSecret); //check Signature
-            if (!checkSignature)
-                return new PaymentResponseModel()
-                {
-                    Success = false
-                };
+            var secureHash = collection["vnp_SecureHash"].ToString();
+            if (!vnPay.ValidateSignature(secureHash, hashSecret))
+                return new PaymentResponseModel { Success = false };
+
+            var responseCode = vnPay.GetResponseData("vnp_ResponseCode");
+            var transactionId = vnPay.GetResponseData("vnp_TransactionNo");
+            var orderId = vnPay.GetResponseData("vnp_TxnRef");
+            _ = long.TryParse(vnPay.GetResponseData("vnp_Amount"), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var amount);
             return new PaymentResponseModel()
             {
                 Success = true,
                 PaymentMethod = "VnPay",
-                OrderDescription = orderInfo,
-                OrderId = orderId.ToString(),
-                PaymentId = vnPayTranId.ToString(),
-                TransactionId = vnPayTranId.ToString(),
-                Token = vnpSecureHash,
-                VnPayResponseCode = vnpResponseCode
+                OrderDescription = vnPay.GetResponseData("vnp_OrderInfo"),
+                OrderId = orderId,
+                PaymentId = transactionId,
+                TransactionId = transactionId,
+                Token = secureHash,
+                VnPayResponseCode = responseCode,
+                Amount = amount / 100,
+                ParticipantId = GetParticipantId(orderId),
+                BankCode = vnPay.GetResponseData("vnp_BankCode"),
+                PayDate = vnPay.GetResponseData("vnp_PayDate"),
+                IsPaid = responseCode == "00" && vnPay.GetResponseData("vnp_TransactionStatus") == "00"
             };
         }
+
+        private static string? GetParticipantId(string txnRef)
+        {
+            try
+            {
+                return Encoding.UTF8.GetString(Convert.FromHexString(txnRef.Split('x')[0]));
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+        }
+
         public string GetIpAddress(HttpContext context)
         {
-            var ipAddress = string.Empty;
             try
             {
                 var remoteIpAddress = context.Connection.RemoteIpAddress;
@@ -66,14 +79,13 @@ namespace BaoCaoDACS.Libraries
                             .FirstOrDefault(x => x.AddressFamily == AddressFamily.InterNetwork);
                     }
 
-                    if (remoteIpAddress != null) ipAddress = remoteIpAddress.ToString();
-
-                    return ipAddress;
+                    if (remoteIpAddress != null)
+                        return remoteIpAddress.ToString();
                 }
             }
-            catch (Exception ex)
+            catch (SocketException)
             {
-                return ex.Message;
+                // Không phân giải được địa chỉ thì dùng giá trị mặc định bên dưới.
             }
 
             return "127.0.0.1";

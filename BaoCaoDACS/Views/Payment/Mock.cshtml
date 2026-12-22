@@ -1,0 +1,37 @@
+@using BaoCaoDACS.Models.VnPay
+@model PaymentMultiViewModel
+@{
+    ViewData["Title"] = "Thanh toán mô phỏng";
+}
+
+<link href="~/css/Payment.css" rel="stylesheet" asp-append-version="true" />
+
+<section class="vct-payment-page vct-payment-status-page" aria-labelledby="mock-payment-title">
+    <article class="vct-payment-status">
+        <p class="vct-payment-mock-notice" role="note">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            Cổng mô phỏng dùng để demo. Không có giao dịch thật và không cần nhập thông tin thẻ.
+        </p>
+        <span class="vct-payment-status__icon" aria-hidden="true"><i class="bi bi-controller"></i></span>
+        <div class="vct-page-kicker">Thanh toán mô phỏng</div>
+        <h1 id="mock-payment-title">@Model.MomoInfo.Amount.ToString("N0") VNĐ</h1>
+
+        <dl class="vct-payment-receipt">
+            <div><dt>Người tham dự</dt><dd>@Model.MomoInfo.FullName</dd></div>
+            <div><dt>Nội dung</dt><dd>@Model.MomoInfo.OrderInfo</dd></div>
+            <div><dt>Mã đăng ký</dt><dd>@Model.ParticipantId</dd></div>
+        </dl>
+
+        <form method="post" asp-controller="Payment" asp-action="Mock" class="vct-payment-status__actions">
+            <input type="hidden" name="participantId" value="@Model.ParticipantId" />
+            <button class="vct-payment-secondary" type="submit" name="success" value="false">
+                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                Giả lập thất bại
+            </button>
+            <button class="vct-payment-primary" type="submit" name="success" value="true">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                Giả lập thành công
+            </button>
+        </form>
+    </article>
+</section>

@@ -198,6 +198,21 @@
     color: #629ed9;
 }
 
+.vct-payment-method--mock .vct-payment-method__icon {
+    background: rgba(201, 151, 63, .16);
+    color: var(--vct-gold-light);
+}
+
+.vct-payment-mock-notice {
+    margin: 0 0 22px;
+    padding: 12px 14px;
+    border: 1px dashed var(--vct-gold);
+    border-radius: 11px;
+    color: var(--vct-gold-light);
+    font-size: .78rem;
+    font-weight: 700;
+}
+
 .vct-payment-method__copy {
     display: grid;
     gap: 4px;
