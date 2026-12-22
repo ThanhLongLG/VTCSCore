@@ -63,3 +63,9 @@ Cổng mô phỏng (`Payment:EnableMock`) cho phép đánh dấu đã trả mà 
 Đã chặn việc tự cấp quyền trong `Areas/Identity/Pages/Account/Register.cshtml.cs` và kiểm soát tệp tải lên trong `Areas/Admin/Controllers/GiaiDauController.cs` cùng `Services/ImageUploadService.cs`.
 
 `Integration/EndpointTests.cs` và `Unit/UploadTests.cs` kiểm tra riêng biểu mẫu đăng ký và dịch vụ tải ảnh. Chưa có kiểm thử toàn bộ chuỗi này.
+
+## vuln-0009 — Chèn mã qua tên võ sinh (stored XSS)
+
+**Mức độ cao (High).** Họ tên và câu lạc bộ do người đăng ký tự nhập từng được ghép thẳng vào HTML ở bảng kết quả trang chủ, trang chấm điểm và gợi ý đối thủ của quản trị viên. Người đăng ký có thể chạy mã trong phiên đăng nhập của trọng tài hoặc quản trị viên.
+
+Các trang này nay dùng `escapeHtml` trong `wwwroot/js/ui-feedback.js` hoặc `textContent`. `BaoCaoDACS.Tests/escape-html.test.js` kiểm tra các mẫu HTML của trang chấm điểm.

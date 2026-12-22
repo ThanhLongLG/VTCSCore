@@ -108,14 +108,6 @@
         }
     });
 
-// helper to avoid HTML injection when showing server text
-function escapeHtml(s) {
-    if (!s) return '';
-    return s.replace(/[&<>"'`=\/]/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '/': '&#x2F;', '`': '&#x60;', '=': '&#x3D;' }[c];
-    });
-}
-
 
     // Hàm hỗ trợ
      function handleRegistrationError(error) {
@@ -212,12 +204,12 @@ function escapeHtml(s) {
                 var html = `
                          <div class="card tournament-card h-100" data-tournament-id="${tournament.tournamentID}">
                             <!-- Hình ảnh giải đấu -->
-                            <div class="tournament-img card-img-top" style="height: 200px; background-image: url('${tournament.imageUrl}'); background-size: cover; background-position: center;"></div>
+                            <div class="tournament-img card-img-top" style="height: 200px; background-image: url('${escapeHtml(tournament.imageUrl)}'); background-size: cover; background-position: center;"></div>
                             <div class="card-body d-flex flex-column">
                                 <!-- Trạng thái giải đấu -->
                                 <span class="badge ${getStatusClass(tournament.status)} mb-2 align-self-start">${getStatusText(tournament.status)}</span>
                                 <!-- Tên giải đấu -->
-                                <h5 class="card-title">${tournament.name}</h5>
+                                <h5 class="card-title">${escapeHtml(tournament.name)}</h5>
                                                            
                                      <!-- Bộ đếm ngược -->
                              <div class="countdown-group">
@@ -250,7 +242,7 @@ function escapeHtml(s) {
                                     </div>
                                     <div class="d-flex align-items-center">
                                         <i class="bi bi-people me-2 text-muted" id="number-of-participants-${tournament.tournamentID}"></i>
-                                        <span>${tournament.quyMoiaiDa}</span>
+                                        <span>${escapeHtml(tournament.quyMoiaiDa)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -259,7 +251,7 @@ function escapeHtml(s) {
                                 <div class="tournament-location mb-3">
                                     <div class="d-flex">
                                         <i class="bi bi-geo-alt me-2 text-muted"></i>
-                                        <div class="location-text small">${tournament.location}</div>
+                                        <div class="location-text small">${escapeHtml(tournament.location)}</div>
                                     </div>
                                 </div>
                                 <!-- Nút xem chi tiết - tự động đẩy xuống dưới cùng -->

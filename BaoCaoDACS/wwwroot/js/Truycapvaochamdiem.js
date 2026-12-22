@@ -5,15 +5,15 @@ const formattedDate = today.toLocaleDateString('vi-VN');
 // Hàm tạo thẻ section từ 1 trận đấu
 function createMatchHtml(match) {
     return `
-      <section class="match-info tab-match-info active" id="match-info-${match.matchId}">
+      <section class="match-info tab-match-info active" id="match-info-${escapeHtml(match.matchId)}">
           <div class="match-header">
-              <h2 class="match-title">Trận đấu: Võ thuật - Hạng cân ${match.hangcan ?? 'N/A'}</h2>
-              <span class="match-id">Mã trận: ${match.matchId}</span>
+              <h2 class="match-title">Trận đấu: Võ thuật - Hạng cân ${escapeHtml(match.hangcan ?? 'N/A')}</h2>
+              <span class="match-id">Mã trận: ${escapeHtml(match.matchId)}</span>
           </div>
           <div class="match-details">
               <div class="match-detail">
                   <span class="detail-label">Thời gian</span>
-                  <span class="detail-value">${(match.date)}</span>
+                  <span class="detail-value">${escapeHtml(match.date)}</span>
               </div>
                 <div class="match-detail">
                   <span class="detail-label">Thời gian hiện tại</span>
@@ -21,15 +21,15 @@ function createMatchHtml(match) {
               </div>
               <div class="match-detail">
                   <span class="detail-label">Sân đấu</span>
-                  <span class="detail-value">${match.sanDau}</span>
+                  <span class="detail-value">${escapeHtml(match.sanDau)}</span>
               </div>
               <div class="match-detail">
                   <span class="detail-label">Vòng đấu</span>
-                  <span class="detail-value">${match.vongdau}</span>
+                  <span class="detail-value">${escapeHtml(match.vongdau)}</span>
               </div>
               <div class="match-detail">
                   <span class="detail-label">Trọng tài chính</span>
-                  <span class="detail-value">${match.trongtai}</span>
+                  <span class="detail-value">${escapeHtml(match.trongtai)}</span>
               </div>
           </div>
       </section>
@@ -373,8 +373,8 @@ function createAthleteCard(athlete, side) {
     return `
               <div class="athlete-header ${side}-header">
                   <span class="corner-label">${side === 'blue' ? 'Góc Xanh' : 'Góc Đỏ'}</span>
-                  <h3 class="athlete-name">${athlete.hoTen || 'Chưa xác định'}</h3>
-                  <span class="athlete-club">${athlete.clb || 'Chưa xác định'}</span>
+                  <h3 class="athlete-name">${escapeHtml(athlete.hoTen || 'Chưa xác định')}</h3>
+                  <span class="athlete-club">${escapeHtml(athlete.clb || 'Chưa xác định')}</span>
               </div>
               <div class="athlete-info">
                   <div class="info-grid">
@@ -413,8 +413,8 @@ function createPerformanceAthlete(athlete, side) {
 
     return `
                   <div class="performance-header">
-                          <h3 class="athlete-name">${athlete.hoTen}</h3>
-                          <span class="athlete-club">CLB ${athlete.clb || 'N/A'}</span>
+                          <h3 class="athlete-name">${escapeHtml(athlete.hoTen)}</h3>
+                          <span class="athlete-club">CLB ${escapeHtml(athlete.clb || 'N/A')}</span>
                       </div>
                       <div class="performance-body">
                           <div class="criteria-grid">
@@ -480,8 +480,8 @@ function createPerformanceAthlete(athlete, side) {
 function createweaponAthlete(athlete, side) {
 
     return `<div class="performance-header">
-                            <h3 class="athlete-name">${athlete.hoTen} - Binh khí </h3>
-                            <span class="athlete-club">CLB ${athlete.clb || 'N/A'}</span>
+                            <h3 class="athlete-name">${escapeHtml(athlete.hoTen)} - Binh khí </h3>
+                            <span class="athlete-club">CLB ${escapeHtml(athlete.clb || 'N/A')}</span>
                         </div>
                         <div class="performance-body">
                             <div class="criteria-grid">
@@ -553,7 +553,7 @@ function creatteamAthlete(athlete, side) {
 
     return `<div class="performance-header">
     <h3 class="athlete-name">HUTECH - Biểu diễn đồng đội</h3>
-    <span class="athlete-club">CLB ${athlete.clb}</span>
+    <span class="athlete-club">CLB ${escapeHtml(athlete.clb)}</span>
 </div>
 <div class="performance-body">
     <div class="criteria-grid">

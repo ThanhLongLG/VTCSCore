@@ -1,4 +1,7 @@
 (() => {
+    // Bắt buộc dùng khi ghép dữ liệu vào chuỗi HTML: tên võ sinh, câu lạc bộ... do người dùng tự nhập.
+    window.escapeHtml = value => String(value ?? '').replace(/[&<>"'`=\/]/g, c => `&#${c.charCodeAt(0)};`);
+
     window.uiNotify = (message, icon = 'info') => {
         if (!window.Swal) return window.alert(message);
         return Swal.fire({
