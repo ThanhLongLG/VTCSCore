@@ -12,15 +12,16 @@ const MIN_AVERAGE_FPS = 30;
 const RIBBON_SEGMENTS = 120;
 const RIBBON_CROSS_POINTS = 4;
 const RIBBON_TABLE_STEPS = 240;
-const RIBBON_WIDTH = 0.25;
+const RIBBON_WIDTH = 0.34;
+const BELT_CONTROL_STEPS = 14;
 const RIBBON_W_OFFSETS = [-0.5, -0.34, 0.34, 0.5];
 const RIBBON_N_OFFSETS = [-0.008, 0.01, 0.01, -0.008];
 const RIBBON_V_COORDS = [0, 0.16, 0.84, 1];
 
 const COLORS = {
-    matBase: 0x1c314a,
-    matMain: 0x2b4767,
-    matInner: 0x35567b,
+    matBase: 0x2a4666,
+    matMain: 0x3f648f,
+    matInner: 0x4f79a8,
     ringLines: 0x8fa6c0,
     cornerBlue: 0x3e6a99,
     cornerRed: 0xb4534c,
@@ -342,8 +343,8 @@ function buildMatGroup(THREE, track) {
         transparent: true,
         opacity: 0.34
     });
-    const blueCorner = createCornerMarker(THREE, COLORS.cornerBlue, -1.24, 0.062, 0.52, cornerHaloMat, track);
-    const redCorner = createCornerMarker(THREE, COLORS.cornerRed, 1.24, 0.062, -0.52, cornerHaloMat, track);
+    const blueCorner = createCornerMarker(THREE, COLORS.cornerBlue, -0.72, 0.062, 1.14, cornerHaloMat, track);
+    const redCorner = createCornerMarker(THREE, COLORS.cornerRed, 0.72, 0.062, -1.14, cornerHaloMat, track);
     group.add(blueCorner, redCorner);
 
     // Soft fake contact shadow plane beneath the floating ribbon
@@ -403,17 +404,18 @@ function buildMatGroup(THREE, track) {
 }
 
 function buildBeltRibbon(THREE, maxAnisotropy, track) {
-    // Graceful open loop / soft S hovering above the mat with two hanging ends
-    const controlPoints = [
-        new THREE.Vector3(-1.46, 0.34, 0.48),
-        new THREE.Vector3(-1.12, 0.78, 0.36),
-        new THREE.Vector3(-0.54, 1.22, -0.06),
-        new THREE.Vector3(0.18, 1.3, -0.44),
-        new THREE.Vector3(0.86, 1.06, -0.22),
-        new THREE.Vector3(1.16, 0.74, 0.32),
-        new THREE.Vector3(0.8, 0.52, 0.68),
-        new THREE.Vector3(0.32, 0.3, 0.76)
-    ];
+    // Rising spiral: the belt leaves the mat, circles it once and trails off above
+    const controlPoints = [];
+    for (let i = 0; i <= BELT_CONTROL_STEPS; i++) {
+        const t = i / BELT_CONTROL_STEPS;
+        const angle = THREE.MathUtils.degToRad(205 - 470 * t);
+        const radius = 1.62 - 0.92 * t;
+        controlPoints.push(new THREE.Vector3(
+            Math.cos(angle) * radius,
+            0.36 + 1.62 * Math.pow(t, 1.15),
+            Math.sin(angle) * radius
+        ));
+    }
 
     const curve = new THREE.CatmullRomCurve3(controlPoints, false, "centripetal", 0.5);
     const sampled = curve.getSpacedPoints(RIBBON_TABLE_STEPS);
@@ -558,8 +560,8 @@ function buildBeltRibbon(THREE, maxAnisotropy, track) {
 
             const uCurve = (i / RIBBON_SEGMENTS) * unfurl;
             const twist =
-                0.5 +
-                0.44 * Math.sin(uCurve * Math.PI * 1.45 - 0.35) +
+                1.12 +
+                0.34 * Math.sin(uCurve * Math.PI * 2.1 - 0.35) +
                 0.055 * Math.sin(uCurve * 3.1 - simTime * 0.46);
             const ct = Math.cos(twist);
             const st = Math.sin(twist);
@@ -609,19 +611,18 @@ function createMotionToggleButton() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "home-hero__motion-toggle";
-    button.setAttribute("aria-pressed", "false");
 
     const icon = document.createElement("i");
     icon.className = "bi bi-pause";
     icon.setAttribute("aria-hidden", "true");
 
     const label = document.createElement("span");
+    label.className = "visually-hidden";
     label.textContent = "Tạm dừng chuyển động";
 
     button.append(icon, label);
 
     function setPaused(paused) {
-        button.setAttribute("aria-pressed", paused ? "true" : "false");
         icon.className = paused ? "bi bi-play" : "bi bi-pause";
         label.textContent = paused ? "Tiếp tục chuyển động" : "Tạm dừng chuyển động";
     }
@@ -677,13 +678,13 @@ async function initHero3D(stage, forced) {
     let camera;
     let matRig;
     let ribbon;
-    const baseMatY = -0.52;
+    const baseMatY = -0.72;
 
     try {
         renderer.setClearColor(0x000000, 0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.06;
+        renderer.toneMappingExposure = 1.3;
 
         scene = new THREE.Scene();
         scene.fog = new THREE.Fog(COLORS.fog, 10, 20);
@@ -827,7 +828,7 @@ async function initHero3D(stage, forced) {
         const swayAzimuth = maxSwayRad * Math.sin((simTime * Math.PI * 2) / SWAY_PERIOD) * swayBlend;
         const swayElevation = THREE.MathUtils.degToRad(0.9) * Math.sin((simTime * Math.PI * 2) / 22) * swayBlend;
 
-        const radius = 8.9 - 0.7 * introEased;
+        const radius = 8.5 - 0.7 * introEased;
         const introAzimuthOffset = THREE.MathUtils.degToRad(-4.5) * (1 - introEased);
         const introElevationOffset = THREE.MathUtils.degToRad(-2.5) * (1 - introEased);
 

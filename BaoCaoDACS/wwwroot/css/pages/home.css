@@ -229,10 +229,10 @@
 
 .home-hero__canvas {
     position: absolute;
-    top: -12%;
-    left: -6%;
-    width: 118%;
-    height: 124%;
+    top: -24%;
+    left: -12%;
+    width: 126%;
+    height: 142%;
     display: block;
     z-index: 1;
     opacity: 0;
@@ -243,13 +243,14 @@
 .home-hero__motion-toggle {
     position: absolute;
     right: var(--ui-space-2);
-    bottom: var(--ui-space-2);
+    bottom: calc(-1 * var(--ui-space-12));
     z-index: 2;
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-1);
-    min-height: 36px;
-    padding: var(--ui-space-1) var(--ui-space-3);
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 1px solid color-mix(in srgb, var(--ui-on-corner) 26%, transparent);
     border-radius: var(--ui-radius-pill);
     background-color: color-mix(in srgb, var(--home-hero-from) 56%, transparent);
@@ -278,10 +279,6 @@
 .home-hero__motion-toggle:focus-visible {
     outline: 2px solid var(--home-hero-gold);
     outline-offset: 2px;
-}
-
-.home-hero__motion-toggle[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--home-hero-gold) 65%, transparent);
 }
 
 .home-hero__stage.is-3d {
