@@ -77,7 +77,7 @@ public class ControllerContracts : IDisposable
         var repository = new EFKetquareponsitory(db);
         var logger = NullLogger<KetQuaController>.Instance;
         var controller = new KetQuaController(null!, repository, logger,
-            new ResultManagementService(db, repository, new EFRankingService(db), logger));
+            new ResultManagementService(db, repository, new EFRankingService(db), new BracketProgressionService(db), logger));
 
         var view = Assert.IsType<PartialViewResult>(await controller.TournamentResults(null, " An "));
 
