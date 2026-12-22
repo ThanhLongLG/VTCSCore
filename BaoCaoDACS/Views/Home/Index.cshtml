@@ -70,7 +70,10 @@
             </div>
 
             <div class="home-hero__media">
-                <div class="home-hero__stage" id="heroStage" data-hero-stage>
+                <div class="home-hero__stage"
+                     id="heroStage"
+                     data-hero-stage
+                     data-three-src="@Url.Content("~/lib/three/three.hero.min.js")">
                     <img src="~/images/10a1.jpg"
                          width="1000"
                          height="679"
@@ -436,4 +439,5 @@
 
 @section Scripts {
     <script src="~/js/home.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/hero-3d.js" asp-append-version="true"></script>
 }
