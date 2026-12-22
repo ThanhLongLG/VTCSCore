@@ -79,6 +79,13 @@ if (submitButton) {
         const blueScore = document.getElementById('blue-score').textContent;
         const redScore = document.getElementById('red-score').textContent;
 
+        const chosenWinner = document.querySelector('input[name="combat-winner"]:checked').value;
+        const outcome = resolveWinner(parseFloat(blueScore), parseFloat(redScore), selectedResult, chosenWinner);
+        if (outcome.error) {
+            Swal.fire({ icon: 'warning', title: 'Chưa xác định người thắng', text: outcome.error });
+            return;
+        }
+
         // Xác nhận trước khi submit
         Swal.fire({
             title: 'Xác Nhận Kết Quả',
@@ -86,6 +93,7 @@ if (submitButton) {
                         <p>Điểm Xanh: ${blueScore}</p>
                         <p>Điểm Đỏ: ${redScore}</p>
                         <p>Kết Quả: ${selectedResult}</p>
+                        <p>Người Thắng: ${outcome.winner === 'blue' ? 'Xanh' : 'Đỏ'}</p>
                         <p>Cảnh Cáo Xanh: ${cautionState.blue}</p>
                         <p>Cảnh Cáo Đỏ: ${cautionState.red}</p>
                     `,
@@ -100,6 +108,7 @@ if (submitButton) {
                     blueScore: blueScore,
                     redScore: redScore,
                     result: selectedResult,
+                    winner: outcome.winner,
                     blueCautions: cautionState.blue,
                     redCautions: cautionState.red
                 }, submitButton);
@@ -136,6 +145,7 @@ function submitMatchResult(matchResult, submitButton) {
                 <p>Điểm Xanh: ${matchResult.blueScore}</p>
                 <p>Điểm Đỏ: ${matchResult.redScore}</p>
                 <p>Kết quả: ${matchResult.result}</p>
+                <p>Người thắng: ${matchResult.winner === 'blue' ? 'Xanh' : 'Đỏ'}</p>
             `,
         icon: 'question',
         showCancelButton: true,
@@ -152,7 +162,8 @@ function submitMatchResult(matchResult, submitButton) {
                 redScore: matchResult.redScore,
                 blueCautions: matchResult.blueCautions || 0,
                 redCautions: matchResult.redCautions || 0,
-                result: matchResult.result
+                result: matchResult.result,
+                winner: matchResult.winner
             };
 
             // Gọi API submit kết quả
@@ -179,10 +190,7 @@ function submitMatchResult(matchResult, submitButton) {
                     Swal.fire({
                         icon: 'success',
                         title: 'Cập Nhật Thành Công',
-                        html: `
-                            <p>Đã lưu kết quả trận đấu</p>
-                            <p>Trạng Thái: ${data.matchStatus}</p>
-                        `,
+                        text: 'Đã lưu kết quả trận đấu',
                         confirmButtonText: 'OK'
                     }).then(() => {
                         // Chuyển hướng sau khi lưu thành công
@@ -206,36 +214,15 @@ function submitMatchResult(matchResult, submitButton) {
     });
 }
 
-// Hàm hỗ trợ để xác định kết quả (nếu cần)
-function determineMatchResult(blueScore, redScore) {
-    if (blueScore > redScore) return 'BlueWin';
-    if (redScore > blueScore) return 'RedWin';
-    return 'Draw';
+// Cùng quy tắc với ScoringService.ResolveWinner; máy chủ vẫn kiểm tra lại.
+function resolveWinner(blueScore, redScore, method, chosen) {
+    if (method === 'SCORING' && blueScore !== redScore) {
+        const winner = blueScore > redScore ? 'blue' : 'red';
+        return chosen && chosen !== winner
+            ? { error: 'Người thắng được chọn không khớp với điểm số.' }
+            : { winner };
+    }
+    return chosen
+        ? { winner: chosen }
+        : { error: 'Hãy chọn người thắng khi điểm bằng nhau hoặc trận không kết thúc bằng tính điểm.' };
 }
-
-// Hàm để chuẩn bị dữ liệu từ giao diện
-function prepareMatchResultFromUI() {
-    // Lấy điểm số từ giao diện
-    const blueScore = document.getElementById('blue-score').textContent;
-    const redScore = document.getElementById('red-score').textContent;
-
-    // Lấy số lần cảnh cáo (nếu có)
-    const blueCautions = document.getElementById('blue-cautions')?.textContent || 0;
-    const redCautions = document.getElementById('red-cautions')?.textContent || 0;
-
-    // Xác định kết quả
-    const result = determineMatchResult(
-        parseFloat(blueScore),
-        parseFloat(redScore)
-    );
-
-    // Trả về đối tượng kết quả
-    return {
-        blueScore: blueScore,
-        redScore: redScore,
-        blueCautions: parseInt(blueCautions),
-        redCautions: parseInt(redCautions),
-        result: result
-    };
-}
-
