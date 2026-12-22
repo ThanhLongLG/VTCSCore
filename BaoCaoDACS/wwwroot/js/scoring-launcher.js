@@ -38,7 +38,7 @@
         const details = [
             match.tournamentName,
             match.loaiHinhThiDau,
-            match.vongdau ? `Vòng ${match.vongdau}` : null,
+            match.vongdau,
             match.date,
             match.sanDau ? `Sàn ${match.sanDau}` : null
         ].filter(Boolean);

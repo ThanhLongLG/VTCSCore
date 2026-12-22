@@ -1489,6 +1489,7 @@ textarea.form-control {
 }
 
 .vct-custom-select__option {
+    flex: none;
     width: 100%;
     min-height: 38px;
     padding: var(--ui-space-2) var(--ui-space-3);
