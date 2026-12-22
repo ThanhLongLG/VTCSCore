@@ -1,0 +1,90 @@
+@model BaoCaoDACS.Services.TournamentDetailsViewModel
+@{
+    var tournament = Model.Tournament;
+    ViewData["Title"] = tournament.Name;
+    var status = tournament.Status switch
+    {
+        "Upcoming" => "Sắp diễn ra",
+        "Ongoing" => "Đang diễn ra",
+        "Completed" => "Đã kết thúc",
+        "Cancelled" => "Đã hủy",
+        _ => tournament.Status
+    };
+}
+<link href="~/css/Tournament.css" rel="stylesheet" asp-append-version="true" />
+
+<section class="vct-tournament" aria-labelledby="tournament-title">
+    <div class="vct-page-kicker">@(tournament.LoaiHinhThiDau?.Name ?? "Giải đấu") · @status</div>
+    <h1 id="tournament-title">@tournament.Name</h1>
+    <p class="vct-tournament__lead">
+        <span><i class="bi bi-calendar3" aria-hidden="true"></i> @tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</span>
+        <span><i class="bi bi-geo-alt" aria-hidden="true"></i> @tournament.Location</span>
+    </p>
+
+    <h2 id="bracket-title">Sơ đồ thi đấu</h2>
+    @if (Model.Brackets.Count == 0)
+    {
+        <p class="vct-tournament__empty">Ban tổ chức chưa công bố sơ đồ thi đấu.</p>
+    }
+    @foreach (var bracket in Model.Brackets)
+    {
+        <h3>@(bracket.IsElimination ? "Loại trực tiếp" : "Vòng tròn") · Hạng cân @bracket.WeightClass</h3>
+        <div class="vct-bracket @(bracket.IsElimination ? "vct-bracket--tree" : "")" tabindex="0" role="region" aria-label="Sơ đồ hạng cân @bracket.WeightClass">
+            @foreach (var round in bracket.Rounds)
+            {
+                <section class="vct-bracket__round">
+                    <h4>@round.Name</h4>
+                    <ol>
+                        @foreach (var match in round.Matches)
+                        {
+                            <li>
+                                <article class="vct-bracket__match">
+                                    <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : $"Sàn {match.Venue}")</div>
+                                    @foreach (var (corner, side, label) in new[] { (match.Blue, "blue", "Xanh"), (match.Red, "red", "Đỏ") })
+                                    {
+                                        <div class="vct-bracket__corner vct-bracket__corner--@side @(corner.Won ? "is-winner" : "") @(corner.IsDecided ? "" : "is-open")">
+                                            <span class="visually-hidden">@label:</span>
+                                            <span class="vct-bracket__name">@corner.Name@if (!string.IsNullOrWhiteSpace(corner.Club)) {<small>@corner.Club</small>}</span>
+                                            @if (corner.Won) {<i class="bi bi-trophy-fill" role="img" aria-label="Thắng"></i>}
+                                            <span class="vct-bracket__score">@corner.Score</span>
+                                        </div>
+                                    }
+                                </article>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+    }
+
+    <h2 id="leaderboard-title">Bảng xếp hạng Elo</h2>
+    @if (Model.Leaderboard.Count == 0)
+    {
+        <p class="vct-tournament__empty">Bảng xếp hạng xuất hiện sau khi trận đầu tiên có kết quả.</p>
+    }
+    else
+    {
+        <div class="vct-leaderboard" tabindex="0" role="region" aria-labelledby="leaderboard-title">
+            <table>
+                <thead>
+                    <tr><th scope="col">Hạng</th><th scope="col">Vận động viên</th><th scope="col">Elo</th><th scope="col">Bậc</th><th scope="col">Thắng</th><th scope="col">Thua</th></tr>
+                </thead>
+                <tbody>
+                    @for (var index = 0; index < Model.Leaderboard.Count; index++)
+                    {
+                        var row = Model.Leaderboard[index];
+                        <tr>
+                            <td>@(index + 1)</td>
+                            <th scope="row">@(string.IsNullOrWhiteSpace(row.Fullname) ? "Chưa có tên" : row.Fullname)</th>
+                            <td>@row.Rating.ToString("0")</td>
+                            <td>@(row.Tier switch { 0 => "Đồng", 1 => "Bạc", 2 => "Vàng", 3 => "Bạch kim", _ => "-" })</td>
+                            <td>@row.Wins</td>
+                            <td>@row.Losses</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

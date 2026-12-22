@@ -12,6 +12,7 @@
 - Khán giả xem điểm và đồng hồ trận đối kháng theo thời gian thực tại `/Live`, có bảng điểm toàn màn hình cho sàn đấu.
 - Xem kết quả, theo dõi xếp hạng Elo và dự đoán thắng thua bằng AI (`Predict`).
 - Quản lý người dùng, đăng tin tức và thống kê số người tham gia theo tháng.
+- Trang công khai của từng giải (`/Tournament/Details/{id}`) có sơ đồ thi đấu và bảng xếp hạng Elo.
 
 ## Công nghệ
 

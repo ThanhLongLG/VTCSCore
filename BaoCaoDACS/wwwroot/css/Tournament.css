@@ -1,0 +1,212 @@
+.vct-tournament {
+    padding: 48px 0 64px;
+    color: var(--vct-ivory);
+}
+
+.vct-tournament h1,
+.vct-tournament h2 {
+    color: var(--vct-ivory);
+    font-family: var(--vct-display);
+    overflow-wrap: anywhere;
+}
+
+.vct-tournament h1 {
+    margin: 5px 0 9px;
+    font-size: clamp(1.9rem, 5vw, 3rem);
+}
+
+.vct-tournament h2 {
+    margin: 40px 0 16px;
+    font-size: 1.6rem;
+}
+
+.vct-tournament h3 {
+    margin: 24px 0 12px;
+    color: var(--vct-ivory-muted);
+    font-size: 1rem;
+}
+
+.vct-tournament__lead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    color: var(--vct-ivory-muted);
+}
+
+.vct-tournament__empty {
+    padding: 28px 22px;
+    border: 1px solid var(--vct-stone);
+    border-radius: var(--vct-radius);
+    background: var(--vct-ink-soft);
+    color: var(--vct-ivory-muted);
+}
+
+.vct-bracket {
+    display: flex;
+    gap: 36px;
+    padding: 20px;
+    overflow-x: auto;
+    border: 1px solid var(--vct-stone);
+    border-radius: var(--vct-radius);
+    background: var(--vct-ink-soft);
+}
+
+.vct-bracket__round {
+    display: flex;
+    flex: 1 0 250px;
+    flex-direction: column;
+    max-width: 340px;
+}
+
+.vct-bracket h4 {
+    margin: 0 0 8px;
+    color: var(--vct-gold-light);
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.vct-bracket ol {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vct-bracket li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 7px 0;
+}
+
+.vct-bracket__match {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--vct-stone);
+    border-radius: 11px;
+    background: var(--vct-ink-card);
+}
+
+.vct-bracket__meta {
+    padding: 6px 12px;
+    color: var(--vct-ivory-muted);
+    font-size: .75rem;
+}
+
+.vct-bracket__corner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--vct-stone);
+    border-left: 5px solid #35506c;
+}
+
+.vct-bracket__corner--red {
+    border-left-color: #873f39;
+}
+
+.vct-bracket__name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+    line-height: 1.3;
+}
+
+.vct-bracket__name small {
+    display: block;
+    color: var(--vct-ivory-muted);
+}
+
+.vct-bracket__corner.is-winner .vct-bracket__name,
+.vct-bracket__corner.is-winner .vct-bracket__score {
+    font-weight: 700;
+}
+
+.vct-bracket__corner.is-winner i {
+    color: var(--vct-gold-light);
+}
+
+.vct-bracket__corner.is-open .vct-bracket__name {
+    color: var(--vct-ivory-muted);
+    font-style: italic;
+}
+
+.vct-bracket__score {
+    font-family: var(--vct-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Sơ đồ loại trực tiếp: mỗi trận nằm giữa hai trận nguồn và được nối bằng đường kẻ. */
+.vct-bracket--tree li {
+    flex: 1;
+}
+
+.vct-bracket--tree .vct-bracket__round:not(:last-child) li::after {
+    position: absolute;
+    right: -18px;
+    width: 18px;
+    height: 50%;
+    border: solid var(--vct-gold);
+    border-width: 0;
+    content: "";
+}
+
+.vct-bracket--tree .vct-bracket__round:not(:last-child) li:nth-child(odd)::after {
+    top: 50%;
+    border-top-width: 1px;
+    border-right-width: 1px;
+}
+
+.vct-bracket--tree .vct-bracket__round:not(:last-child) li:nth-child(even)::after {
+    bottom: 50%;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+}
+
+.vct-bracket--tree .vct-bracket__round:not(:first-child) li::before {
+    position: absolute;
+    top: 50%;
+    left: -18px;
+    width: 18px;
+    border-top: 1px solid var(--vct-gold);
+    content: "";
+}
+
+.vct-leaderboard {
+    overflow-x: auto;
+    border: 1px solid var(--vct-stone);
+    border-radius: var(--vct-radius);
+    background: var(--vct-ink-soft);
+}
+
+.vct-leaderboard table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.vct-leaderboard th,
+.vct-leaderboard td {
+    padding: 11px 16px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.vct-leaderboard th:nth-child(2) {
+    width: 50%;
+    min-width: 150px;
+    text-align: left;
+}
+
+.vct-leaderboard thead {
+    color: var(--vct-ivory-muted);
+    font-size: .82rem;
+}
+
+.vct-leaderboard tbody tr {
+    border-top: 1px solid var(--vct-stone);
+}
