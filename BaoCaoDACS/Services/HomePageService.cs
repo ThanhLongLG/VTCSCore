@@ -63,7 +63,7 @@ public sealed class HomePageService(
     AppDbContext _context,
     LiveScoreStore? _liveStore = null) : IHomePageService
 {
-    public const string DefaultTournamentImage = "/images/giai-dau-vo-thuat-viet-nam-5.jpg";
+    public const string DefaultTournamentImage = "/images/10a1.jpg";
 
     public async Task<HomePageViewModel> GetAsync(CancellationToken ct = default)
     {

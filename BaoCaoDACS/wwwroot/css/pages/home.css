@@ -85,6 +85,10 @@
     max-width: 18ch;
 }
 
+.home-hero__title-keep {
+    white-space: nowrap;
+}
+
 .home-hero__lead {
     --i: 2;
     margin: 0;
