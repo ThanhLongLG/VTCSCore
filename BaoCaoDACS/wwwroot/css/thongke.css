@@ -1,10 +1,111 @@
-.chart {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px 0;
+/* Statistics page styles (token-only, light and dark theme aware) */
+
+.stats-summary {
+    color: var(--ui-muted);
+    font-size: var(--ui-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
-#barChart {
-    max-width: 100%;
-    height: 350px !important;
+.stats-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-3);
+    min-height: 220px;
+    color: var(--ui-muted);
+    font-size: var(--ui-text-sm);
+}
+
+.stats-state[hidden],
+.stats-chart-box[hidden],
+.stats-table-section[hidden],
+.stats-error[hidden],
+.stats-empty[hidden] {
+    display: none;
+}
+
+.stats-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--ui-border);
+    border-top-color: var(--ui-primary);
+    border-radius: 50%;
+    animation: stats-spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes stats-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.stats-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    margin-bottom: 0;
+}
+
+.stats-error__copy {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+}
+
+.stats-empty {
+    border: 0;
+    border-radius: 0;
+    padding: var(--ui-space-8) var(--ui-space-5);
+}
+
+.stats-chart-box {
+    position: relative;
+    width: 100%;
+    height: 340px;
+}
+
+.stats-table-section {
+    border-top: 1px solid var(--ui-border);
+}
+
+.stats-table-section__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-3);
+    padding: var(--ui-space-3) var(--ui-space-5);
+    background-color: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.stats-table-section__title {
+    margin: 0;
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 600;
+}
+
+.stats-table tfoot td,
+.stats-table tfoot th {
+    padding: 12px var(--ui-space-4);
+    background-color: var(--ui-surface-2);
+    border-top: 1px solid var(--ui-border);
+    color: var(--ui-text);
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .stats-table-section__header {
+        padding-inline: var(--ui-space-4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-spinner {
+        animation: none;
+    }
 }
