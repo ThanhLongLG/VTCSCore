@@ -19,14 +19,17 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
         private readonly ILoaiHinhreponsitory _IloaiHinhreponsitory;
         private readonly IImageUploadService _images;
         private readonly IWebHostEnvironment _environment;
+        private readonly ILogger<GiaiDauController> _logger;
 
         public GiaiDauController(
             IGiaiDaureponsitory giaiDaureponsitory,
             AppDbContext context,
             ILoaiHinhreponsitory iloaiHinhreponsitory,
             IWebHostEnvironment environment,
-            IImageUploadService images)
+            IImageUploadService images,
+            ILogger<GiaiDauController> logger)
         {
+            _logger = logger;
             _environment = environment;
             _images = images;
             _giaiDauRepository = giaiDaureponsitory;
@@ -123,11 +126,8 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
                 }
                 catch (Exception ex)
                 {
-                    while (ex.InnerException != null)
-                    {
-                        ex = ex.InnerException;
-                    }
-                    ModelState.AddModelError("", $"Có lỗi xảy ra: {ex.Message}");
+                    _logger.LogError(ex, "Lỗi khi thêm giải đấu");
+                    ModelState.AddModelError("", "Có lỗi xảy ra khi thêm giải đấu. Vui lòng thử lại.");
                 }
             }
             ViewBag.LoaiHinhThiDauList = await GetLoaiHinhThiDauSelectList(tournament.LoaiHinhThiDauId); // Thêm await ở đây
@@ -292,13 +292,8 @@ namespace BaoCaoDACS.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                while (ex.InnerException != null)
-                {
-                    ex = ex.InnerException;
-                }
-                ModelState.AddModelError("", "Lỗi lưu dữ liệu: " + ex.Message);
-
-                ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật giải đấu: " + ex.Message);
+                _logger.LogError(ex, "Lỗi khi cập nhật giải đấu {TournamentId}", tournament.TournamentID);
+                ModelState.AddModelError("", "Có lỗi xảy ra khi cập nhật giải đấu. Vui lòng thử lại.");
                 var loaiHinhThiDauListItemsCatch = (await _IloaiHinhreponsitory.GetAllAsync())
                     .Select(l => new SelectListItem
                     {
