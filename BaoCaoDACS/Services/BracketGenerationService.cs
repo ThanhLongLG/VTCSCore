@@ -262,7 +262,11 @@ public sealed class BracketGenerationService : IBracketGenerationService
 
 public interface IBracketProgressionService
 {
+    /// <summary>Puts the current winner into the next match, replacing whoever held that slot.</summary>
     Task AdvanceWinnerAsync(string sourceMatchId, CancellationToken cancellationToken = default);
+
+    /// <summary>True when the match fed by this one already has a result, so its winner is final.</summary>
+    Task<bool> IsNextMatchDecidedAsync(string sourceMatchId, CancellationToken cancellationToken = default);
 }
 
 public sealed class BracketProgressionService : IBracketProgressionService
@@ -274,18 +278,17 @@ public sealed class BracketProgressionService : IBracketProgressionService
         _context = context;
     }
 
+    public async Task<bool> IsNextMatchDecidedAsync(string sourceMatchId, CancellationToken cancellationToken = default) =>
+        await _context.match.AnyAsync(match =>
+            (match.BlueSourceMatchId == sourceMatchId || match.RedSourceMatchId == sourceMatchId) &&
+            (match.trangthai == 1 || match.Socre.Any(score => score.Kq != null)), cancellationToken);
+
     public async Task AdvanceWinnerAsync(string sourceMatchId, CancellationToken cancellationToken = default)
     {
         var source = await _context.match
             .Include(match => match.Socre)
             .SingleOrDefaultAsync(match => match.MatchId == sourceMatchId, cancellationToken);
         if (source?.BracketId is null)
-        {
-            return;
-        }
-
-        var winner = source.Socre.SingleOrDefault(score => score.Kq == 1)?.ParticipantId;
-        if (string.IsNullOrWhiteSpace(winner))
         {
             return;
         }
@@ -297,10 +300,32 @@ public sealed class BracketProgressionService : IBracketProgressionService
             return;
         }
 
+        var winner = source.Socre.SingleOrDefault(score => score.Kq == 1)?.ParticipantId;
         var slot = target.BlueSourceMatchId == sourceMatchId ? MatchParticipantSlot.Blue : MatchParticipantSlot.Red;
-        var alreadyAssigned = await _context.MatchParticipants.AnyAsync(assignment =>
+        var current = await _context.MatchParticipants.SingleOrDefaultAsync(assignment =>
             assignment.MatchId == target.MatchId && assignment.Slot == slot, cancellationToken);
-        if (alreadyAssigned)
+        if (current?.ParticipantId == winner)
+        {
+            return;
+        }
+
+        if (current is not null)
+        {
+            if (await IsNextMatchDecidedAsync(sourceMatchId, cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    $"Trận {target.MatchId} đã có kết quả nên không thể thay người đi tiếp.");
+            }
+
+            _context.MatchParticipants.Remove(current);
+            _context.socre.RemoveRange(await _context.socre
+                .Where(score => score.MatchId == target.MatchId && score.ParticipantId == current.ParticipantId)
+                .ToListAsync(cancellationToken));
+            // Free the unique (match, slot) index before the new winner takes it.
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        if (winner is null)
         {
             return;
         }

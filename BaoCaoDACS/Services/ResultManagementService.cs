@@ -10,8 +10,8 @@ public interface IResultManagementService
 {
     Task<(ResultAdminIndexViewModel Model, PaginationModel Pagination, int TotalCount)> GetIndexAsync(string? searchString, int page);
     Task<List<Socre>> GetResultsAsync(int? tournamentId, string? searchString);
-    Task<bool> UpdateAsync(int id, Socre score);
-    Task DeleteAsync(int id);
+    Task<(bool Found, string? Error)> UpdateAsync(int id, Socre score);
+    Task<string?> DeleteAsync(int id);
     Task<(List<OpponentSuggestionDto>? Suggestions, string? Error)> SuggestAsync(string matchId, string firstParticipantId, int take);
     Task<Match?> FindMatchAsync(string matchId);
     Task<List<string>> GetParticipantIdsAsync(string matchId);
@@ -22,6 +22,7 @@ public sealed class ResultManagementService(
     AppDbContext _context,
     IKetquareponsitory _ketquareponsitory,
     IRankingService _rankingService,
+    IBracketProgressionService _progression,
     ILogger<KetQuaController> _logger) : IResultManagementService
 {
     public async Task<(ResultAdminIndexViewModel Model, PaginationModel Pagination, int TotalCount)> GetIndexAsync(string? searchString, int page)
@@ -92,35 +93,99 @@ public sealed class ResultManagementService(
             .ToListAsync();
     }
 
-    public async Task<bool> UpdateAsync(int id, Socre score)
+    public async Task<(bool Found, string? Error)> UpdateAsync(int id, Socre score)
     {
         var existingScore = await _ketquareponsitory.GetByIdAsync(id);
         if (existingScore == null)
-        {
-            return false;
-        }
+            return (false, null);
 
-        existingScore.KietQua = score.KietQua;
+        if (score.Kq is not (null or 0 or 1))
+            return (true, "Kết quả chỉ nhận 1 (thắng), 0 (thua) hoặc để trống.");
+
+        var match = existingScore.match;
+        var moved = existingScore.ParticipantId != score.ParticipantId || existingScore.MatchId != score.MatchId;
+        if (moved && match.BracketId != null)
+            return (true, "Không thể đổi vận động viên hoặc trận đấu của kết quả thuộc sơ đồ nhánh.");
+
+        var resultChanged = existingScore.Kq != score.Kq;
+        if (resultChanged && await _progression.IsNextMatchDecidedAsync(match.MatchId))
+            return (true, NextMatchDecided);
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        // Người nhập thường chỉ sửa ô thắng/thua, nên giữ phần chữ khớp với kết quả mới.
+        existingScore.KietQua = resultChanged && score.KietQua == existingScore.KietQua
+            ? ResultText(score.Kq)
+            : score.KietQua;
         existingScore.Danhgia = score.Danhgia;
         existingScore.Diem = score.Diem;
         existingScore.Kq = score.Kq;
         existingScore.ParticipantId = score.ParticipantId;
         existingScore.MatchId = score.MatchId;
 
+        if (resultChanged && !moved)
+        {
+            var others = await _context.socre
+                .Where(item => item.MatchId == score.MatchId && item.ScoreId != id)
+                .ToListAsync();
+            if (others.Count == 1)
+            {
+                // Trận hai người luôn có đúng một thắng, một thua; xóa kết quả thì mở lại trận để chấm.
+                others[0].Kq = score.Kq == null ? null : (byte)(1 - score.Kq.Value);
+                others[0].KietQua = ResultText(others[0].Kq);
+                match.trangthai = score.Kq == null ? 0 : 1;
+            }
+        }
+
         await _ketquareponsitory.UpdateAsync(existingScore);
-        return true;
+
+        if (resultChanged || moved)
+        {
+            await _progression.AdvanceWinnerAsync(score.MatchId);
+            await _context.SaveChangesAsync();
+            await RebuildRankingAsync(match.MatchId, score.MatchId);
+        }
+
+        await transaction.CommitAsync();
+        return (true, null);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task<string?> DeleteAsync(int id)
     {
         var score = await _ketquareponsitory.GetByIdAsync(id);
-        var match = await _context.match.AsNoTracking().FirstOrDefaultAsync(m => m.MatchId == score.MatchId);
+        if (score == null)
+            return "Không tìm thấy kết quả.";
+        if (await _progression.IsNextMatchDecidedAsync(score.MatchId))
+            return NextMatchDecided;
 
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         await _ketquareponsitory.DeleteAsync(id);
-        if (match?.TournamentID != null)
-        {
-            await _rankingService.RebuildTournamentAsync(match.TournamentID.Value);
-        }
+        await _progression.AdvanceWinnerAsync(score.MatchId);
+        await _context.SaveChangesAsync();
+        await RebuildRankingAsync(score.MatchId);
+        await transaction.CommitAsync();
+        return null;
+    }
+
+    private const string NextMatchDecided =
+        "Trận kế tiếp trong nhánh đã có kết quả. Hãy đặt trận đó về \"Chưa có kết quả\" trước khi sửa trận này.";
+
+    private static string? ResultText(byte? result) => result switch
+    {
+        1 => "Thắng",
+        0 => "Thua",
+        _ => null
+    };
+
+    private async Task RebuildRankingAsync(params string[] matchIds)
+    {
+        var tournamentIds = await _context.match
+            .Where(match => matchIds.Contains(match.MatchId) && match.TournamentID != null)
+            .Select(match => match.TournamentID!.Value)
+            .Distinct()
+            .ToListAsync();
+        foreach (var tournamentId in tournamentIds)
+            await _rankingService.RebuildTournamentAsync(tournamentId);
     }
 
     public async Task<(List<OpponentSuggestionDto>? Suggestions, string? Error)> SuggestAsync(string matchId, string firstParticipantId, int take)
@@ -233,6 +298,12 @@ public sealed class ResultManagementService(
             return (errors, false);
 
         await _ketquareponsitory.AddAsync(score);
+        if (score.Kq != null)
+        {
+            await _progression.AdvanceWinnerAsync(score.MatchId);
+            await _context.SaveChangesAsync();
+            await RebuildRankingAsync(score.MatchId);
+        }
 
         int soLuongScore = await _context.socre.CountAsync(s => s.MatchId == score.MatchId);
         _logger.LogInformation($"Loại hình: {isDoiKhang}, Số kết quả hiện tại: {soLuongScore}");

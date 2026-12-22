@@ -71,7 +71,7 @@ public class ControllerServiceTests : IDisposable
         db.socre.Add(new Socre { MatchId = "m", ParticipantId = "p" });
         await db.SaveChangesAsync();
         var service = new ResultManagementService(db, new EFKetquareponsitory(db),
-            new EFRankingService(db), NullLogger<KetQuaController>.Instance);
+            new EFRankingService(db), new BracketProgressionService(db), NullLogger<KetQuaController>.Instance);
 
         var result = await service.AddAsync(new Socre { MatchId = "m", ParticipantId = "p" }, true);
 

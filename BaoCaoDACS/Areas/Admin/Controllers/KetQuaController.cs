@@ -87,8 +87,17 @@ public class KetQuaController(
 
         try
         {
-            if (!await results.UpdateAsync(id, score))
+            var (found, error) = await results.UpdateAsync(id, score);
+            if (!found)
                 return NotFound();
+            if (error != null)
+            {
+                // Chỉ hiện lý do từ chối, không hiện lỗi bắt buộc của các thuộc tính điều hướng.
+                ModelState.Clear();
+                ModelState.AddModelError("", error);
+                await PrepareDropdownListsForScore(score);
+                return View(score);
+            }
 
             TempData["SuccessMessage"] = "Cập nhật điểm số thành công!";
             return RedirectToAction(nameof(Index));
@@ -122,8 +131,11 @@ public class KetQuaController(
     {
         try
         {
-            await results.DeleteAsync(id);
-            TempData["SuccessMessage"] = "Xóa kết quả thành công!";
+            var error = await results.DeleteAsync(id);
+            if (error != null)
+                TempData["ErrorMessage"] = error;
+            else
+                TempData["SuccessMessage"] = "Xóa kết quả thành công!";
             return RedirectToAction(nameof(Index));
         }
         catch (Exception ex)

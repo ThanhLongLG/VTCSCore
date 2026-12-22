@@ -72,8 +72,13 @@
                         <input asp-for="KietQua" class="form-control" />
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label asp-for="Kq">Kết quả bằng số với 1 là thắng 0 là thua</label>
-                        <input asp-for="Kq" class="form-control" />
+                        <label asp-for="Kq">Thắng / thua</label>
+                        <select asp-for="Kq" class="form-select">
+                            <option value="">Chưa có kết quả</option>
+                            <option value="1">Thắng</option>
+                            <option value="0">Thua</option>
+                        </select>
+                        <small class="text-muted">Đối thủ, xếp hạng Elo và người đi tiếp được cập nhật theo.</small>
                     </div>
                 </div>
 
