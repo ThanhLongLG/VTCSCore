@@ -18,8 +18,8 @@
 
 | Thành phần | Công nghệ |
 | --- | --- |
-| Ứng dụng web | ASP.NET Core 8 MVC, Razor Pages cho ASP.NET Core Identity |
-| Dữ liệu | Entity Framework Core 9 và SQL Server |
+| Ứng dụng web | ASP.NET Core 10 MVC, Razor Pages cho ASP.NET Core Identity |
+| Dữ liệu | Entity Framework Core 10 và SQL Server |
 | Điểm trực tiếp | ASP.NET Core SignalR |
 | Dự đoán kết quả | ML.NET với mô hình hồi quy logistic (`LbfgsLogisticRegression`) |
 | Thanh toán | VNPay và MoMo (sandbox) |
@@ -76,9 +76,9 @@ CI tạo image Docker trên Linux và kiểm tra nhanh các trang cùng tệp t�
 
 ## Yêu cầu khi chạy trực tiếp
 
-- .NET 8 SDK.
+- .NET 10 SDK. Nếu dùng Visual Studio, cần bản 2026 (18.0) trở lên; Visual Studio 2022 không hỗ trợ `net10.0`.
 - SQL Server hoặc SQL Server Express LocalDB với xác thực Windows.
-- Công cụ `dotnet-ef` phiên bản 9.x tương thích với EF Core của dự án.
+- Công cụ `dotnet-ef` phiên bản 10.x tương thích với EF Core của dự án.
 - Node.js 18 trở lên để chạy kiểm thử JavaScript.
 
 ## Cài đặt và chạy
