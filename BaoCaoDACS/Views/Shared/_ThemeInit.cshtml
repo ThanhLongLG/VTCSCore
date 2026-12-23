@@ -1,0 +1,17 @@
+<script>
+    (() => {
+        const storageKey = "vct-theme";
+        let theme = "light";
+        try {
+            const savedTheme = localStorage.getItem(storageKey);
+            if (savedTheme === "light" || savedTheme === "dark") {
+                theme = savedTheme;
+            }
+        } catch {
+            theme = "light";
+        }
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        root.setAttribute("data-bs-theme", theme);
+    })();
+</script>

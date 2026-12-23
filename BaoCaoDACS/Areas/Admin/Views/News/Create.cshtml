@@ -4,24 +4,30 @@
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
 
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-action="Index">Tin tức</a></li>
-        <li class="breadcrumb-item active">Tạo mới</li>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
+
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-action="Index">Tin tức</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Tạo mới</li>
     </ol>
 </nav>
 
-<header class="mb-4">
-    <div class="vct-page-kicker">Bài viết mới</div>
-    <h1 class="vct-page-title">Tạo tin tức</h1>
-    <p class="vct-page-subtitle">Thêm hình ảnh, nội dung và thời gian hiển thị cho bài viết.</p>
-</header>
-
-<form asp-action="Create" method="post" enctype="multipart/form-data" class="card vct-panel">
-    <div class="card-body p-4">
-        <partial name="_Form" model="Model" />
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Tạo tin tức</h1>
+        <p class="ui-page-header__subtitle">Thêm tiêu đề, nội dung, ảnh đại diện và lịch hiển thị cho bài viết.</p>
     </div>
-</form>
+</div>
+
+<section class="vct-panel admin-form-panel">
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        <partial name="_Form" model="Model" />
+    </form>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

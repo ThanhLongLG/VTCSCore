@@ -4,29 +4,67 @@
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
 
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-action="Index">Tin tức</a></li>
-        <li class="breadcrumb-item active">Xóa</li>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
+
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-action="Index">Tin tức</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Xóa</li>
     </ol>
 </nav>
 
-<div class="vct-confirm-card">
-    <div class="vct-confirm-card__icon"><i class="bi bi-trash3"></i></div>
-    <div class="vct-page-kicker">Xác nhận thao tác</div>
-    <h1>Xóa tin tức?</h1>
-    <p>Bạn sắp xóa bài viết <strong>“@Model.Title”</strong> và ảnh đi kèm. Hành động này không thể hoàn tác.</p>
-
-    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-    {
-        <img class="vct-news-delete-preview" src="@Model.ImageUrl" alt="@Model.Title" />
-    }
-
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-    <form asp-action="Delete" asp-route-id="@Model.NewsId" method="post" class="vct-form-actions justify-content-center">
-        <button type="submit" class="vct-btn vct-btn--danger">
-            <i class="bi bi-trash3"></i> Xác nhận xóa
-        </button>
-        <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
-    </form>
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Xóa tin tức</h1>
+        <p class="ui-page-header__subtitle">Kiểm tra thông tin bài viết trước khi xóa vĩnh viễn.</p>
+    </div>
 </div>
+
+<section class="vct-panel admin-delete-panel">
+    <div class="vct-panel__body">
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <div>
+                <strong>Cảnh báo:</strong> Bạn sắp xóa bài viết <strong>“@Model.Title”</strong> cùng ảnh đại diện đi kèm. Hành động này không thể hoàn tác.
+            </div>
+        </div>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <img class="admin-news-delete-thumb" src="@Model.ImageUrl" alt="@Model.Title" />
+        }
+
+        <dl class="admin-dl admin-dl--compact">
+            <div class="admin-dl__item">
+                <dt>Tiêu đề</dt>
+                <dd>@Model.Title</dd>
+            </div>
+            <div class="admin-dl__item">
+                <dt>Ngày đăng</dt>
+                <dd>@Model.PublishedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+            </div>
+            <div class="admin-dl__item">
+                <dt>Ngày hết hạn</dt>
+                <dd>@(Model.ExpiresAt?.ToString("dd/MM/yyyy HH:mm") ?? "Không giới hạn")</dd>
+            </div>
+            <div class="admin-dl__item">
+                <dt>Hiển thị công khai</dt>
+                <dd>@(Model.IsPublished ? "Có" : "Không")</dd>
+            </div>
+        </dl>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.NewsId" method="post">
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--danger">
+                <i class="bi bi-trash" aria-hidden="true"></i> Xác nhận xóa
+            </button>
+        </div>
+    </form>
+</section>

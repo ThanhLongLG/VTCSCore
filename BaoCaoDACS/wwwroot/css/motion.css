@@ -1,0 +1,115 @@
+/* Motion and transition primitives for VCT Score */
+
+/* Interactive element transitions (150-200ms) */
+a,
+button,
+.vct-btn,
+.btn,
+.vct-icon-btn,
+.vct-theme-toggle,
+.ui-filter-tabs__item,
+.ui-tabs__item,
+.ui-nav__link,
+.admin-menu__item,
+.dropdown-item,
+.page-link,
+.ui-chat-launcher {
+    transition:
+        background-color var(--ui-duration-fast) var(--ui-ease),
+        border-color var(--ui-duration-fast) var(--ui-ease),
+        color var(--ui-duration-fast) var(--ui-ease),
+        box-shadow var(--ui-duration-base) var(--ui-ease),
+        opacity var(--ui-duration-fast) var(--ui-ease);
+}
+
+.ui-input,
+.ui-select,
+.ui-textarea,
+.form-control,
+.form-select,
+.vct-custom-select__trigger,
+.vct-custom-select__option,
+.ui-match {
+    transition:
+        border-color var(--ui-duration-fast) var(--ui-ease),
+        background-color var(--ui-duration-fast) var(--ui-ease),
+        box-shadow var(--ui-duration-base) var(--ui-ease);
+}
+
+.vct-custom-select__chevron {
+    transition: transform var(--ui-duration-fast) var(--ui-ease);
+}
+
+/* Hero entrance animation (stagger via --i custom property) */
+@keyframes ui-enter-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ui-enter {
+    animation: ui-enter-rise var(--ui-duration-slow) var(--ui-ease) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Progressive scroll reveal: hidden only when html.js-motion is present */
+html.js-motion .ui-reveal {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+        opacity var(--ui-duration-slow) var(--ui-ease),
+        transform var(--ui-duration-slow) var(--ui-ease);
+}
+
+html.js-motion .ui-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        animation-delay: 0ms;
+        transition-duration: 0.01ms;
+        transition-delay: 0ms;
+    }
+
+    .ui-enter,
+    html.js-motion .ui-reveal {
+        opacity: 1;
+        transform: none;
+        animation: none;
+    }
+}
+
+/* Print: ensure all content is visible and hide chrome */
+@media print {
+    .ui-enter,
+    .ui-reveal,
+    html.js-motion .ui-reveal {
+        opacity: 1;
+        transform: none;
+        animation: none;
+        transition: none;
+    }
+
+    .ui-skip-link,
+    .ui-chat-launcher,
+    .vct-theme-toggle {
+        display: none;
+    }
+}

@@ -9,41 +9,27 @@
 
 <!DOCTYPE html>
 <html lang="vi">
-
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta id="vctThemeColor" name="theme-color" content="#1c1a16">
-    <title>Hệ Thống Chấm Điểm Võ Cổ Truyền</title>
-    <script>
-        (() => {
-            const storageKey = "vct-theme";
-            let theme = "dark";
-            try {
-                const savedTheme = localStorage.getItem(storageKey);
-                theme = savedTheme === "light" || savedTheme === "dark"
-                    ? savedTheme
-                    : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-            } catch {
-                theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-            }
-            document.documentElement.dataset.theme = theme;
-        })();
-    </script>
-    <link href="~/css/Chamdiem.css" rel="stylesheet" />
-    <!-- Bootstrap CSS -->
-    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css">
-    <link href="~/css/Video.css" rel="stylesheet" />
-    <link href="~/css/Live.css" rel="stylesheet" asp-append-version="true" />
-    <link href="~/css/vct-theme.css" rel="stylesheet" asp-append-version="true" />
-    <link href="~/css/vct-theme-mobile.css" rel="stylesheet" asp-append-version="true" media="(max-width: 1199.98px)" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta id="vctThemeColor" name="theme-color" content="#FFFFFF" />
+    <title>Bảng chấm điểm - VCT Score</title>
+    <partial name="_ThemeInit" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/be-vietnam-pro/be-vietnam-pro.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shell.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/scoring.css" asp-append-version="true" />
 </head>
 <body class="vct-public vct-scoring">
+    <a class="ui-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
     @Html.AntiForgeryToken()
+
     <!-- Header -->
-    <header>
+    <header class="scoring-header">
         <div class="container">
             <div class="header-content">
                 <a class="vct-brand scoring-brand" href="/Home/Index" aria-label="VCT Score - Trang chủ">
@@ -53,21 +39,30 @@
                         <span class="vct-brand__sub">Bảng chấm điểm</span>
                     </span>
                 </a>
+
+                <nav class="scoring-nav" aria-label="Điều hướng bảng chấm điểm">
+                    <ul class="nav-links">
+                        <li><a href="#" class="nav-tab active" data-main-tab="chamdiem">Chấm điểm</a></li>
+                        <li><a href="#" class="nav-tab" data-main-tab="ketqua">Kết quả</a></li>
+                        <li><a href="#" class="nav-tab" data-main-tab="quydinh">Quy định</a></li>
+                    </ul>
+                </nav>
+
                 <div class="user-info">
                     @if (SignInManager.IsSignedIn(User))
-                        {
-                    <span class="user-name"><span>Trọng tài</span> @UserManager.GetUserName(User)</span>
+                    {
+                        <span class="user-name"><span class="user-role">Trọng tài</span> @UserManager.GetUserName(User)</span>
                         <form class="scoring-header-actions" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                            <a class="vct-btn vct-btn--ghost" href="/Home/Index"><i class="bi bi-house"></i> Trang chủ</a>
-                            <button type="submit" class="vct-btn vct-btn--primary logout-btn"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+                            <a class="vct-btn vct-btn--ghost vct-btn--sm" href="/Home/Index"><i class="bi bi-house" aria-hidden="true"></i> Trang chủ</a>
+                            <button type="submit" class="vct-btn vct-btn--ghost vct-btn--sm logout-btn"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
                         </form>
-                        }
-                            else
-                        {
-                                <a class="vct-btn vct-btn--primary" id="login" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
-                                <a class="vct-btn vct-btn--ghost" href="/Home/Index">Trang chủ</a>
-                        }
-                    <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện sáng" title="Chuyển sang giao diện sáng">
+                    }
+                    else
+                    {
+                        <a class="vct-btn vct-btn--ghost vct-btn--sm" href="/Home/Index">Trang chủ</a>
+                        <a class="vct-btn vct-btn--ghost vct-btn--sm" id="login" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
+                    }
+                    <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối">
                         <i class="bi bi-sun-fill vct-theme-toggle__sun" aria-hidden="true"></i>
                         <i class="bi bi-moon-stars-fill vct-theme-toggle__moon" aria-hidden="true"></i>
                     </button>
@@ -76,334 +71,355 @@
         </div>
     </header>
 
-    <!-- Điều hướng -->
-    <nav>
-        <div class="container">
-            <ul class="nav-links scoring-nav">
-                <li><a href="#" class="nav-tab active" data-main-tab="chamdiem">Chấm điểm</a></li>
-                <li><a href="#" class="nav-tab" data-main-tab="ketqua">Kết quả</a></li>
-                <li><a href="#" class="nav-tab" data-main-tab="quydinh">Quy định</a></li>
-            </ul>
-        </div>
-    </nav>
-
     <!-- Main Content -->
-    <main>
-        <div class="container" >
-            <!-- Match Information for each tab -->
-            <div class ="container" id="match-container">
+    <main id="main" class="scoring-main">
+        <h1 class="visually-hidden">Chấm điểm trận đấu</h1>
+        <div class="container">
+            <!-- Compact match info bar -->
+            <div class="scoring-match-slot" id="match-container"></div>
 
-            </div>
             <!-- Tabs for different scoring types -->
-            <div class="scoring-tabs">
-                <div class="tab active" data-tab="combat">Đối kháng</div>
-                <div class="tab" data-tab="performance">Quyền pháp</div>
-                <div class="tab" data-tab="weapon">Binh khí</div>
-                <div class="tab" data-tab="team">Đồng đội</div>
+            <div class="scoring-tabs" role="tablist" aria-label="Nội dung chấm điểm">
+                <div class="tab active" data-tab="combat" role="tab" tabindex="0" aria-selected="true" aria-controls="combat-scoring">Đối kháng</div>
+                <div class="tab" data-tab="performance" role="tab" tabindex="-1" aria-selected="false" aria-controls="performance-scoring">Quyền pháp</div>
+                <div class="tab" data-tab="weapon" role="tab" tabindex="-1" aria-selected="false" aria-controls="weapon-scoring">Binh khí</div>
+                <div class="tab" data-tab="team" role="tab" tabindex="-1" aria-selected="false" aria-controls="team-scoring">Đồng đội</div>
             </div>
 
             <!-- Combat Scoring -->
-            <div id="combat-scoring" class="tab-content active">
-                <!-- Timer Section -->
+            <div id="combat-scoring" class="tab-content active" role="tabpanel">
+                <!-- Scoring Area: Blue Corner | Centred/Sticky Timer | Red Corner -->
+                <section class="scoring-area" aria-label="Khu vực chấm điểm đối kháng">
+                    <!-- Blue Corner (:first-child .athlete-card) -->
+                    <div class="athlete-card athlete-card--blue athlete-cards-1-container"></div>
 
-                
-                <section class="timer-section">
-                    <div class="timer-container">
-                        <span class="timer-label">THỜI GIAN HIỆP</span>
-                        <div class="timer-display" id="combat-timer">02:00</div>
-                        <div class="timer-controls">
-                            <button class="timer-btn timer-btn--primary" id="start-timer"><i class="bi bi-play-fill"></i> Bắt đầu</button>
-                            <button class="timer-btn timer-btn--secondary" id="pause-timer"><i class="bi bi-pause-fill"></i> Tạm dừng</button>
-                            <button class="timer-btn timer-btn--secondary" id="reset-timer"><i class="bi bi-arrow-counterclockwise"></i> Đặt lại</button>
+                    <!-- Timer Section -->
+                    <section class="timer-section" aria-label="Đồng hồ hiệp đấu">
+                        <div class="timer-container">
+                            <div class="timer-meta">
+                                <span class="timer-label">Thời gian hiệp</span>
+                                <div class="timer-display" id="combat-timer" aria-live="off">02:00</div>
+                            </div>
+                            <div class="timer-controls">
+                                <button type="button" class="timer-btn timer-btn--primary" id="start-timer">
+                                    <i class="bi bi-play-fill" aria-hidden="true"></i>
+                                    <span>Bắt đầu</span>
+                                </button>
+                                <button type="button" class="timer-btn timer-btn--secondary" id="pause-timer">
+                                    <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                                    <span>Tạm dừng</span>
+                                </button>
+                                <button type="button" class="timer-btn timer-btn--secondary" id="reset-timer">
+                                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                    <span>Đặt lại</span>
+                                </button>
+                            </div>
+                            <a id="live-status" class="vct-live-status" target="_blank" rel="noopener" hidden>
+                                <i class="bi bi-broadcast" aria-hidden="true"></i>
+                                <span></span>
+                            </a>
                         </div>
-                        <a id="live-status" class="vct-live-status" target="_blank" rel="noopener" hidden><i class="bi bi-broadcast" aria-hidden="true"></i> <span></span></a>
-                    </div>
-                </section>
+                    </section>
 
-                <!-- Scoring Area -->
-                <section class="scoring-area">
-                    <!-- Blue Corner -->
-                    <div class="athlete-cards-1-container">
-
-                    </div>
-                    <div class="athlete-cards-2-container">
-                    </div>
-
-                    
+                    <!-- Red Corner (:last-child .athlete-card) -->
+                    <div class="athlete-card athlete-card--red athlete-cards-2-container"></div>
                 </section>
 
                 <!-- Result Selection Section -->
-                <section class="combat-result-section">
-                    <div class="combat-result-heading">
-                        <span class="vct-page-kicker">Phương thức kết thúc</span>
-                        <h2>Kết quả hiệp đấu</h2>
+                <section class="combat-result-section" aria-label="Kết quả hiệp đấu">
+                    <div class="combat-result-group">
+                        <div class="combat-result-heading">
+                            <h2>Phương thức kết thúc</h2>
+                        </div>
+                        <div class="combat-result-options" role="radiogroup" aria-label="Phương thức kết thúc">
+                            <label class="combat-result-radio" id="radio-scoring">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="SCORING" checked />
+                                        <span class="combat-result-label">TĐ-TH</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Chấm điểm (Scoring)</span>
+                            </label>
+                            <label class="combat-result-radio" id="radio-wo">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="WO" />
+                                        <span class="combat-result-label">WO</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Bỏ cuộc (Walkover)</span>
+                            </label>
+                            <label class="combat-result-radio" id="radio-ko">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="KO" />
+                                        <span class="combat-result-label">KO</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Đo ván (Knockout)</span>
+                            </label>
+                            <label class="combat-result-radio" id="radio-disq">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="DISQ" />
+                                        <span class="combat-result-label">DISQ</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Truất quyền (Disqualified)</span>
+                            </label>
+                            <label class="combat-result-radio" id="radio-advance">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="Advance" />
+                                        <span class="combat-result-label">Ưu thế</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Thắng ưu thế (Advance)</span>
+                            </label>
+                            <label class="combat-result-radio" id="radio-rsc">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-result" value="RSC" />
+                                        <span class="combat-result-label">RSC</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Trọng tài dừng trận (RSC)</span>
+                            </label>
+                        </div>
                     </div>
-                    <div class="combat-result-options">
-                        <label class="combat-result-radio" id="radio-scoring">
-                            <input type="radio" name="combat-result" value="SCORING" checked>
-                            <span class="combat-result-label">TĐ-TH</span>
-                            <span class="combat-result-desc">Chấm điểm (Scoring)</span>
-                        </label>
-                        <label class="combat-result-radio" id="radio-wo">
-                            <input type="radio" name="combat-result" value="WO">
-                            <span class="combat-result-label">WO</span>
-                            <span class="combat-result-desc">Bỏ cuộc (Walkover)</span>
-                        </label>
-                        <label class="combat-result-radio" id="radio-ko">
-                            <input type="radio" name="combat-result" value="KO">
-                            <span class="combat-result-label">KO</span>
-                            <span class="combat-result-desc">Đo ván (Knockout)</span>
-                        </label>
-                        <label class="combat-result-radio" id="radio-disq">
-                            <input type="radio" name="combat-result" value="DISQ">
-                            <span class="combat-result-label">DISQ</span>
-                            <span class="combat-result-desc">T Quyền (Disqualified)</span>
-                        </label>
-                        <label class="combat-result-radio" id="radio-advance">
-                            <input type="radio" name="combat-result" value="Advance">
-                            <span class="combat-result-label">Ưu thế</span>
-                            <span class="combat-result-desc">Thắng ưu thế (Advance)</span>
-                        </label>
-                        <label class="combat-result-radio" id="radio-rsc">
-                            <input type="radio" name="combat-result" value="RSC">
-                            <span class="combat-result-label">RSC</span>
-                            <span class="combat-result-desc">Nhận (Referee Stopped Contest)</span>
-                        </label>
-                    </div>
-                    <div class="combat-result-heading">
-                        <h2>Người thắng</h2>
-                    </div>
-                    <div class="combat-result-options" role="radiogroup" aria-label="Người thắng">
-                        <label class="combat-result-radio">
-                            <input type="radio" name="combat-winner" value="" checked>
-                            <span class="combat-result-label">Theo điểm</span>
-                            <span class="combat-result-desc">Bên nhiều điểm hơn thắng</span>
-                        </label>
-                        <label class="combat-result-radio">
-                            <input type="radio" name="combat-winner" value="blue">
-                            <span class="combat-result-label">Xanh</span>
-                            <span class="combat-result-desc">Trọng tài chọn bên Xanh</span>
-                        </label>
-                        <label class="combat-result-radio">
-                            <input type="radio" name="combat-winner" value="red">
-                            <span class="combat-result-label">Đỏ</span>
-                            <span class="combat-result-desc">Trọng tài chọn bên Đỏ</span>
-                        </label>
+
+                    <div class="combat-result-group">
+                        <div class="combat-result-heading">
+                            <h2>Người thắng</h2>
+                        </div>
+                        <div class="combat-result-options combat-result-options--winner" role="radiogroup" aria-label="Người thắng">
+                            <label class="combat-result-radio">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-winner" value="" checked />
+                                        <span class="combat-result-label">Theo điểm</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Bên nhiều điểm hơn thắng</span>
+                            </label>
+                            <label class="combat-result-radio combat-result-radio--blue">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-winner" value="blue" />
+                                        <span class="ui-corner ui-corner--blue">Xanh</span>
+                                        <span class="combat-result-label">Góc Xanh</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Trọng tài chọn bên Xanh</span>
+                            </label>
+                            <label class="combat-result-radio combat-result-radio--red">
+                                <span class="combat-result-radio__top">
+                                    <span class="combat-result-radio__input-wrap">
+                                        <input type="radio" name="combat-winner" value="red" />
+                                        <span class="ui-corner ui-corner--red">Đỏ</span>
+                                        <span class="combat-result-label">Góc Đỏ</span>
+                                    </span>
+                                    <i class="bi bi-check-circle-fill combat-result-radio__check" aria-hidden="true"></i>
+                                </span>
+                                <span class="combat-result-desc">Trọng tài chọn bên Đỏ</span>
+                            </label>
+                        </div>
                     </div>
                 </section>
+
                 <!-- Submit Section -->
                 <section class="submit-section">
-                    <button class="submit-btn" id="submit-combat">Gửi kết quả hiệp đấu</button>
+                    <button type="button" class="vct-btn vct-btn--primary submit-btn" id="submit-combat">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                        Gửi kết quả hiệp đấu
+                    </button>
                 </section>
             </div>
 
-
             <!-- Performance Scoring -->
-            <div id="performance-scoring" class="tab-content">
-                <section class="performance-scoring" >
-                 
-                   
-                    <div class="performance-card" id="performance-scoring-card">
-                    
-                    </div>
-                   
-
+            <div id="performance-scoring" class="tab-content" role="tabpanel">
+                <section class="performance-scoring">
+                    <div class="performance-card" id="performance-scoring-card"></div>
 
                     <section class="submit-section">
-                        <button class="submit-btn" id="submit-performance">Gửi kết quả đánh giá</button>
+                        <button type="button" class="vct-btn vct-btn--primary submit-btn" id="submit-performance">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Gửi kết quả đánh giá
+                        </button>
                     </section>
-                    <!-- Video-->
+
+                    <!-- Video analysis -->
                     <div id="errorAnalysisView">
-                        <h3>Phân tích lỗi kỹ thuật </h3>
+                        <h3>Phân tích lỗi kỹ thuật</h3>
                         <div class="video-container vct-video-container">
                             <video id="performanceVideo" class="vct-video-player" width="100%" height="340" controls>
-                                <source src="duongdan.mp4">
+                                <source src="duongdan.mp4" />
                             </video>
                         </div>
                         <div class="video-controls">
-                            <button class="video-btn" type="button" id="playPauseBtn">▶️ Phát/Dừng</button>
-                            <button class="video-btn" type="button" id="slowMotionBtn">🐢 Chậm</button>
-                            <button class="video-btn" type="button" id="normalSpeedBtn">⏩ Bình thường</button>
-                            <button class="video-btn" type="button" id="perfUploadVideoBtn">⬆️ Up video</button>
-                            <input type="file" id="perfVideoFileInput" class="vct-hidden" accept="video/*">
+                            <button class="video-btn" type="button" id="playPauseBtn"><i class="bi bi-play-circle" aria-hidden="true"></i> Phát/Dừng</button>
+                            <button class="video-btn" type="button" id="slowMotionBtn"><i class="bi bi-speedometer2" aria-hidden="true"></i> Chậm 0.5x</button>
+                            <button class="video-btn" type="button" id="normalSpeedBtn"><i class="bi bi-fast-forward" aria-hidden="true"></i> Bình thường</button>
+                            <button class="video-btn" type="button" id="perfUploadVideoBtn"><i class="bi bi-upload" aria-hidden="true"></i> Tải video lên</button>
+                            <input type="file" id="perfVideoFileInput" class="vct-hidden" accept="video/*" />
                         </div>
-                      
-                      
                     </div>
-                   
                 </section>
             </div>
 
             <!-- Weapon Scoring -->
-            <div id="weapon-scoring" class="tab-content">
+            <div id="weapon-scoring" class="tab-content" role="tabpanel">
                 <section class="performance-scoring">
-                    <div class="performance-card" id="performance-weapon-scoring">
-                        
-                    </div>
+                    <div class="performance-card" id="performance-weapon-scoring"></div>
                     <section class="submit-section">
-                        <button class="submit-btn" id="submit-weapon">Gửi kết quả binh khí</button>
+                        <button type="button" class="vct-btn vct-btn--primary submit-btn" id="submit-weapon">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Gửi kết quả binh khí
+                        </button>
                     </section>
                 </section>
             </div>
 
             <!-- Team Scoring -->
-            <div id="team-scoring" class="tab-content">
+            <div id="team-scoring" class="tab-content" role="tabpanel">
                 <section class="performance-scoring">
-                    <div class="performance-card" id="performance-team-scoring">
-                        
-                    </div>
+                    <div class="performance-card" id="performance-team-scoring"></div>
                     <section class="submit-section">
-                        <button class="submit-btn" id="submit-team">Gửi kết quả đồng đội</button>
+                        <button type="button" class="vct-btn vct-btn--primary submit-btn" id="submit-team">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            Gửi kết quả đồng đội
+                        </button>
                     </section>
                 </section>
             </div>
         </div>
     </main>
 
-    <!-- Lịch thi đấu -->
-
-
     <!-- Kết quả -->
     <section class="main-section tab-main-section" id="ketqua-section">
-        <div class="section-header">Kết quả</div>
+        <h2 class="section-header">Kết quả</h2>
         <div class="section-body">
-            <ul>
+            <ul class="scoring-results-list">
                 <li>Đối kháng 60kg: Nguyễn Văn An - thắng</li>
-                <li> Nguyễn Quốc An - 9.40 điểm</li>
+                <li>Nguyễn Quốc An - 9.40 điểm</li>
             </ul>
         </div>
     </section>
 
     <!-- Quy định -->
     <section class="main-section tab-main-section" id="quydinh-section">
-        <div class="section-header">Quy định</div>
+        <h2 class="section-header">Quy định</h2>
         <div class="section-body rules-body">
             <div class="rule-card">
-                <div class="rule-icon">📜</div>
+                <div class="rule-icon" aria-hidden="true"><i class="bi bi-file-text"></i></div>
                 <div>
                     <h4>Quy định chung</h4>
                     <p>Giải Vô địch Võ cổ truyền được tổ chức theo các quy định của Liên đoàn Võ thuật Việt Nam. Tất cả vận động viên và huấn luyện viên phải tuân thủ nghiêm ngặt các quy định này.</p>
                 </div>
             </div>
             <div class="rule-card">
-                <div class="rule-icon">🎯</div>
+                <div class="rule-icon" aria-hidden="true"><i class="bi bi-bullseye"></i></div>
                 <div>
                     <h4>Tiêu chí chấm điểm</h4>
                     <ul>
-                        <li><b>Điểm kỹ thuật (60%)</b>: Đánh giá tính chính xác của các động tác, chuẩn xác về tư thế, thăng bằng và sự liên kết giữa các động tác.</li>
-                        <li><b>Điểm thể lực (40%)</b>: Đánh giá sức mạnh, tốc độ, độ dẻo dai và sự bền bỉ trong suốt quá trình biểu diễn.</li>
+                        <li><strong>Điểm kỹ thuật (60%)</strong>: Đánh giá tính chính xác của các động tác, chuẩn xác về tư thế, thăng bằng và sự liên kết giữa các động tác.</li>
+                        <li><strong>Điểm thể lực (40%)</strong>: Đánh giá sức mạnh, tốc độ, độ dẻo dai và sự bền bỉ trong suốt quá trình biểu diễn.</li>
                     </ul>
                 </div>
             </div>
             <div class="rule-card">
-                <div class="rule-icon">🥋</div>
+                <div class="rule-icon" aria-hidden="true"><i class="bi bi-trophy"></i></div>
                 <div>
                     <h4>Hình thức thi đấu</h4>
                     <ul>
-                        <li><b>Thi Quyền</b>: Vận động viên biểu diễn bài quyền trong thời gian từ 1 đến 3 phút. Mỗi VĐV sẽ được 5 giám khảo chấm điểm, lấy điểm trung bình sau khi loại bỏ điểm cao nhất và thấp nhất.</li>
-                        <li><b>Đối kháng</b>: Mỗi hiệp đấu kéo dài 2 phút, nghỉ giữa hiệp 1 phút. Thi đấu 3 hiệp, thắng 2/3 hiệp sẽ chiến thắng trận đấu.</li>
-                        <li><b>Biểu diễn đồng đội</b>: Đội thi phải có từ 6-10 vận động viên, thời gian biểu diễn từ 4-6 phút.</li>
+                        <li><strong>Thi Quyền</strong>: Vận động viên biểu diễn bài quyền trong thời gian từ 1 đến 3 phút. Mỗi VĐV sẽ được 5 giám khảo chấm điểm, lấy điểm trung bình sau khi loại bỏ điểm cao nhất và thấp nhất.</li>
+                        <li><strong>Đối kháng</strong>: Mỗi hiệp đấu kéo dài 2 phút, nghỉ giữa hiệp 1 phút. Thi đấu 3 hiệp, thắng 2/3 hiệp sẽ chiến thắng trận đấu.</li>
+                        <li><strong>Biểu diễn đồng đội</strong>: Đội thi phải có từ 6-10 vận động viên, thời gian biểu diễn từ 4-6 phút.</li>
                     </ul>
                 </div>
             </div>
             <div class="rule-card">
-                <div class="rule-icon">👕</div>
+                <div class="rule-icon" aria-hidden="true"><i class="bi bi-shield-check"></i></div>
                 <div>
                     <h4>Trang phục và dụng cụ</h4>
                     <p>Tất cả vận động viên phải mặc võ phục truyền thống đúng quy định. Đối với nội dung đối kháng, vận động viên phải sử dụng đầy đủ các dụng cụ bảo hộ theo quy định của ban tổ chức.</p>
                 </div>
             </div>
             <div class="rule-card">
-                <div class="rule-icon">⚖️</div>
+                <div class="rule-icon" aria-hidden="true"><i class="bi bi-exclamation-circle"></i></div>
                 <div>
                     <h4>Khiếu nại</h4>
-                    <p>Mọi khiếu nại phải được gửi bằng văn bản đến Ban Trọng tài trong vòng 30 phút sau khi công bố kết quả. Phí khiếu nại: <b>1.000.000 VNĐ</b>, sẽ được hoàn trả nếu khiếu nại được chấp nhận.</p>
+                    <p>Mọi khiếu nại phải được gửi bằng văn bản đến Ban Trọng tài trong vòng 30 phút sau khi công bố kết quả. Phí khiếu nại: <strong>1.000.000 VNĐ</strong>, sẽ được hoàn trả nếu khiếu nại được chấp nhận.</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Login Modal -->
-    <div id="login-modal" class="modal">
-        <div class="modal-content">
-            <h2>Đăng nhập</h2>
-            <form id="login-form">
-                <div class="form-group">
-                    <label for="username">Tên đăng nhập</label>
-                    <input type="text" id="username" name="username" required>
-                </div>
-                <div class="form-group">
-                    <label for="password">Mật khẩu</label>
-                    <input type="password" id="password" name="password" required>
-                </div>
-                <button type="submit" class="submit-btn">Đăng nhập</button>
-            </form>
-        </div>
-    </div>
-
     <script src="~/lib/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="~/js/ui-feedback.js" asp-append-version="true"></script>
     <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
+    <script src="~/js/hamxuly.js" asp-append-version="true"></script>
+    <script src="~/js/Hamxuly2.js" asp-append-version="true"></script>
+    <script src="~/js/Hamxuly3.js" asp-append-version="true"></script>
+    <script src="~/js/Chamdiem.js" asp-append-version="true"></script>
+    <script src="~/js/Truycapvaochamdiem.js" asp-append-version="true"></script>
+    <script src="~/js/Uploadvideo.js" asp-append-version="true"></script>
+    <script src="~/js/Hamxuly4.js" asp-append-version="true"></script>
+    <script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/live-score-publisher.js" asp-append-version="true"></script>
+    <script>
+        let blueParticipantId = "";
+        let redParticipantId = "";
+        let currentMatchId = "";
+        let TournamentId = "";
 
-    <br />
-  
-</body>
+        function renderTournamentResults(currentMatchId) {
+            fetch(`/ChamDiem/GetMatchesByTournament?tournamentId=${encodeURIComponent(currentMatchId)}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Không thể lấy dữ liệu kết quả');
+                    return response.json();
+                })
+                .then(matches => {
+                    const ul = document.querySelector('#ketqua-section ul');
+                    ul.innerHTML = ''; // Xóa kết quả cũ
 
-<script src="~/js/hamxuly.js"></script>
-<script src="~/js/Hamxuly2.js"></script>
-<script src="~/js/Hamxuly3.js"></script>
-<script src="~/js/Chamdiem.js" asp-append-version="true"></script>
-<script src="~/js/Truycapvaochamdiem.js" asp-append-version="true"></script>
-<script src="~/js/Uploadvideo.js"></script>
-<script src="~/js/Hamxuly4.js" asp-append-version="true"></script>
-<script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
-<script src="~/js/live-score-publisher.js" asp-append-version="true"></script>
-</html>
-
-<script>
-
-    let blueParticipantId = "";
-    let redParticipantId = "";
-    let currentMatchId = "";
-    let TournamentId = "";
-
-       function renderTournamentResults(currentMatchId) {
-        fetch(`/ChamDiem/GetMatchesByTournament?tournamentId=${encodeURIComponent(currentMatchId)}`)
-            .then(response => {
-                if (!response.ok) throw new Error('Không thể lấy dữ liệu kết quả');
-                return response.json();
-            })
-            .then(matches => {
-                const ul = document.querySelector('#ketqua-section ul');
-                ul.innerHTML = ''; // Xóa kết quả cũ
-
-                if (!matches || matches.length === 0) {
-                    ul.innerHTML = '<li>Chưa có kết quả nào.</li>';
-                    return;
-                }
-
-                matches.forEach(match => {
-                    let li = document.createElement('li');
-                    if (match.LoaiHinhThiDau === 'Đối Kháng') {
-                        li.textContent = `${match.LoaiHinhThiDau} ${match.Hangcan}: ${match.WinnerName} ${match.kq === 1 ? 'Thắng' : 'Thua'}`;
+                    if (!matches || matches.length === 0) {
+                        ul.innerHTML = '<li>Chưa có kết quả nào.</li>';
+                        return;
                     }
-                    else {
-                       li.textContent = `${match.LoaiHinhThiDau} ${match.Hangcan}
-                           <br />   <li> ${match.Socre.participant.name} - ${match.Socre.Diem} điểm</li>
-                       `;
-                    }
-                    ul.appendChild(li);
+
+                    matches.forEach(match => {
+                        let li = document.createElement('li');
+                        if (match.LoaiHinhThiDau === 'Đối Kháng') {
+                            li.textContent = `${match.LoaiHinhThiDau} ${match.Hangcan}: ${match.WinnerName} ${match.kq === 1 ? 'Thắng' : 'Thua'}`;
+                        }
+                        else {
+                            li.textContent = `${match.LoaiHinhThiDau} ${match.Hangcan}
+                               <br />   <li> ${match.Socre.participant.name} - ${match.Socre.Diem} điểm</li>
+                           `;
+                        }
+                        ul.appendChild(li);
+                    });
+                })
+                .catch(error => {
+                    const ul = document.querySelector('#ketqua-section ul');
+                    ul.innerHTML = `<li>Lỗi khi lấy kết quả: ${error.message}</li>`;
                 });
-            })
-            .catch(error => {
-                const ul = document.querySelector('#ketqua-section ul');
-                ul.innerHTML = `<li>Lỗi khi lấy kết quả: ${error.message}</li>`;
-            });
-    }
+        }
 
-    // Gọi hàm khi trang tải xong 
-    document.addEventListener('DOMContentLoaded', function() {
-        renderTournamentResults(currentMatchId);
-    });
-
-</script>
+        // Gọi hàm khi trang tải xong
+        document.addEventListener('DOMContentLoaded', function () {
+            renderTournamentResults(currentMatchId);
+        });
+    </script>
+</body>
+</html>
