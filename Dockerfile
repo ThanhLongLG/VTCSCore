@@ -1,11 +1,11 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY BaoCaoDACS/BaoCaoDACS.csproj BaoCaoDACS/
 RUN dotnet restore BaoCaoDACS/BaoCaoDACS.csproj
 COPY BaoCaoDACS/ BaoCaoDACS/
 RUN dotnet publish BaoCaoDACS/BaoCaoDACS.csproj -c Release --no-restore -o /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/ ./
 RUN mkdir -p wwwroot/images && chown app:app wwwroot/images
