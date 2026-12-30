@@ -62,8 +62,10 @@ public class ScheduleServiceTests : IDisposable
     {
         public int Calls { get; private set; }
 
-        public Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime date)
-            => Task.FromResult(userId == "An" ? 1500f : 1400f);
+        public Task<IReadOnlyDictionary<(string UserId, int TournamentId), TournamentRanking>> GetRankingsAsync(
+            IEnumerable<(string? UserId, int? TournamentId)> keys)
+            => Task.FromResult<IReadOnlyDictionary<(string, int), TournamentRanking>>(
+                new Dictionary<(string, int), TournamentRanking>());
 
         public float PredictWinRate(MatchTrainingSample input)
         {

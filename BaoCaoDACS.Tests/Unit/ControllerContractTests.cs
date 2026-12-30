@@ -47,8 +47,14 @@ public class ControllerContracts : IDisposable
 
     private sealed class Ratings : IMatchPredictionService
     {
-        public Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime date)
-            => Task.FromResult(userId == "An" ? 1500f : 1400f);
+        public Task<IReadOnlyDictionary<(string UserId, int TournamentId), TournamentRanking>> GetRankingsAsync(
+            IEnumerable<(string? UserId, int? TournamentId)> keys)
+            => Task.FromResult<IReadOnlyDictionary<(string, int), TournamentRanking>>(
+                new Dictionary<(string, int), TournamentRanking>
+                {
+                    [("An", 1)] = new() { Rating = 1500, UpdatedAt = DateTime.MinValue },
+                    [("Binh", 1)] = new() { Rating = 1400, UpdatedAt = DateTime.MinValue }
+                });
 
         public float PredictWinRate(MatchTrainingSample input) => input.RatingDiff > 0 ? 75f : 25f;
     }
@@ -56,7 +62,7 @@ public class ControllerContracts : IDisposable
     [Fact]
     public async Task Schedule_maps_prediction_for_first_player_by_id_even_when_inserted_last()
     {
-        AddMatch("final", "Binh", "An");
+        AddMatch("final", "Binh", "An").TournamentID = 1;
         await db.SaveChangesAsync();
         var home = new HomeController(NullLogger<HomeController>.Instance, null!, null!,
             new ScheduleService(db, new Ratings()), null!, null!);
