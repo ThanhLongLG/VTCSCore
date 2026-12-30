@@ -6,7 +6,7 @@ namespace BaoCaoDACS.Models
     public class Match
     {
         [Key]
-        public string MatchId { get; set; } = "TD_" + DateTime.Now.ToString("yyyyMMdd") + "_" + Guid.NewGuid().ToString().Substring(0, 4).ToUpper();
+        public string MatchId { get; set; } = "TD_" + DateTime.Now.ToString("yyyyMMdd") + "_" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
         [Required]
         public string Vongdau  { get; set; }
         [Required]
@@ -22,6 +22,9 @@ namespace BaoCaoDACS.Models
         public Guid? BracketId { get; set; }
         public string? BlueSourceMatchId { get; set; }
         public string? RedSourceMatchId { get; set; }
+        // Set only for matches created by the tournament planner.
+        public int? DurationMinutes { get; set; }
+        public int? RestMinutes { get; set; }
         [Required]
         public DateTime Date { get; set; }
 

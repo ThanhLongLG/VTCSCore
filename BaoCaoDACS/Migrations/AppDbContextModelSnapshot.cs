@@ -131,6 +131,9 @@ namespace BaoCaoDACS.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("int");
+
                     b.Property<bool>("EloProcessed")
                         .HasColumnType("bit");
 
@@ -143,6 +146,9 @@ namespace BaoCaoDACS.Migrations
 
                     b.Property<string>("RedSourceMatchId")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("RestMinutes")
+                        .HasColumnType("int");
 
                     b.Property<string>("SanDau")
                         .IsRequired()

@@ -10,6 +10,14 @@
         "Cancelled" => "Đã hủy",
         _ => tournament.Status
     };
+    string VenueLabel(string? venue)
+    {
+        var text = venue?.Trim() ?? "";
+        return text.StartsWith("Sàn", StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith("Sân", StringComparison.OrdinalIgnoreCase)
+            ? text
+            : $"Sàn {text}";
+    }
 }
 <link href="~/css/Tournament.css" rel="stylesheet" asp-append-version="true" />
 
@@ -39,7 +47,7 @@
                         {
                             <li>
                                 <article class="vct-bracket__match">
-                                    <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : $"Sàn {match.Venue}")</div>
+                                    <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : VenueLabel(match.Venue))</div>
                                     @foreach (var (corner, side, label) in new[] { (match.Blue, "blue", "Xanh"), (match.Red, "red", "Đỏ") })
                                     {
                                         <div class="vct-bracket__corner vct-bracket__corner--@side @(corner.Won ? "is-winner" : "") @(corner.IsDecided ? "" : "is-open")">

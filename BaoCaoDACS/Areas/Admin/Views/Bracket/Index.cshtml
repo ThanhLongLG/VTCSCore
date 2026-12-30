@@ -11,11 +11,17 @@
 }
 
 <main class="bracket-page">
-    <header class="bracket-hero">
-        <div>
-            <p class="bracket-eyebrow"><i class="bi bi-diagram-3"></i> Tournament control</p>
+    <header class="bracket-hero plan-hero">
+        <div class="plan-hero__content">
+            <p class="bracket-eyebrow"><i class="bi bi-diagram-3" aria-hidden="true"></i> Tournament control</p>
             <h1>Tạo sơ đồ thi đấu</h1>
             <p>Chọn danh sách vận động viên, thể thức và lịch vận hành trước khi tạo trận.</p>
+            <div class="plan-hero__actions">
+                <a class="plan-hero-link" asp-action="Plan" asp-route-tournamentId="@Model.Request.TournamentId">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <span>Lập lịch toàn giải</span>
+                </a>
+            </div>
         </div>
         <span class="bracket-hero__mark" aria-hidden="true">V</span>
     </header>

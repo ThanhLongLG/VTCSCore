@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRankingService, EFRankingService>();
         services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();
         services.AddScoped<IMatchCreationService, MatchCreationService>();
+        services.AddScoped<ITournamentPlanService, TournamentPlanService>();
         services.AddScoped<IBracketPreviewService, BracketPreviewService>();
         services.AddScoped<IBracketGenerationService, BracketGenerationService>();
         services.AddScoped<IBracketProgressionService, BracketProgressionService>();

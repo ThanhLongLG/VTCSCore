@@ -57,7 +57,7 @@
 
                         // Thời gian thi đấu
                         var startTime = match.Date;
-                        var endTime = match.Date.AddMinutes(30);
+                        var endTime = match.Date.AddMinutes(match.DurationMinutes ?? 30);
 
                         // Trạng thái (tùy bạn map lại theo trangthai)
                         string statusText;
