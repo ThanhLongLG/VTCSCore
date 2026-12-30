@@ -2,75 +2,116 @@
     ViewData["Title"] = "Kết quả thanh toán";
     var hasMessage = ViewBag.Message != null;
     var isSuccessful = ViewBag.Message == "Thanh toán thành công!";
+    var iconClass = isSuccessful
+        ? "payment-result__icon--success"
+        : hasMessage
+            ? "payment-result__icon--danger"
+            : string.Empty;
+    var iconGlyph = isSuccessful
+        ? "bi-check2-circle"
+        : hasMessage
+            ? "bi-x-circle"
+            : "bi-receipt";
+    var hasReceipt = ViewBag.Amount != null
+        || ViewBag.OrderInfo != null
+        || ViewBag.BankCode != null
+        || ViewBag.PayDate != null
+        || ViewBag.TxnRef != null;
 }
 
-<link href="~/css/Payment.css" rel="stylesheet" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/payment.css" asp-append-version="true" />
+}
 
-<section class="vct-payment-page vct-payment-status-page" aria-labelledby="payment-status-title">
-    <article class="vct-payment-status @(isSuccessful ? "vct-payment-status--success" : hasMessage ? "vct-payment-status--failed" : "vct-payment-status--empty")">
-        <span class="vct-payment-status__icon" aria-hidden="true">
-            <i class="bi @(isSuccessful ? "bi-check2-circle" : hasMessage ? "bi-x-circle" : "bi-receipt")"></i>
-        </span>
+<section class="payment-page payment-result-wrap" aria-labelledby="payment-status-title">
+    <article class="vct-panel">
+        <div class="vct-panel__body payment-result__body">
+            <span class="payment-result__icon @iconClass" aria-hidden="true">
+                <i class="bi @iconGlyph"></i>
+            </span>
 
-        @if (hasMessage)
-        {
-            <div class="vct-page-kicker">Kết quả giao dịch</div>
-            <h1 id="payment-status-title">@ViewBag.Message</h1>
-
-            @if (isSuccessful)
+            @if (hasMessage)
             {
-                <p>Khoản thanh toán của bạn đã được hệ thống ghi nhận.</p>
+                <p class="ui-page-header__kicker">Kết quả giao dịch</p>
+                <h1 id="payment-status-title" class="payment-result__title">@ViewBag.Message</h1>
+                <p class="payment-result__message">
+                    @(isSuccessful
+                        ? "Khoản lệ phí của bạn đã được hệ thống xác nhận và ghi nhận vào hồ sơ đăng ký."
+                        : "Giao dịch chưa hoàn tất. Bạn có thể quay lại trang thanh toán để chọn phương thức khác.")
+                </p>
+
+                @if (hasReceipt)
+                {
+                    <dl class="payment-receipt">
+                        @if (ViewBag.Amount != null)
+                        {
+                            <div class="payment-receipt__row">
+                                <dt>Số tiền</dt>
+                                <dd class="ui-num">@String.Format("{0:N0}", Convert.ToInt64(ViewBag.Amount)) VNĐ</dd>
+                            </div>
+                        }
+                        @if (ViewBag.OrderInfo != null)
+                        {
+                            <div class="payment-receipt__row">
+                                <dt>Nội dung</dt>
+                                <dd>@ViewBag.OrderInfo</dd>
+                            </div>
+                        }
+                        @if (ViewBag.BankCode != null)
+                        {
+                            <div class="payment-receipt__row">
+                                <dt>Ngân hàng</dt>
+                                <dd>@ViewBag.BankCode</dd>
+                            </div>
+                        }
+                        @if (ViewBag.PayDate != null)
+                        {
+                            <div class="payment-receipt__row">
+                                <dt>Thời gian</dt>
+                                <dd>@ViewBag.PayDate</dd>
+                            </div>
+                        }
+                        @if (ViewBag.TxnRef != null)
+                        {
+                            <div class="payment-receipt__row">
+                                <dt>Mã giao dịch</dt>
+                                <dd>@ViewBag.TxnRef</dd>
+                            </div>
+                        }
+                    </dl>
+                }
             }
             else
             {
-                <p>Giao dịch chưa hoàn tất. Bạn có thể quay lại và thử phương thức khác.</p>
+                <p class="ui-page-header__kicker">Thông tin giao dịch</p>
+                <h1 id="payment-status-title" class="payment-result__title">Chưa có dữ liệu thanh toán</h1>
+                <p class="payment-result__message">Hệ thống không nhận được thông tin giao dịch để hiển thị.</p>
             }
 
-            @if (ViewBag.Amount != null || ViewBag.OrderInfo != null || ViewBag.BankCode != null || ViewBag.PayDate != null || ViewBag.TxnRef != null)
-            {
-                <dl class="vct-payment-receipt">
-                    @if (ViewBag.Amount != null)
-                    {
-                        <div><dt>Số tiền</dt><dd>@String.Format("{0:N0}", Convert.ToInt64(ViewBag.Amount)) VNĐ</dd></div>
-                    }
-                    @if (ViewBag.OrderInfo != null)
-                    {
-                        <div><dt>Nội dung</dt><dd>@ViewBag.OrderInfo</dd></div>
-                    }
-                    @if (ViewBag.BankCode != null)
-                    {
-                        <div><dt>Ngân hàng</dt><dd>@ViewBag.BankCode</dd></div>
-                    }
-                    @if (ViewBag.PayDate != null)
-                    {
-                        <div><dt>Thời gian</dt><dd>@ViewBag.PayDate</dd></div>
-                    }
-                    @if (ViewBag.TxnRef != null)
-                    {
-                        <div><dt>Mã giao dịch</dt><dd>@ViewBag.TxnRef</dd></div>
-                    }
-                </dl>
-            }
-        }
-        else
-        {
-            <div class="vct-page-kicker">Thông tin giao dịch</div>
-            <h1 id="payment-status-title">Chưa có dữ liệu thanh toán</h1>
-            <p>Hệ thống không nhận được thông tin giao dịch để hiển thị.</p>
-        }
+            <div class="payment-result__actions">
+                @if (isSuccessful)
+                {
+                    <a class="vct-btn vct-btn--primary" asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-house" aria-hidden="true"></i>
+                        Về trang chủ
+                    </a>
+                }
+                else
+                {
+                    <a class="vct-btn vct-btn--primary" asp-controller="Home" asp-action="ThanhToan">
+                        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                        Thử lại
+                    </a>
+                }
+            </div>
 
-        <div class="vct-payment-status__actions">
             @if (!isSuccessful)
             {
-                <a class="vct-payment-secondary" asp-controller="Home" asp-action="ThanhToan">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                    Thử lại
+                <a class="payment-back-link" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    Về trang chủ
                 </a>
             }
-            <a class="vct-payment-primary" asp-controller="Home" asp-action="Index">
-                <i class="bi bi-house" aria-hidden="true"></i>
-                Về trang chủ
-            </a>
         </div>
     </article>
 </section>

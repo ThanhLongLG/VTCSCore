@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITranDaureponsitory, EFTrandaureponsitory>();
         services.Configure<MomoOptionModel>(configuration.GetSection("MomoAPI"));
         services.AddScoped<ITournamentRegistrationService, TournamentRegistrationService>();
+        services.AddScoped<IHomePageService, HomePageService>();
         services.AddScoped<IScheduleService, ScheduleService>();
         services.AddScoped<ITournamentDetailsService, TournamentDetailsService>();
         services.AddScoped<IParticipantProfileService, ParticipantProfileService>();

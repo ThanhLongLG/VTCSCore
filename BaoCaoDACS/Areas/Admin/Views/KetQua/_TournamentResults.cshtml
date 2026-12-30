@@ -2,42 +2,112 @@
 
 @if (Model.Count == 0)
 {
-    <div class="p-4 text-center vct-text-muted">
+    <div class="admin-group__state">
         Không có kết quả trong nhóm này.
     </div>
 }
 else
 {
-    <div class="table-responsive result-tournament-group__body">
-        <table class="table table-striped table-hover mb-0">
+    <div class="ui-table-wrap result-tournament-group__body">
+        <table class="ui-table">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Người tham gia</th>
+                    <th class="ui-num">ID</th>
+                    <th>Vận động viên</th>
                     <th>Trận đấu</th>
                     <th>Loại hình</th>
-                    <th>Mã trận</th>
-                    <th>Điểm</th>
+                    <th class="ui-num">Điểm</th>
                     <th>Kết quả</th>
-                    <th class="vct-action-column">Thao tác</th>
+                    <th class="admin-col-actions">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var item in Model)
                 {
+                    var isWinner = item.Kq == 1;
+                    var resultLabel = !string.IsNullOrWhiteSpace(item.KietQua)
+                        ? item.KietQua
+                        : item.Kq switch
+                        {
+                            1 => "Thắng",
+                            0 => "Thua",
+                            2 => "Hòa",
+                            _ => "Chưa xác định"
+                        };
+                    var statusClass = item.Kq switch
+                    {
+                        1 => "ui-status--done",
+                        0 => "ui-status--cancelled",
+                        2 => "ui-status--pending",
+                        _ => ""
+                    };
+
                     <tr>
-                        <td>@item.ScoreId</td>
-                        <td>@(item.participant?.FullName ?? "N/A")</td>
-                        <td>@(item.match?.Vongdau ?? "N/A")</td>
-                        <td>@(item.match?.LoaiHinhThiDau?.Name ?? "N/A")</td>
-                        <td>@(item.match?.MatchId ?? "N/A")</td>
-                        <td class="vct-mono-value">@item.Diem</td>
-                        <td>@item.KietQua</td>
-                        <td class="vct-action-column">
+                        <td class="ui-num">#@item.ScoreId</td>
+                        <td>
+                            <div class="admin-cell-stack">
+                                @if (isWinner)
+                                {
+                                    <span class="admin-winner-name">
+                                        <i class="bi bi-trophy-fill admin-winner-icon" aria-hidden="true"></i>
+                                        <span>@(item.participant?.FullName ?? "Chưa xác định")</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="admin-cell-title">@(item.participant?.FullName ?? "Chưa xác định")</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(item.participant?.Club))
+                                {
+                                    <span class="admin-cell-sub">@item.participant.Club</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="admin-cell-stack">
+                                <span class="admin-cell-title admin-mono">@(item.match?.MatchId ?? "—")</span>
+                                @if (!string.IsNullOrWhiteSpace(item.match?.Vongdau))
+                                {
+                                    <span class="admin-cell-sub">@item.match.Vongdau</span>
+                                }
+                            </div>
+                        </td>
+                        <td>@(item.match?.LoaiHinhThiDau?.Name ?? "—")</td>
+                        <td class="ui-num @(isWinner ? "admin-score--winner" : "")">
+                            @(item.Diem.HasValue ? item.Diem.Value.ToString("0.##") : "—")
+                        </td>
+                        <td>
+                            <span class="ui-status @statusClass">
+                                @if (isWinner)
+                                {
+                                    <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                                }
+                                @resultLabel
+                            </span>
+                        </td>
+                        <td class="admin-col-actions">
                             <div class="vct-actions" role="group" aria-label="Thao tác với kết quả @item.ScoreId">
-                                <a asp-action="Display" asp-route-id="@item.ScoreId" class="vct-icon-btn vct-icon-btn--view" title="Xem chi tiết" aria-label="Xem chi tiết kết quả @item.ScoreId"><i class="bi bi-eye"></i></a>
-                                <a asp-action="Update" asp-route-id="@item.ScoreId" class="vct-icon-btn vct-icon-btn--edit" title="Chỉnh sửa" aria-label="Chỉnh sửa kết quả @item.ScoreId"><i class="bi bi-pencil"></i></a>
-                                <a asp-action="Delete" asp-route-id="@item.ScoreId" class="vct-icon-btn vct-icon-btn--delete" title="Xóa" aria-label="Xóa kết quả @item.ScoreId"><i class="bi bi-trash"></i></a>
+                                <a asp-action="Display"
+                                   asp-route-id="@item.ScoreId"
+                                   class="vct-icon-btn vct-icon-btn--view"
+                                   title="Xem"
+                                   aria-label="Xem kết quả @item.ScoreId">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </a>
+                                <a asp-action="Update"
+                                   asp-route-id="@item.ScoreId"
+                                   class="vct-icon-btn vct-icon-btn--edit"
+                                   title="Sửa"
+                                   aria-label="Sửa kết quả @item.ScoreId">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </a>
+                                <a asp-action="Delete"
+                                   asp-route-id="@item.ScoreId"
+                                   class="vct-icon-btn vct-icon-btn--delete"
+                                   title="Xóa"
+                                   aria-label="Xóa kết quả @item.ScoreId">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>

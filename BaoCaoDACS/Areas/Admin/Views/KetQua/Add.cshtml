@@ -1,209 +1,130 @@
 ﻿@model BaoCaoDACS.Models.Socre
 @{
-    ViewData["Title"] = "Thêm Kết Quả Mới";
+    ViewData["Title"] = "Thêm kết quả mới";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
+    var tournaments = ViewBag.Tournaments as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var matches = ViewBag.Matches as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var participants = ViewBag.Participants as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
 }
 
-<head>
-    <link href="~/css/admin.css" rel="stylesheet" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
 
-        <link href="~/css/site.css" rel="stylesheet" />
-   
-</head>
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-controller="KetQua" asp-action="Index">Kết quả</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Thêm mới</li>
+    </ol>
+</nav>
 
-<div class="container-fluid py-4">
-    <nav class="mt-2 mb-4" aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active text-white">Danh sách Kết Quả</li>
-        </ol>
-    </nav>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Thêm kết quả mới</h1>
+        <p class="ui-page-header__subtitle">Chọn trận đấu, vận động viên và nhập điểm số hoặc kết quả thi đấu.</p>
+    </div>
+</header>
 
-    <div class="row">
-        <div class="col-12 col-md-10 col-lg-8 mx-auto">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-trophy me-2"></i>Thêm kết quả mới
-                    </h5>
+<section class="vct-panel admin-form-panel">
+    <form asp-action="Add" method="post" class="needs-validation" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="firstParticipantId" value="@ViewBag.FirstParticipantId" />
+        <input type="hidden" id="matchId" value="@ViewBag.MatchId" />
+
+        <div class="vct-panel__body">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                    <div>
+                        <ul class="admin-validation-list">
+                            @foreach (var modelError in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@modelError.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
                 </div>
-                <div class="card-body p-4">
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach (var modelError in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                                {
-                                    <li>@modelError.ErrorMessage</li>
-                                }
-                            </ul>
-                        </div>
-                    }
-                    <form asp-action="Add" method="post">
-                        <div class="form-group">
-                            <label>Giải Đấu</label>
-                            <select id="TournamentId" class="form-control">
-                                <option value="">-- Chọn giải đấu --</option>
-                                @foreach (var item in ViewBag.Tournaments as IEnumerable<SelectListItem>)
-                                {
-                                    <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Trận đấu</label>
-                            <select asp-for="MatchId" id="MatchId" class="form-control">
-                                <option value="">-- Chọn trận đấu --</option>
-                                @foreach (var item in ViewBag.Matches as IEnumerable<SelectListItem>)
-                                {
-                                    <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                                }
-                            </select>
-                        </div>
+            }
 
-                        <div class="form-group">
-                            <label>Vận động viên</label>
-                            <select asp-for="ParticipantId" id="ParticipantId" class="form-control">
-                                <option value="">-- Chọn vận động viên --</option>
-                                @foreach (var item in ViewBag.Participants as IEnumerable<SelectListItem>)
-                                {
-                                    <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                                }
-                            </select>
+            <div class="admin-form-grid">
+                <div class="ui-field">
+                    <label for="TournamentId" class="ui-label">Giải đấu</label>
+                    <select id="TournamentId" class="ui-select form-select">
+                        <option value="">-- Chọn giải đấu --</option>
+                        @foreach (var item in tournaments)
+                        {
+                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                        }
+                    </select>
+                    <span class="ui-help">Chọn giải đấu để lọc danh sách trận đấu và vận động viên.</span>
+                </div>
 
-                        </div>
-                        <div class="mt-3 vct-hidden" id="suggestBox">
-                            <label class="form-label fw-bold">Gợi ý đối thủ phù hợp</label>
-                            <div class="list-group" id="suggestList"></div>
-                            <small class="text-muted d-block mt-2" id="suggestHint"></small>
-                        </div>
+                <div class="ui-field">
+                    <label asp-for="MatchId" class="ui-label">Trận đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="MatchId" id="MatchId" class="ui-select form-select" required>
+                        <option value="">-- Chọn trận đấu --</option>
+                        @foreach (var item in matches)
+                        {
+                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="MatchId" class="ui-error"></span>
+                </div>
 
-                        <input type="hidden" id="firstParticipantId" value="@ViewBag.FirstParticipantId" />
-                        <input type="hidden" id="matchId" value="@ViewBag.MatchId" />
+                <div class="ui-field admin-form-field--full">
+                    <label asp-for="ParticipantId" class="ui-label">Vận động viên <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="ParticipantId" id="ParticipantId" class="ui-select form-select" required>
+                        <option value="">-- Chọn vận động viên --</option>
+                        @foreach (var item in participants)
+                        {
+                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ParticipantId" class="ui-error"></span>
+                </div>
 
+                <div class="admin-form-field--full admin-suggest-box" id="suggestBox" hidden>
+                    <div class="ui-label">Gợi ý đối thủ phù hợp</div>
+                    <div class="list-group admin-suggest-list" id="suggestList"></div>
+                    <span class="ui-help d-block mt-2" id="suggestHint"></span>
+                </div>
 
-                      
-                        <div class="form-group">
-                            <label asp-for="Diem">Điểm</label>
-                            <input asp-for="Diem" class="form-control" />
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="KietQua">Kết quả</label>
-                            <input asp-for="KietQua" class="form-control" />
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="Kq">Kết quả bằng số với 1 là thắng 0 là thua</label>
-                            <input asp-for="Kq" class="form-control" />
-                        </div>
+                <div class="ui-field">
+                    <label asp-for="Diem" class="ui-label">Điểm số</label>
+                    <input asp-for="Diem" class="ui-input form-control" placeholder="Nhập điểm số" />
+                    <span asp-validation-for="Diem" class="ui-error"></span>
+                </div>
 
-                        <button type="submit" class="btn btn-primary">Thêm Điểm Số</button>
-                    </form>
-                  
-                   
+                <div class="ui-field">
+                    <label asp-for="KietQua" class="ui-label">Kết quả chi tiết</label>
+                    <input asp-for="KietQua" class="ui-input form-control" placeholder="Ví dụ: Thắng điểm, Thắng K.O..." />
+                    <span asp-validation-for="KietQua" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field admin-form-field--full">
+                    <label asp-for="Kq" class="ui-label">Kết quả bằng số</label>
+                    <input asp-for="Kq" class="ui-input form-control" placeholder="Nhập 1 nếu thắng, 0 nếu thua" />
+                    <span class="ui-help">Quy ước: 1 là thắng, 0 là thua (để trống nếu chưa xác định).</span>
+                    <span asp-validation-for="Kq" class="ui-error"></span>
                 </div>
             </div>
         </div>
-    </div>
-</div>
+
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--primary">
+                <i class="bi bi-check2" aria-hidden="true"></i>
+                <span>Thêm điểm số</span>
+            </button>
+        </div>
+    </form>
+</section>
 
 @section Scripts {
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
-    <script>
-
-          $("#TournamentId").change(function () {
-            var tid = $(this).val();
-            $('#MatchId').load('/Admin/KetQua/GetMatchesByTournament?tournamentId=' + tid, function () {
-                if ($('#MatchId option').length === 0) {
-                    $('#MatchId').append('<option value="">-- Giải đấu này chưa có trận đấu --</option>');
-                }
-            });
-            $("#ParticipantId").load('/Admin/KetQua/GetParticipantsByTournament?tournamentId=' + tid,function () {
-                if ($('#ParticipantId option').length === 0) {
-                    $('#ParticipantId').append('<option value="">-- Chưa Có người tham gia --</option>');
-                }
-              });
-        });
- 
-        (() => {
-            'use strict'
-            const forms = document.querySelectorAll('.needs-validation')
-
-            Array.from(forms).forEach(form => {
-                form.addEventListener('submit', event => {
-                    if (!form.checkValidity()) {
-                        event.preventDefault()
-                        event.stopPropagation()
-                    }
-
-                    form.classList.add('was-validated')
-                }, false)
-            })
-        })()
-
-
-        //goi y ket qua
-                    document.addEventListener("DOMContentLoaded", async () => {
-            const firstId = document.getElementById("firstParticipantId")?.value;
-            const matchId = document.getElementById("matchId")?.value;
-
-            // Chỉ gợi ý khi đã có VĐV #1
-            if (!firstId || !matchId) return;
-
-            const box = document.getElementById("suggestBox");
-            const list = document.getElementById("suggestList");
-            const hint = document.getElementById("suggestHint");
-
-            try {
-                const url = `/Admin/KetQua/SuggestSecondParticipant?matchId=${encodeURIComponent(matchId)}&firstParticipantId=${encodeURIComponent(firstId)}&take=8`;
-                const res = await fetch(url);
-
-                if (!res.ok) throw new Error("Không tải được gợi ý đối thủ");
-                const data = await res.json();
-
-                if (!data || data.length === 0) {
-                    hint.textContent = "Không có đối thủ phù hợp (hoặc giải chỉ có 1 người).";
-                    box.style.display = "block";
-                    return;
-                }
-
-                // Render danh sách gợi ý
-                list.innerHTML = data.map(x => `
-                    <button type="button" class="list-group-item list-group-item-action"
-                            data-id="${escapeHtml(x.participantId)}">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <div class="fw-semibold">${escapeHtml(x.fullName)} (${escapeHtml(x.club)})</div>
-                                <small class="text-muted">
-                                    Elo: ${x.rating} • Kg: ${x.canNang ?? ""} • Cm: ${x.chieuCao ?? ""} • Tuổi: ${x.tuoi ?? ""}
-                                </small>
-                            </div>
-                            <small class="text-muted">${(x.matchScore ?? 0).toFixed(2)}</small>
-                        </div>
-                        <small class="text-muted">${escapeHtml(x.reason)}</small>
-                    </button>
-                `).join("");
-
-                box.style.display = "block";
-
-                // Khi click 1 gợi ý -> auto chọn vào dropdown ParticipantId
-                list.querySelectorAll("button[data-id]").forEach(btn => {
-                    btn.addEventListener("click", () => {
-                        const pid = btn.getAttribute("data-id");
-                        const select = document.querySelector("select[name='ParticipantId'], #ParticipantId");
-                        if (select) {
-                            select.value = pid;
-                            select.dispatchEvent(new Event("change"));
-                        }
-                    });
-                });
-
-            } catch (e) {
-                console.error(e);
-                hint.textContent = "Có lỗi khi tải gợi ý.";
-                box.style.display = "block";
-            }
-        });
-    </script>
+    <script src="~/js/admin-matches.js" asp-append-version="true"></script>
 }

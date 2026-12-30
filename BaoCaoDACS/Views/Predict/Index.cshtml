@@ -1,85 +1,78 @@
+@using System.Globalization
 @model BaoCaoDACS.Models.PredictMatchViewModel
 
 @{
     ViewData["Title"] = "Dự đoán kết quả";
     var fighterAProbability = Math.Clamp(Model.FighterAProbPercent ?? 0, 0, 100);
     var fighterBProbability = Math.Clamp(Model.FighterBProbPercent ?? 0, 0, 100);
+    var fighterAWidth = fighterAProbability.ToString("0.##", CultureInfo.InvariantCulture);
+    var fighterBWidth = fighterBProbability.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-<link href="~/css/Predict.css" rel="stylesheet" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/predict.css" asp-append-version="true" />
+}
 
-<section class="vct-predict-page" aria-labelledby="predict-page-title">
-    <div class="vct-predict-heading">
-        <div>
-            <div class="vct-page-kicker">Phân tích bằng AI</div>
-            <h1 id="predict-page-title">Dự đoán kết quả</h1>
-            <p>Chọn giải đấu và trận đấu để xem khả năng chiến thắng của từng võ sĩ.</p>
+<section class="predict-page" aria-labelledby="predict-page-title">
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">Dự đoán kết quả</li>
+        </ol>
+    </nav>
+
+    <div class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <p class="ui-page-header__kicker">Phân tích trận đấu</p>
+            <h1 id="predict-page-title" class="ui-page-header__title">Dự đoán kết quả</h1>
+            <p class="ui-page-header__subtitle">Chọn giải đấu và trận đấu để xem ước tính xác suất chiến thắng giữa hai góc thi đấu.</p>
         </div>
-        <span class="vct-predict-badge"><i class="bi bi-cpu" aria-hidden="true"></i> ML.NET</span>
     </div>
 
-    <div class="vct-predict-layout">
-        <form class="vct-predict-card" asp-controller="Predict" asp-action="Index" method="get">
-            <div class="vct-predict-card__header">
-                <span class="vct-seal" aria-hidden="true"><i class="bi bi-stars"></i></span>
-                <div>
-                    <h2>Chọn trận đấu</h2>
-                    <p>Dữ liệu trận đấu sẽ được đưa vào mô hình dự đoán.</p>
-                </div>
+    <div class="predict-layout">
+        <form class="vct-panel" asp-controller="Predict" asp-action="Index" method="get">
+            <div class="vct-panel__header">
+                <h2>Chọn trận đấu</h2>
             </div>
 
-            <div class="vct-predict-card__body">
-                <div class="vct-predict-step">
-                    <span class="vct-predict-step__number">01</span>
-                    <div class="vct-predict-field">
-                        <label asp-for="SelectedTournamentId">Giải đấu</label>
-                        <div class="vct-predict-select">
-                            <i class="bi bi-trophy" aria-hidden="true"></i>
-                            <select asp-for="SelectedTournamentId"
-                                    asp-items="Model.Tournaments"
-                                    id="tournamentSelect"
-                                    name="tournamentId"
-                                    required>
-                                <option value="">Chọn một giải đấu</option>
-                            </select>
-                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                        </div>
-                    </div>
+            <div class="vct-panel__body predict-form">
+                <div class="ui-field">
+                    <label for="tournamentSelect" class="ui-label">Giải đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="SelectedTournamentId"
+                            asp-items="Model.Tournaments"
+                            id="tournamentSelect"
+                            name="tournamentId"
+                            class="ui-select form-select"
+                            required>
+                        <option value="">Chọn một giải đấu</option>
+                    </select>
                 </div>
 
-                <div class="vct-predict-divider" aria-hidden="true"></div>
-
-                <div class="vct-predict-step">
-                    <span class="vct-predict-step__number">02</span>
-                    <div class="vct-predict-field">
-                        <label asp-for="SelectedMatchId">Trận đấu</label>
-                        <div class="vct-predict-select">
-                            <i class="bi bi-lightning-charge" aria-hidden="true"></i>
-                            <select asp-for="SelectedMatchId"
-                                    asp-items="Model.Matches"
-                                    id="matchSelect"
-                                    name="matchId"
-                                    required
-                                    disabled="@(Model.SelectedTournamentId == null ? "disabled" : null)">
-                                <option value="">Chọn một trận đấu</option>
-                            </select>
-                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                        </div>
-                        <small id="matchSelectStatus" class="vct-predict-help" aria-live="polite">
-                            @if (Model.SelectedTournamentId == null)
-                            {
-                                <text>Hãy chọn giải đấu trước.</text>
-                            }
-                            else if (Model.Matches.Count == 0)
-                            {
-                                <text>Giải đấu này chưa có trận phù hợp.</text>
-                            }
-                        </small>
-                    </div>
+                <div class="ui-field">
+                    <label for="matchSelect" class="ui-label">Trận đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select asp-for="SelectedMatchId"
+                            asp-items="Model.Matches"
+                            id="matchSelect"
+                            name="matchId"
+                            class="ui-select form-select"
+                            required
+                            disabled="@(Model.SelectedTournamentId == null ? "disabled" : null)">
+                        <option value="">Chọn một trận đấu</option>
+                    </select>
+                    <span id="matchSelectStatus" class="ui-help predict-help" aria-live="polite">
+                        @if (Model.SelectedTournamentId == null)
+                        {
+                            <text>Hãy chọn giải đấu trước.</text>
+                        }
+                        else if (Model.Matches.Count == 0)
+                        {
+                            <text>Giải đấu này chưa có trận phù hợp.</text>
+                        }
+                    </span>
                 </div>
 
-                <button class="vct-predict-submit" type="submit">
-                    <i class="bi bi-magic" aria-hidden="true"></i>
+                <button class="vct-btn vct-btn--primary predict-form__submit" type="submit">
+                    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
                     Phân tích trận đấu
                 </button>
             </div>
@@ -87,104 +80,72 @@
 
         @if (Model.WinnerName != null)
         {
-            <article class="vct-predict-result" aria-labelledby="prediction-result-title">
-                <div class="vct-predict-result__top">
-                    <div>
-                        <div class="vct-page-kicker">Kết quả phân tích</div>
-                        <h2 id="prediction-result-title">Tỷ lệ chiến thắng</h2>
-                    </div>
-                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+            <article class="vct-panel" aria-labelledby="prediction-result-title">
+                <div class="vct-panel__header">
+                    <h2 id="prediction-result-title">Kết quả dự đoán</h2>
+                    <span class="ui-status ui-status--upcoming">Tham khảo</span>
                 </div>
 
-                <div class="vct-predict-fighters">
-                    <div class="vct-predict-fighter vct-predict-fighter--a">
-                        <span class="vct-predict-fighter__label">Võ sĩ A</span>
-                        <strong>@Model.FighterAName</strong>
-                        <span class="vct-predict-percent">@fighterAProbability.ToString("0.00")%</span>
-                    </div>
-                    <span class="vct-predict-versus" aria-hidden="true">VS</span>
-                    <div class="vct-predict-fighter vct-predict-fighter--b">
-                        <span class="vct-predict-fighter__label">Võ sĩ B</span>
-                        <strong>@Model.FighterBName</strong>
-                        <span class="vct-predict-percent">@fighterBProbability.ToString("0.00")%</span>
-                    </div>
-                </div>
+                <div class="vct-panel__body predict-result__body">
+                    <div class="predict-corners">
+                        <div class="predict-corner-card predict-corner-card--blue">
+                            <div class="predict-corner-card__head">
+                                <span class="ui-corner ui-corner--blue">Xanh</span>
+                                <span class="predict-corner-card__percent">@fighterAProbability.ToString("0.00")%</span>
+                            </div>
+                            <p class="predict-corner-card__name">@Model.FighterAName</p>
+                        </div>
 
-                <div class="vct-predict-meter"
-                     role="img"
-                     aria-label="@Model.FighterAName @fighterAProbability.ToString("0.00") phần trăm, @Model.FighterBName @fighterBProbability.ToString("0.00") phần trăm">
-                    <span class="vct-predict-meter__a" style="width: @(fighterAProbability.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
-                    <span class="vct-predict-meter__b" style="width: @(fighterBProbability.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
-                </div>
-
-                <div class="vct-predict-winner">
-                    <span class="vct-seal" aria-hidden="true"><i class="bi bi-trophy-fill"></i></span>
-                    <div>
-                        <small>AI đánh giá cao hơn</small>
-                        <strong>@Model.WinnerName</strong>
+                        <div class="predict-corner-card predict-corner-card--red">
+                            <div class="predict-corner-card__head">
+                                <span class="ui-corner ui-corner--red">Đỏ</span>
+                                <span class="predict-corner-card__percent">@fighterBProbability.ToString("0.00")%</span>
+                            </div>
+                            <p class="predict-corner-card__name">@Model.FighterBName</p>
+                        </div>
                     </div>
-                </div>
 
-                <p class="vct-predict-note">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    Kết quả chỉ mang tính tham khảo, được tính từ dữ liệu hiện có của hệ thống.
-                </p>
+                    <div class="predict-probability">
+                        <div class="predict-probability__labels">
+                            <span class="predict-probability__label--blue">Góc Xanh · @fighterAProbability.ToString("0.00")%</span>
+                            <span class="predict-probability__label--red">Góc Đỏ · @fighterBProbability.ToString("0.00")%</span>
+                        </div>
+                        <div class="predict-bar"
+                             role="img"
+                             aria-label="Xanh @Model.FighterAName @fighterAProbability.ToString("0.00") phần trăm, Đỏ @Model.FighterBName @fighterBProbability.ToString("0.00") phần trăm">
+                            <span class="predict-bar__segment predict-bar__segment--blue" data-prob-width="@fighterAWidth"></span>
+                            <span class="predict-bar__segment predict-bar__segment--red" data-prob-width="@fighterBWidth"></span>
+                        </div>
+                    </div>
+
+                    <div class="predict-verdict">
+                        <span class="predict-verdict__icon" aria-hidden="true">
+                            <i class="bi bi-trophy-fill"></i>
+                        </span>
+                        <div class="predict-verdict__copy">
+                            <span class="predict-verdict__label">Nghiêng về</span>
+                            <span class="predict-verdict__name">@Model.WinnerName</span>
+                        </div>
+                    </div>
+
+                    <p class="predict-disclaimer" role="note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Dự đoán này chỉ mang tính chất tham khảo dựa trên dữ liệu hiện có của hệ thống và không phản ánh kết quả thi đấu chính thức.</span>
+                    </p>
+                </div>
             </article>
         }
         else
         {
-            <aside class="vct-predict-placeholder">
-                <span class="vct-predict-placeholder__icon" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
-                <h2>Kết quả sẽ hiển thị tại đây</h2>
-                <p>Hoàn tất hai bước bên cạnh để bắt đầu phân tích trận đấu.</p>
-            </aside>
+            <div class="ui-empty">
+                <div class="ui-empty__icon"><i class="bi bi-bar-chart-line" aria-hidden="true"></i></div>
+                <h2 class="ui-empty__title">Kết quả sẽ hiển thị tại đây</h2>
+                <p class="ui-empty__text">Chọn giải đấu và trận đấu ở bảng bên cạnh để xem ước tính xác suất chiến thắng.</p>
+            </div>
         }
     </div>
 </section>
 
 @section Scripts {
-    <script>
-        (() => {
-            "use strict";
-
-            const tournamentSelect = document.getElementById("tournamentSelect");
-            const matchSelect = document.getElementById("matchSelect");
-            const status = document.getElementById("matchSelectStatus");
-
-            if (!tournamentSelect || !matchSelect || !status) return;
-
-            tournamentSelect.addEventListener("change", async function () {
-                const tournamentId = this.value;
-                matchSelect.innerHTML = '<option value="">Chọn một trận đấu</option>';
-                matchSelect.disabled = true;
-
-                if (!tournamentId) {
-                    status.textContent = "Hãy chọn giải đấu trước.";
-                    return;
-                }
-
-                status.textContent = "Đang tải danh sách trận đấu...";
-
-                try {
-                    const response = await fetch(`/Predict/GetMatchesByTournament?tournamentId=${encodeURIComponent(tournamentId)}`);
-                    if (!response.ok) throw new Error("Không thể tải danh sách trận đấu.");
-
-                    const matches = await response.json();
-                    matches.forEach(match => {
-                        const option = document.createElement("option");
-                        option.value = match.id;
-                        option.textContent = match.text;
-                        matchSelect.appendChild(option);
-                    });
-
-                    matchSelect.disabled = matches.length === 0;
-                    status.textContent = matches.length === 0
-                        ? "Giải đấu này chưa có trận phù hợp."
-                        : `Đã tìm thấy ${matches.length} trận đấu.`;
-                } catch {
-                    status.textContent = "Không tải được danh sách trận. Vui lòng thử lại.";
-                }
-            });
-        })();
-    </script>
+    <script src="~/js/predict.js" asp-append-version="true"></script>
 }

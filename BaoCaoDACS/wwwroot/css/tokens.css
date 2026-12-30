@@ -1,0 +1,304 @@
+/* Design tokens for VCT Score (light default, dark theme opt-in) */
+
+:root {
+    color-scheme: light;
+
+    /* Palette: surfaces and text */
+    --ui-bg: #F7F8FA;
+    --ui-surface: #FFFFFF;
+    --ui-surface-2: #EEF1F5;
+    --ui-text: #1F2933;
+    --ui-muted: #52606D;
+    --ui-border: #DCE2EA;
+
+    /* Brand and interactive */
+    --ui-primary: #2F4A6D;
+    --ui-primary-hover: #263D5B;
+    --ui-on-primary: #FFFFFF;
+    --ui-primary-soft: rgba(47, 74, 109, 0.08);
+    --ui-accent: #9C4C46;
+    --ui-on-accent: #FFFFFF;
+    --ui-accent-soft: rgba(156, 76, 70, 0.1);
+
+    /* Competition corners */
+    --ui-corner-blue: #3E6A99;
+    --ui-corner-red: #B4534C;
+    --ui-on-corner: #FFFFFF;
+    --ui-corner-blue-bg: #EBF2FA;
+    --ui-corner-blue-text: #2B4F78;
+    --ui-corner-red-bg: #FBECEB;
+    --ui-corner-red-text: #8F3B35;
+
+    /* Semantic statuses (soft tint background + readable text, >= 4.5:1) */
+    --ui-success-bg: #E7F5EE;
+    --ui-success-text: #166534;
+    --ui-success-border: #BCE3CD;
+
+    --ui-warning-bg: #FEF5E3;
+    --ui-warning-text: #854D0E;
+    --ui-warning-border: #F2D7A0;
+
+    --ui-danger-bg: #FCEBEC;
+    --ui-danger-text: #991B1B;
+    --ui-danger-border: #F0BFC2;
+    --ui-danger: #B43832;
+    --ui-danger-hover: #962C27;
+    --ui-on-danger: #FFFFFF;
+
+    --ui-info-bg: #EBF3FC;
+    --ui-info-text: #1E4E8C;
+    --ui-info-border: #BFD7F4;
+
+    --ui-neutral-bg: #EEF1F5;
+    --ui-neutral-text: #44515E;
+    --ui-neutral-border: #D5DCE4;
+
+    /* Effects */
+    --ui-focus-ring: rgba(47, 74, 109, 0.28);
+    --ui-backdrop: rgba(15, 23, 42, 0.45);
+    --ui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --ui-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+    /* Spacing (4px base scale) */
+    --ui-space-1: 4px;
+    --ui-space-2: 8px;
+    --ui-space-3: 12px;
+    --ui-space-4: 16px;
+    --ui-space-5: 20px;
+    --ui-space-6: 24px;
+    --ui-space-8: 32px;
+    --ui-space-10: 40px;
+    --ui-space-12: 48px;
+    --ui-space-16: 64px;
+
+    /* Radii */
+    --ui-radius-sm: 8px;
+    --ui-radius-md: 12px;
+    --ui-radius-lg: 16px;
+    --ui-radius-pill: 9999px;
+
+    /* Typography */
+    --ui-font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ui-text-xs: 0.75rem;
+    --ui-text-sm: 0.875rem;
+    --ui-text-base: 0.9375rem;
+    --ui-text-lg: 1.125rem;
+    --ui-text-xl: 1.375rem;
+    --ui-text-2xl: 1.75rem;
+    --ui-text-3xl: 2.25rem;
+    --ui-leading-tight: 1.25;
+    --ui-leading-normal: 1.55;
+    --ui-leading-relaxed: 1.7;
+
+    /* Layers */
+    --ui-z-base: 1;
+    --ui-z-dropdown: 1020;
+    --ui-z-sticky: 1030;
+    --ui-z-overlay: 1040;
+    --ui-z-drawer: 1045;
+    --ui-z-modal: 1055;
+    --ui-z-toast: 1080;
+
+    /* Motion */
+    --ui-duration-fast: 150ms;
+    --ui-duration-base: 200ms;
+    --ui-duration-slow: 250ms;
+    --ui-ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+
+    /* Layout geometry */
+    --ui-header-h: 64px;
+    --ui-sidebar-w: 248px;
+    --ui-container-public: 1200px;
+    --ui-container-admin: 1440px;
+
+    /* Bootstrap 5.3 variable bridge (light) */
+    --bs-font-sans-serif: var(--ui-font-sans);
+    --bs-body-font-family: var(--ui-font-sans);
+    --bs-body-font-size: var(--ui-text-base);
+    --bs-body-line-height: var(--ui-leading-normal);
+    --bs-body-bg: var(--ui-bg);
+    --bs-body-bg-rgb: 247, 248, 250;
+    --bs-body-color: var(--ui-text);
+    --bs-body-color-rgb: 31, 41, 51;
+    --bs-emphasis-color: var(--ui-text);
+    --bs-secondary-color: var(--ui-muted);
+    --bs-secondary-bg: var(--ui-surface-2);
+    --bs-tertiary-bg: var(--ui-surface-2);
+    --bs-border-color: var(--ui-border);
+    --bs-border-color-translucent: var(--ui-border);
+    --bs-border-radius: var(--ui-radius-sm);
+    --bs-border-radius-sm: 6px;
+    --bs-border-radius-lg: var(--ui-radius-md);
+    --bs-primary: var(--ui-primary);
+    --bs-primary-rgb: 47, 74, 109;
+    --bs-danger: var(--ui-danger);
+    --bs-danger-rgb: 180, 56, 50;
+    --bs-link-color: var(--ui-primary);
+    --bs-link-color-rgb: 47, 74, 109;
+    --bs-link-hover-color: var(--ui-primary-hover);
+    --bs-link-hover-color-rgb: 38, 61, 91;
+    --bs-card-bg: var(--ui-surface);
+    --bs-card-border-color: var(--ui-border);
+    --bs-dropdown-bg: var(--ui-surface);
+    --bs-dropdown-border-color: var(--ui-border);
+    --bs-dropdown-color: var(--ui-text);
+    --bs-dropdown-link-color: var(--ui-text);
+    --bs-dropdown-link-hover-color: var(--ui-text);
+    --bs-dropdown-link-hover-bg: var(--ui-surface-2);
+    --bs-modal-bg: var(--ui-surface);
+    --bs-modal-border-color: var(--ui-border);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--ui-text);
+    --bs-table-border-color: var(--ui-border);
+    --bs-table-hover-bg: var(--ui-surface-2);
+    --bs-table-hover-color: var(--ui-text);
+    --bs-list-group-bg: var(--ui-surface);
+    --bs-list-group-color: var(--ui-text);
+    --bs-list-group-border-color: var(--ui-border);
+}
+
+html[data-theme="dark"],
+html[data-bs-theme="dark"] {
+    color-scheme: dark;
+
+    /* Palette: surfaces and text */
+    --ui-bg: #0F172A;
+    --ui-surface: #182234;
+    --ui-surface-2: #1F2B40;
+    --ui-text: #E6ECF5;
+    --ui-muted: #9FB0C7;
+    --ui-border: #2C3A52;
+
+    /* Brand and interactive */
+    --ui-primary: #7AA7DF;
+    --ui-primary-hover: #92B8E7;
+    --ui-on-primary: #0F172A;
+    --ui-primary-soft: rgba(122, 167, 223, 0.14);
+    --ui-accent: #E0867E;
+    --ui-on-accent: #0F172A;
+    --ui-accent-soft: rgba(224, 134, 126, 0.16);
+
+    /* Competition corners */
+    --ui-corner-blue: #3E6A99;
+    --ui-corner-red: #B4534C;
+    --ui-on-corner: #FFFFFF;
+    --ui-corner-blue-bg: #1A2B42;
+    --ui-corner-blue-text: #9EC5EE;
+    --ui-corner-red-bg: #3B2022;
+    --ui-corner-red-text: #F0A39D;
+
+    /* Semantic statuses (soft tint background + readable text, >= 4.5:1) */
+    --ui-success-bg: #132F25;
+    --ui-success-text: #7BE0B0;
+    --ui-success-border: #1F4E3D;
+
+    --ui-warning-bg: #322614;
+    --ui-warning-text: #F2C97D;
+    --ui-warning-border: #533E1E;
+
+    --ui-danger-bg: #381C21;
+    --ui-danger-text: #F5A3A3;
+    --ui-danger-border: #5B2C34;
+    --ui-danger: #D96B66;
+    --ui-danger-hover: #E5827E;
+    --ui-on-danger: #0F172A;
+
+    --ui-info-bg: #172B44;
+    --ui-info-text: #9BC4F2;
+    --ui-info-border: #25446B;
+
+    --ui-neutral-bg: #233046;
+    --ui-neutral-text: #C5D2E3;
+    --ui-neutral-border: #334460;
+
+    /* Effects */
+    --ui-focus-ring: rgba(122, 167, 223, 0.36);
+    --ui-backdrop: rgba(2, 6, 23, 0.68);
+    --ui-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.32), 0 1px 3px rgba(2, 6, 23, 0.24);
+    --ui-shadow-md: 0 12px 28px rgba(2, 6, 23, 0.45), 0 4px 10px rgba(2, 6, 23, 0.3);
+
+    /* Bootstrap 5.3 variable bridge (dark) */
+    --bs-body-bg: var(--ui-bg);
+    --bs-body-bg-rgb: 15, 23, 42;
+    --bs-body-color: var(--ui-text);
+    --bs-body-color-rgb: 230, 236, 245;
+    --bs-emphasis-color: var(--ui-text);
+    --bs-secondary-color: var(--ui-muted);
+    --bs-secondary-bg: var(--ui-surface-2);
+    --bs-tertiary-bg: var(--ui-surface-2);
+    --bs-border-color: var(--ui-border);
+    --bs-border-color-translucent: var(--ui-border);
+    --bs-primary: var(--ui-primary);
+    --bs-primary-rgb: 122, 167, 223;
+    --bs-danger: var(--ui-danger);
+    --bs-danger-rgb: 217, 107, 102;
+    --bs-link-color: var(--ui-primary);
+    --bs-link-color-rgb: 122, 167, 223;
+    --bs-link-hover-color: var(--ui-primary-hover);
+    --bs-link-hover-color-rgb: 146, 184, 231;
+    --bs-card-bg: var(--ui-surface);
+    --bs-card-border-color: var(--ui-border);
+    --bs-dropdown-bg: var(--ui-surface);
+    --bs-dropdown-border-color: var(--ui-border);
+    --bs-dropdown-color: var(--ui-text);
+    --bs-dropdown-link-color: var(--ui-text);
+    --bs-dropdown-link-hover-color: var(--ui-text);
+    --bs-dropdown-link-hover-bg: var(--ui-surface-2);
+    --bs-modal-bg: var(--ui-surface);
+    --bs-modal-border-color: var(--ui-border);
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--ui-text);
+    --bs-table-border-color: var(--ui-border);
+    --bs-table-hover-bg: var(--ui-surface-2);
+    --bs-table-hover-color: var(--ui-text);
+    --bs-list-group-bg: var(--ui-surface);
+    --bs-list-group-color: var(--ui-text);
+    --bs-list-group-border-color: var(--ui-border);
+}
+
+/* Base document defaults */
+html {
+    background-color: var(--ui-bg);
+    font-family: var(--ui-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--ui-font-sans);
+    font-size: var(--ui-text-base);
+    line-height: var(--ui-leading-normal);
+    overflow-x: clip;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--ui-text);
+    font-family: var(--ui-font-sans);
+    font-weight: 700;
+    line-height: var(--ui-leading-tight);
+    letter-spacing: -0.015em;
+    text-transform: none;
+}
+
+a {
+    color: var(--ui-primary);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+
+a:hover {
+    color: var(--ui-primary-hover);
+}
+
+hr {
+    border-color: var(--ui-border);
+    opacity: 1;
+}
+
+img, svg {
+    max-width: 100%;
+}

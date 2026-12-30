@@ -1,124 +1,122 @@
 ﻿@model BaoCaoDACS.Models.Participant
-
 @{
-    ViewData["Title"] = "Thêm Khách Hàng Mới";
+    ViewData["Title"] = "Thêm người tham gia";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
 
-<head>
-    <link href="~/css/admin.css" rel="stylesheet" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
 
-        <link href="~/css/site.css" rel="stylesheet" />
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="NguoiDung" asp-action="Index">Người dùng</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Thêm mới</li>
+    </ol>
+</nav>
 
-</head>
-
-<div class="container mt-5">
-    <div class="row">
-        <div class="col-md-8 offset-md-2">
-            <nav class="mt-2 mb-4" aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-                    <li class="breadcrumb-item active text-white">Danh sách Người Dùng</li>
-                </ol>
-            </nav>
-
-            <div class="card">
-                <div class="card-header">
-                    <h4><i class="bi bi-person-plus"></i> Thêm Khách Hàng Mới</h4>
-                </div>
-                <div class="card-body">
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach (var modelError in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                                {
-                                    <li>@modelError.ErrorMessage</li>
-                                }
-                            </ul>
-                        </div>
-                    }
-
-                    <form asp-action="Add" asp-controller="NguoiDung" asp-area="Admin" method="post">
-                        @Html.AntiForgeryToken()
-                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-                        <div class="form-group">
-                            <label asp-for="ParticipantID" class="control-label">Mã Người Tham Gia</label>
-                            <input asp-for="ParticipantID" class="form-control" placeholder="Nhập mã Người Tham Gia (VD: KH001)" required />
-                            <span asp-validation-for="ParticipantID" class="text-danger"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label asp-for="FullName" class="control-label">Tên Người Tham Gia</label>
-                            <input asp-for="FullName" class="form-control" placeholder="Nhập tên Người Tham Gia" required />
-                            <span asp-validation-for="FullName" class="text-danger"></span>
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="Club" class="control-label">Câu lạc bộ</label>
-                            <input asp-for="Club" class="form-control" placeholder="Nhập Câu lạc bộ" required />
-                            <span asp-validation-for="FullName" class="text-danger"></span>
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="sdt" class="control-label">Số điện thoại</label>
-                            <input asp-for="sdt" class="form-control" placeholder="Nhập số điện thoại" />
-                            <span asp-validation-for="sdt" class="text-danger"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label asp-for="email" class="control-label">Email</label>
-                            <input asp-for="email" class="form-control" type="email" placeholder="Nhập địa chỉ email" />
-                            <span asp-validation-for="email" class="text-danger"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label asp-for="Diachi" class="control-label">Dia chi</label>
-                            <input asp-for="Diachi" class="form-control" type="Diachi" placeholder="Nhập địa chỉ" />
-                            <span asp-validation-for="Diachi" class="text-danger"></span>
-                        </div>
-
-                        <div class="form-group mb-3">
-                            <label asp-for="TournamentID" class="form-label">Giải đấu</label>
-                            <select asp-for="TournamentID" class="form-select" asp-items="ViewBag.Tournaments"></select>
-                            <div class="form-text">Chọn giải đấu mà người dùng tham gia, hoặc để trống nếu không tham gia giải đấu nào.</div>
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="ChieuCao" class="control-label">Chieu Cao</label>
-                            <input asp-for="ChieuCao" class="form-control" type="ChieuCao" placeholder="Nhập Chieu Cao" />
-                            <span asp-validation-for="ChieuCao" class="text-danger"></span>
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="CanNang" class="control-label">Can Nang</label>
-                            <input asp-for="CanNang" class="form-control" type="CanNang" placeholder="Nhập Can Nang" />
-                            <span asp-validation-for="CanNang" class="text-danger"></span>
-                        </div>
-                        <div class="form-group">
-                            <label asp-for="tuoi" class="control-label">tuoi</label>
-                            <input asp-for="tuoi" class="form-control" type="ChieuCao" placeholder="Nhập tuoi" />
-                            <span asp-validation-for="tuoi" class="text-danger"></span>
-                        </div>
-
-
-                        <div class="form-group mt-4 d-flex gap-3">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-save"></i> Lưu Người Tham Gia
-                            </button>
-                            <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left"></i> Quay lại
-                            </a>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Thêm người tham gia</h1>
+        <p class="ui-page-header__subtitle">Tạo hồ sơ vận động viên mới và gắn với giải đấu nếu cần.</p>
     </div>
 </div>
 
+<section class="vct-panel admin-form-panel">
+    <form asp-action="Add" asp-controller="NguoiDung" asp-area="Admin" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="vct-panel__body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="admin-form-grid">
+                <div class="ui-field">
+                    <label asp-for="ParticipantID" class="ui-label">
+                        Mã người tham gia <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="ParticipantID" class="ui-input" placeholder="Ví dụ: VDV001" required />
+                    <span class="ui-help">Mã định danh duy nhất cho hồ sơ vận động viên.</span>
+                    <span asp-validation-for="ParticipantID" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="FullName" class="ui-label">
+                        Họ và tên <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="FullName" class="ui-input" placeholder="Nhập họ và tên đầy đủ" required />
+                    <span asp-validation-for="FullName" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Club" class="ui-label">
+                        Câu lạc bộ <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Club" class="ui-input" placeholder="Nhập tên câu lạc bộ hoặc đơn vị" required />
+                    <span asp-validation-for="Club" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="TournamentID" class="ui-label">Giải đấu</label>
+                    <select asp-for="TournamentID" class="form-select" asp-items="ViewBag.Tournaments"></select>
+                    <span class="ui-help">Để trống nếu chưa tham gia giải đấu nào.</span>
+                    <span asp-validation-for="TournamentID" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="sdt" class="ui-label">Số điện thoại</label>
+                    <input asp-for="sdt" class="ui-input" type="tel" placeholder="Nhập số điện thoại liên hệ" />
+                    <span asp-validation-for="sdt" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="email" class="ui-label">Email</label>
+                    <input asp-for="email" class="ui-input" type="email" placeholder="Nhập địa chỉ email" />
+                    <span asp-validation-for="email" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="ChieuCao" class="ui-label">Chiều cao (cm)</label>
+                    <input asp-for="ChieuCao" class="ui-input" type="number" step="0.01" placeholder="Ví dụ: 170" />
+                    <span asp-validation-for="ChieuCao" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="CanNang" class="ui-label">Cân nặng (kg)</label>
+                    <input asp-for="CanNang" class="ui-input" type="number" step="0.01" placeholder="Ví dụ: 60" />
+                    <span asp-validation-for="CanNang" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="tuoi" class="ui-label">Tuổi</label>
+                    <input asp-for="tuoi" class="ui-input" type="number" placeholder="Nhập độ tuổi" />
+                    <span asp-validation-for="tuoi" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Diachi" class="ui-label">Địa chỉ</label>
+                    <input asp-for="Diachi" class="ui-input" type="text" placeholder="Nhập địa chỉ liên hệ" />
+                    <span asp-validation-for="Diachi" class="ui-error"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--primary">
+                <i class="bi bi-check2" aria-hidden="true"></i> Lưu người tham gia
+            </button>
+        </div>
+    </form>
+</section>
+
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
     <script>
         $(document).ready(function () {
-            $('form').on('submit', function (e) {
+            $("form").on("submit", function (e) {
                 if (!$(this).valid()) {
                     e.preventDefault();
                     return false;

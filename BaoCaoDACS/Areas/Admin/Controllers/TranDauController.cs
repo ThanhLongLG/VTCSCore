@@ -94,7 +94,10 @@ namespace BAO_CAO.Areas.Admin.Controllers
             var keyword = searchValue?.Trim();
             var query = _context.match
                 .AsNoTracking()
+                .AsSplitQuery()
                 .Include(match => match.LoaiHinhThiDau)
+                .Include(match => match.Participants).ThenInclude(assignment => assignment.Participant)
+                .Include(match => match.Socre).ThenInclude(score => score.participant)
                 .Where(match => match.TournamentID == tournamentId);
 
             if (!string.IsNullOrWhiteSpace(keyword))

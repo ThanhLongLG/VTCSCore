@@ -1,112 +1,140 @@
 @model IReadOnlyCollection<News>
 @{
-    ViewData["Title"] = "Quản lý tin tức";
+    ViewData["Title"] = "Tin tức";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
     var now = DateTime.Now;
+    var search = ViewBag.Search as string;
+    var isSearching = !string.IsNullOrWhiteSpace(search);
+    var pagination = ViewBag.Pagination as BaoCaoDACS.Models.PaginationModel;
 }
 
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-controller="TrangQL" asp-action="Index">Trang quản trị</a></li>
-        <li class="breadcrumb-item active">Tin tức</li>
-    </ol>
-</nav>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
 
-<header class="mb-4">
-    <div class="vct-page-kicker">Nội dung truyền thông</div>
-    <h1 class="vct-page-title">Quản lý tin tức</h1>
-    <p class="vct-page-subtitle">Tạo, chỉnh sửa, xuất bản và đặt thời hạn hiển thị cho các bài viết.</p>
-</header>
-
-<section class="card vct-panel">
-    <div class="card-header vct-panel__header d-flex justify-content-between align-items-center gap-3 flex-wrap">
-        <div>
-            <h2 class="h4 mb-1">Danh sách bài viết</h2>
-            <span class="vct-page-subtitle">@ViewBag.TotalCount bài viết</span>
-        </div>
-        <a asp-action="Create" class="vct-btn vct-btn--gold">
-            <i class="bi bi-plus-lg"></i> Tạo tin mới
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Quản lý tin tức</h1>
+        <p class="ui-page-header__subtitle">Tạo, chỉnh sửa, xuất bản và đặt thời hạn hiển thị cho các bài viết.</p>
+    </div>
+    <div class="ui-page-header__actions">
+        <a asp-action="Create" class="vct-btn vct-btn--primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo tin mới
         </a>
     </div>
+</div>
 
-    <div class="card-body">
-        <form asp-action="Index" method="get" class="vct-search mb-4">
-            <input type="search" name="search" value="@ViewBag.Search" class="form-control"
-                   placeholder="Tìm theo tiêu đề hoặc mô tả..." />
-            <button class="vct-btn vct-btn--ghost" type="submit">
-                <i class="bi bi-search"></i> Tìm kiếm
-            </button>
-            @if (!string.IsNullOrWhiteSpace(ViewBag.Search))
-            {
-                <a asp-action="Index" class="vct-btn vct-btn--ghost">Xóa lọc</a>
-            }
-        </form>
+<section class="vct-panel" aria-label="Danh sách bài viết">
+    <div class="ui-toolbar admin-panel-toolbar">
+        <div class="ui-toolbar__search">
+            <form asp-action="Index" method="get" class="admin-search-form">
+                <input type="search"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Tìm theo tiêu đề hoặc mô tả..."
+                       aria-label="Tìm kiếm tin tức" />
+                <button class="vct-btn vct-btn--ghost" type="submit">
+                    <i class="bi bi-search" aria-hidden="true"></i> Tìm
+                </button>
+                @if (isSearching)
+                {
+                    <a asp-action="Index" class="vct-btn vct-btn--ghost">Xóa lọc</a>
+                }
+            </form>
+        </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
+        <div class="ui-toolbar__actions">
+            <div class="admin-toolbar-meta">
+                @if (isSearching)
+                {
+                    <span>Kết quả cho <strong>“@search”</strong> ·</span>
+                }
+                <span>Tổng: <strong>@ViewBag.TotalCount</strong> bài viết</span>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count > 0)
+    {
+        <div class="ui-table-wrap">
+            <table class="ui-table">
                 <thead>
                     <tr>
-                        <th>Ảnh</th>
-                        <th>Tiêu đề</th>
-                        <th>Ngày đăng</th>
-                        <th>Ngày hết hạn</th>
-                        <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
+                        <th scope="col">Ảnh</th>
+                        <th scope="col">Tiêu đề</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Ngày đăng</th>
+                        <th scope="col">Ngày hết hạn</th>
+                        <th scope="col" class="admin-col-actions">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (Model.Count > 0)
+                    @foreach (var item in Model)
                     {
-                        @foreach (var item in Model)
-                        {
-                            var isExpired = item.ExpiresAt.HasValue && item.ExpiresAt.Value < now;
-                            var isScheduled = item.PublishedAt > now;
-                            var statusClass = !item.IsPublished ? "vct-status--muted"
-                                : isExpired ? "vct-status--danger"
-                                : isScheduled ? "vct-status--warning"
-                                : "vct-status--success";
-                            var statusText = !item.IsPublished ? "Đang ẩn"
-                                : isExpired ? "Hết hạn"
-                                : isScheduled ? "Chờ đăng"
-                                : "Đang hiển thị";
+                        var isExpired = item.ExpiresAt.HasValue && item.ExpiresAt.Value < now;
+                        var isScheduled = item.PublishedAt > now;
+                        var statusClass = !item.IsPublished
+                            ? "ui-status--cancelled"
+                            : isExpired
+                                ? "ui-status--live"
+                                : isScheduled
+                                    ? "ui-status--pending"
+                                    : "ui-status--done";
+                        var statusText = !item.IsPublished
+                            ? "Đang ẩn"
+                            : isExpired
+                                ? "Hết hạn"
+                                : isScheduled
+                                    ? "Chờ đăng"
+                                    : "Đang hiển thị";
+                        var showDot = item.IsPublished && !isExpired && !isScheduled;
 
-                            <tr>
-                                <td>
-                                    <img class="vct-admin-news-thumb" src="@(item.ImageUrl ?? "/img/anime3.png")" alt="" />
-                                </td>
-                                <td>
-                                    <strong>@item.Title</strong>
-                                    @if (!string.IsNullOrWhiteSpace(item.Summary))
-                                    {
-                                        <small class="vct-admin-news-summary">@item.Summary</small>
-                                    }
-                                </td>
-                                <td>@item.PublishedAt.ToString("HH:mm dd/MM/yyyy")</td>
-                                <td>@(item.ExpiresAt?.ToString("HH:mm dd/MM/yyyy") ?? "Không giới hạn")</td>
-                                <td><span class="vct-status @statusClass">@statusText</span></td>
-                                <td class="text-center">
-                                    <div class="vct-actions">
-                                        <a asp-action="Details" asp-route-id="@item.NewsId" class="vct-icon-btn vct-icon-btn--view" title="Xem">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@item.NewsId" class="vct-icon-btn vct-icon-btn--edit" title="Chỉnh sửa">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a asp-action="Delete" asp-route-id="@item.NewsId" class="vct-icon-btn vct-icon-btn--delete" title="Xóa">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    }
-                    else
-                    {
                         <tr>
-                            <td colspan="6">
-                                <div class="vct-empty-state vct-empty-state--compact">
-                                    <i class="bi bi-newspaper"></i>
-                                    <p>Chưa có bài viết nào.</p>
+                            <td>
+                                <img class="admin-news-thumb" src="@(item.ImageUrl ?? "/img/anime3.png")" alt="" loading="lazy" />
+                            </td>
+                            <td>
+                                <span class="admin-cell-primary">@item.Title</span>
+                                @if (!string.IsNullOrWhiteSpace(item.Summary))
+                                {
+                                    <span class="admin-cell-sub">@item.Summary</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="ui-status @statusClass">
+                                    @if (showDot)
+                                    {
+                                        <span class="ui-status__dot" aria-hidden="true"></span>
+                                    }
+                                    @statusText
+                                </span>
+                            </td>
+                            <td class="admin-cell-nowrap">@item.PublishedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="admin-cell-nowrap">@(item.ExpiresAt?.ToString("dd/MM/yyyy HH:mm") ?? "Không giới hạn")</td>
+                            <td class="admin-col-actions">
+                                <div class="vct-actions admin-row-actions" role="group" aria-label="Thao tác với @item.Title">
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.NewsId"
+                                       class="vct-icon-btn vct-icon-btn--view"
+                                       title="Xem"
+                                       aria-label="Xem @item.Title">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Edit"
+                                       asp-route-id="@item.NewsId"
+                                       class="vct-icon-btn vct-icon-btn--edit"
+                                       title="Sửa"
+                                       aria-label="Sửa @item.Title">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Delete"
+                                       asp-route-id="@item.NewsId"
+                                       class="vct-icon-btn vct-icon-btn--delete"
+                                       title="Xóa"
+                                       aria-label="Xóa @item.Title">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </a>
                                 </div>
                             </td>
                         </tr>
@@ -114,6 +142,37 @@
                 </tbody>
             </table>
         </div>
-    </div>
-    @await Html.PartialAsync("_Pagination", (BaoCaoDACS.Models.PaginationModel)ViewBag.Pagination)
+    }
+    else
+    {
+        <div class="ui-empty admin-empty--panel">
+            <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-newspaper"></i></div>
+            @if (isSearching)
+            {
+                <h2 class="ui-empty__title">Không tìm thấy bài viết phù hợp</h2>
+                <p class="ui-empty__text">Không có bài viết nào khớp với từ khóa “@search”.</p>
+                <div class="ui-empty__action">
+                    <a asp-action="Index" class="vct-btn vct-btn--ghost">Xóa tìm kiếm</a>
+                </div>
+            }
+            else
+            {
+                <h2 class="ui-empty__title">Chưa có bài viết nào</h2>
+                <p class="ui-empty__text">Tạo bài viết đầu tiên để cập nhật thông báo và tin tức giải đấu.</p>
+                <div class="ui-empty__action">
+                    <a asp-action="Create" class="vct-btn vct-btn--primary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo tin mới
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    @if (pagination != null && pagination.TotalPages > 1)
+    {
+        <div class="vct-panel__footer">
+            <span>Hiển thị @Model.Count / @ViewBag.TotalCount bài viết</span>
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
 </section>

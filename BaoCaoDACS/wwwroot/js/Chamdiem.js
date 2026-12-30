@@ -62,7 +62,7 @@ window.onload = function () {
     const matchInfos = document.querySelectorAll('.tab-match-info');
 
     function showMainTab(tab) {
-        navTabs.forEach(t => t.classList.remove('active'));
+        navTabs.forEach(t => t.classList.toggle('active', t.dataset.mainTab === tab));
             mainSections.forEach(s => s.classList.remove('active'));
     if (tab === 'chamdiem') {
         mainContent.style.display = '';
@@ -87,7 +87,6 @@ window.onload = function () {
             e.preventDefault();
             const tabName = tab.getAttribute('data-main-tab');
             showMainTab(tabName);
-            tab.classList.add('active');
         });
         });
 
