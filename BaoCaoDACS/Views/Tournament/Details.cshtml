@@ -1,90 +1,319 @@
+@using System.Globalization
 @model BaoCaoDACS.Services.TournamentDetailsViewModel
 @{
     var tournament = Model.Tournament;
     ViewData["Title"] = tournament.Name;
-    var status = tournament.Status switch
+    var (statusText, statusClass) = tournament.Status switch
     {
-        "Upcoming" => "Sắp diễn ra",
-        "Ongoing" => "Đang diễn ra",
-        "Completed" => "Đã kết thúc",
-        "Cancelled" => "Đã hủy",
-        _ => tournament.Status
+        "Ongoing" => ("Đang diễn ra", "ui-status--live"),
+        "Upcoming" => ("Sắp diễn ra", "ui-status--upcoming"),
+        "Completed" => ("Đã kết thúc", "ui-status--done"),
+        "Cancelled" => ("Đã hủy", "ui-status--cancelled"),
+        _ => (tournament.Status ?? "Chưa xác định", "")
     };
+
+    var feeText = tournament.Phithamgia <= 0
+        ? "Miễn phí"
+        : $"{string.Format(CultureInfo.InvariantCulture, "{0:N0}", tournament.Phithamgia).Replace(',', '.')} đ";
 }
-<link href="~/css/Tournament.css" rel="stylesheet" asp-append-version="true" />
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/tournament.css" asp-append-version="true" />
+}
 
 <section class="vct-tournament" aria-labelledby="tournament-title">
-    <div class="vct-page-kicker">@(tournament.LoaiHinhThiDau?.Name ?? "Giải đấu") · @status</div>
-    <h1 id="tournament-title">@tournament.Name</h1>
-    <p class="vct-tournament__lead">
-        <span><i class="bi bi-calendar3" aria-hidden="true"></i> @tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</span>
-        <span><i class="bi bi-geo-alt" aria-hidden="true"></i> @tournament.Location</span>
-    </p>
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="ui-breadcrumb__item"><a href="@Url.Action("Index", "Home")#GiaDau">Giải đấu</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">@tournament.Name</li>
+        </ol>
+    </nav>
 
-    <h2 id="bracket-title">Sơ đồ thi đấu</h2>
-    @if (Model.Brackets.Count == 0)
-    {
-        <p class="vct-tournament__empty">Ban tổ chức chưa công bố sơ đồ thi đấu.</p>
-    }
-    @foreach (var bracket in Model.Brackets)
-    {
-        <h3>@(bracket.IsElimination ? "Loại trực tiếp" : "Vòng tròn") · Hạng cân @bracket.WeightClass</h3>
-        <div class="vct-bracket @(bracket.IsElimination ? "vct-bracket--tree" : "")" tabindex="0" role="region" aria-label="Sơ đồ hạng cân @bracket.WeightClass">
-            @foreach (var round in bracket.Rounds)
+    <header class="vct-tournament__header">
+        <div class="vct-tournament__header-top">
+            <span class="ui-status @statusClass">
+                @if (tournament.Status == "Ongoing")
+                {
+                    <span class="ui-status__dot" aria-hidden="true"></span>
+                }
+                @statusText
+            </span>
+            @if (!string.IsNullOrWhiteSpace(tournament.LoaiHinhThiDau?.Name))
             {
-                <section class="vct-bracket__round">
-                    <h4>@round.Name</h4>
-                    <ol>
-                        @foreach (var match in round.Matches)
-                        {
-                            <li>
-                                <article class="vct-bracket__match">
-                                    <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : $"Sàn {match.Venue}")</div>
-                                    @foreach (var (corner, side, label) in new[] { (match.Blue, "blue", "Xanh"), (match.Red, "red", "Đỏ") })
-                                    {
-                                        <div class="vct-bracket__corner vct-bracket__corner--@side @(corner.Won ? "is-winner" : "") @(corner.IsDecided ? "" : "is-open")">
-                                            <span class="visually-hidden">@label:</span>
-                                            <span class="vct-bracket__name">@corner.Name@if (!string.IsNullOrWhiteSpace(corner.Club)) {<small>@corner.Club</small>}</span>
-                                            @if (corner.Won) {<i class="bi bi-trophy-fill" role="img" aria-label="Thắng"></i>}
-                                            <span class="vct-bracket__score">@corner.Score</span>
-                                        </div>
-                                    }
-                                </article>
-                            </li>
-                        }
-                    </ol>
-                </section>
+                <span class="vct-tournament__type-kicker">@tournament.LoaiHinhThiDau.Name</span>
             }
         </div>
-    }
 
-    <h2 id="leaderboard-title">Bảng xếp hạng Elo</h2>
-    @if (Model.Leaderboard.Count == 0)
-    {
-        <p class="vct-tournament__empty">Bảng xếp hạng xuất hiện sau khi trận đầu tiên có kết quả.</p>
-    }
-    else
-    {
-        <div class="vct-leaderboard" tabindex="0" role="region" aria-labelledby="leaderboard-title">
-            <table>
-                <thead>
-                    <tr><th scope="col">Hạng</th><th scope="col">Vận động viên</th><th scope="col">Elo</th><th scope="col">Bậc</th><th scope="col">Thắng</th><th scope="col">Thua</th></tr>
-                </thead>
-                <tbody>
-                    @for (var index = 0; index < Model.Leaderboard.Count; index++)
-                    {
-                        var row = Model.Leaderboard[index];
+        <h1 id="tournament-title" class="vct-tournament__title">@tournament.Name</h1>
+
+        <dl class="vct-tournament__facts">
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Thời gian</dt>
+                    <dd class="vct-tournament__fact-value">@tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</dd>
+                </div>
+            </div>
+
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Địa điểm</dt>
+                    <dd class="vct-tournament__fact-value">@tournament.Location</dd>
+                </div>
+            </div>
+
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-award"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Loại hình</dt>
+                    <dd class="vct-tournament__fact-value">@(tournament.LoaiHinhThiDau?.Name ?? tournament.HinhThucThiDau)</dd>
+                </div>
+            </div>
+
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Ban tổ chức</dt>
+                    <dd class="vct-tournament__fact-value">@tournament.BanToChuc</dd>
+                </div>
+            </div>
+
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Quy mô</dt>
+                    <dd class="vct-tournament__fact-value">@tournament.QuyMoiaiDa</dd>
+                </div>
+            </div>
+
+            <div class="vct-tournament__fact">
+                <span class="vct-tournament__fact-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                <div class="vct-tournament__fact-copy">
+                    <dt class="vct-tournament__fact-label">Lệ phí</dt>
+                    <dd class="vct-tournament__fact-value">@feeText</dd>
+                </div>
+            </div>
+        </dl>
+    </header>
+
+    <div class="ui-tabs vct-tournament-tabs" role="tablist" aria-label="Nội dung giải đấu" data-tournament-tabs>
+        <button type="button"
+                class="ui-tabs__item is-active"
+                id="tab-bracket"
+                role="tab"
+                aria-selected="true"
+                aria-controls="bracket"
+                data-tab="bracket">
+            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+            <span>Sơ đồ thi đấu</span>
+        </button>
+        <button type="button"
+                class="ui-tabs__item"
+                id="tab-ranking"
+                role="tab"
+                aria-selected="false"
+                aria-controls="ranking"
+                data-tab="ranking">
+            <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+            <span>Bảng xếp hạng</span>
+        </button>
+        <button type="button"
+                class="ui-tabs__item"
+                id="tab-info"
+                role="tab"
+                aria-selected="false"
+                aria-controls="info"
+                data-tab="info">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span>Thông tin</span>
+        </button>
+    </div>
+
+    <section id="bracket" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-bracket" data-tab-panel="bracket">
+        <h2 id="bracket-title" class="vct-section-heading">Sơ đồ thi đấu</h2>
+
+        @if (Model.Brackets.Count == 0)
+        {
+            <div class="ui-empty">
+                <div class="ui-empty__icon"><i class="bi bi-diagram-3" aria-hidden="true"></i></div>
+                <h3 class="ui-empty__title">Chưa có sơ đồ thi đấu</h3>
+                <p class="ui-empty__text">Ban tổ chức chưa công bố sơ đồ thi đấu cho giải này.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var bracket in Model.Brackets)
+            {
+                var isTree = bracket.IsElimination && bracket.Rounds.Count > 1;
+                var bracketTitle = (bracket.IsElimination ? "Loại trực tiếp" : "Vòng tròn")
+                    + (string.IsNullOrWhiteSpace(bracket.WeightClass) ? "" : $" · Hạng cân {bracket.WeightClass}");
+                var regionLabel = string.IsNullOrWhiteSpace(bracket.WeightClass)
+                    ? $"Sơ đồ thi đấu {bracketTitle}"
+                    : $"Sơ đồ hạng cân {bracket.WeightClass}";
+
+                <div class="vct-bracket-group">
+                    <h3 class="vct-bracket-group__title">@bracketTitle</h3>
+                    <div class="vct-bracket @(isTree ? "vct-bracket--tree" : "vct-bracket--grid")"
+                         tabindex="0"
+                         role="region"
+                         aria-label="@regionLabel">
+                        @foreach (var round in bracket.Rounds)
+                        {
+                            <section class="vct-bracket__round">
+                                <h4 class="vct-bracket__round-title">@round.Name</h4>
+                                <ol class="@(isTree ? "" : "vct-bracket__grid-list")">
+                                    @foreach (var match in round.Matches)
+                                    {
+                                        <li>
+                                            <article class="vct-bracket__match">
+                                                <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : $"Sàn {match.Venue}")</div>
+                                                @foreach (var (corner, side, label) in new[] { (match.Blue, "blue", "Xanh"), (match.Red, "red", "Đỏ") })
+                                                {
+                                                    <div class="vct-bracket__corner vct-bracket__corner--@side @(corner.Won ? "is-winner" : "") @(corner.IsDecided ? "" : "is-open")">
+                                                        <span class="visually-hidden">@label:</span>
+                                                        <span class="vct-bracket__name">@corner.Name@if (!string.IsNullOrWhiteSpace(corner.Club)) {<small>@corner.Club</small>}</span>
+                                                        @if (corner.Won)
+                                                        {
+                                                            <i class="bi bi-trophy-fill vct-bracket__trophy" role="img" aria-label="Thắng"></i>
+                                                        }
+                                                        <span class="vct-bracket__score">@(corner.Score.HasValue ? corner.Score.Value.ToString("0.##") : "")</span>
+                                                    </div>
+                                                }
+                                            </article>
+                                        </li>
+                                    }
+                                </ol>
+                            </section>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
+
+    <section id="ranking" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-ranking" data-tab-panel="ranking">
+        <h2 id="leaderboard-title" class="vct-section-heading">Bảng xếp hạng Elo</h2>
+
+        @if (Model.Leaderboard.Count == 0)
+        {
+            <div class="ui-empty">
+                <div class="ui-empty__icon"><i class="bi bi-trophy" aria-hidden="true"></i></div>
+                <h3 class="ui-empty__title">Chưa có bảng xếp hạng</h3>
+                <p class="ui-empty__text">Bảng xếp hạng xuất hiện sau khi trận đầu tiên có kết quả.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ui-table-wrap" tabindex="0" role="region" aria-labelledby="leaderboard-title">
+                <table class="ui-table vct-ranking-table">
+                    <thead>
                         <tr>
-                            <td>@(index + 1)</td>
-                            <th scope="row">@(string.IsNullOrWhiteSpace(row.Fullname) ? "Chưa có tên" : row.Fullname)</th>
-                            <td>@row.Rating.ToString("0")</td>
-                            <td>@(row.Tier switch { 0 => "Đồng", 1 => "Bạc", 2 => "Vàng", 3 => "Bạch kim", _ => "-" })</td>
-                            <td>@row.Wins</td>
-                            <td>@row.Losses</td>
+                            <th scope="col" class="ui-num vct-col-rank">Hạng</th>
+                            <th scope="col" class="vct-col-athlete">Vận động viên</th>
+                            <th scope="col">Bậc</th>
+                            <th scope="col" class="ui-num">Elo</th>
+                            <th scope="col" class="ui-num">Thắng</th>
+                            <th scope="col" class="ui-num">Thua</th>
                         </tr>
+                    </thead>
+                    <tbody>
+                        @for (var index = 0; index < Model.Leaderboard.Count; index++)
+                        {
+                            var rank = index + 1;
+                            var row = Model.Leaderboard[index];
+                            var tierLabel = row.Tier switch
+                            {
+                                0 => "Đồng",
+                                1 => "Bạc",
+                                2 => "Vàng",
+                                3 => "Bạch kim",
+                                _ => "-"
+                            };
+                            <tr class="@(rank <= 3 ? "vct-rank-row--top" : "")">
+                                <td class="ui-num vct-col-rank">
+                                    @if (rank <= 3)
+                                    {
+                                        <span class="vct-rank-badge vct-rank-badge--@rank">@rank</span>
+                                    }
+                                    else
+                                    {
+                                        @rank
+                                    }
+                                </td>
+                                <th scope="row" class="vct-col-athlete">@(string.IsNullOrWhiteSpace(row.Fullname) ? "Chưa có tên" : row.Fullname)</th>
+                                <td><span class="vct-tier-badge">@tierLabel</span></td>
+                                <td class="ui-num">@row.Rating.ToString("0")</td>
+                                <td class="ui-num">@row.Wins</td>
+                                <td class="ui-num">@row.Losses</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section id="info" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-info" data-tab-panel="info">
+        <h2 id="info-title" class="vct-section-heading">Thông tin giải đấu</h2>
+
+        <div class="vct-panel">
+            <div class="vct-panel__body">
+                <dl class="vct-info-grid">
+                    <div class="vct-info-item">
+                        <dt>Tên giải đấu</dt>
+                        <dd>@tournament.Name</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Trạng thái</dt>
+                        <dd><span class="ui-status @statusClass">@statusText</span></dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Thời gian thi đấu</dt>
+                        <dd>@tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Địa điểm</dt>
+                        <dd>@tournament.Location</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Loại hình thi đấu</dt>
+                        <dd>@(tournament.LoaiHinhThiDau?.Name ?? "Đang cập nhật")</dd>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(tournament.LoaiHinhThiDau?.MonVo))
+                    {
+                        <div class="vct-info-item">
+                            <dt>Môn võ</dt>
+                            <dd>@tournament.LoaiHinhThiDau.MonVo</dd>
+                        </div>
                     }
-                </tbody>
-            </table>
+                    <div class="vct-info-item">
+                        <dt>Hình thức thi đấu</dt>
+                        <dd>@tournament.HinhThucThiDau</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Đối tượng tham gia</dt>
+                        <dd>@tournament.DoiTuongThamGia</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Quy mô giải đấu</dt>
+                        <dd>@tournament.QuyMoiaiDa</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Ban tổ chức</dt>
+                        <dd>@tournament.BanToChuc</dd>
+                    </div>
+                    <div class="vct-info-item">
+                        <dt>Lệ phí tham gia</dt>
+                        <dd>@feeText</dd>
+                    </div>
+                </dl>
+            </div>
         </div>
-    }
+    </section>
 </section>
+
+@section Scripts {
+    <script src="~/js/tournament.js" asp-append-version="true"></script>
+}

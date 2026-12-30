@@ -18,10 +18,14 @@ public sealed class ScheduleService(
     public async Task<(DateTime Today, List<Match> Matches, Dictionary<string, float> WinRates)> GetScheduleAsync()
     {
         var today = GetVietnamToday();
+        var recentCutoff = today.AddDays(-14);
         var matches = await _context.match.AsNoTracking()
-            .Include(m => m.Socre).ThenInclude(s => s.participant)
-            .Where(m => m.trangthai != 1)
+            .AsSplitQuery()
+            .Include(m => m.Participants).ThenInclude(p => p.Participant)
+            .Include(m => m.Tournament)
             .Include(m => m.LoaiHinhThiDau)
+            .Include(m => m.Socre).ThenInclude(s => s.participant)
+            .Where(m => m.trangthai != 1 || m.Date >= recentCutoff)
             .OrderBy(m => m.Date)
             .ToListAsync();
 
@@ -29,6 +33,7 @@ public sealed class ScheduleService(
 
         foreach (var match in matches)
         {
+            if (match.trangthai == 1) continue;
             if (match.Socre == null || match.Socre.Count < 2) continue;
 
             var scores = match.Socre.OrderBy(s => s.ParticipantId).ToList();

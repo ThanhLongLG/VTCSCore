@@ -1,207 +1,178 @@
-﻿@model Socre
+﻿@model BaoCaoDACS.Models.Socre
 @{
     Layout = "~/Views/Shared/Admin_layout.cshtml";
-    ViewData["Title"] = "Display";
-}
-<head>
+    ViewData["Title"] = "Chi tiết kết quả";
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
-<nav class="mt-2 mb-4" aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-        <li class="breadcrumb-item active text-white">Danh sách Kết Quả</li>
+    var isWinner = Model.Kq == 1;
+    var (statusClass, resultText) = Model.Kq switch
+    {
+        1 => ("ui-status--done", "Thắng"),
+        0 => ("ui-status--cancelled", "Thua"),
+        2 => ("ui-status--pending", "Hòa"),
+        _ => ("", "Chưa xác định")
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
+
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-controller="KetQua" asp-action="Index">Kết quả</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">#@Model.ScoreId</li>
     </ol>
 </nav>
-<div class="container">
-    <div class="card shadow">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">
-                <i class="bi bi-bar-chart me-2" aria-hidden="true"></i>Chi tiết Điểm số và Kết quả
-            </h5>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <table class="table table-bordered">
-                        <tbody>
-                            <tr>
-                                <th class="bg-light text-primary">
-                                    <i class="bi bi-hash me-2" aria-hidden="true"></i>Mã Điểm
-                                </th>
-                                <td>@Model.ScoreId</td>
-                            </tr>
-                            <tr>
-                                <th class="bg-light text-primary">
-                                    <i class="bi bi-trophy me-2" aria-hidden="true"></i>Điểm số
-                                </th>
-                                <td class="fw-bold">
-                                    @(Model.Diem.HasValue 
-                                        ? Model.Diem.Value.ToString("F2") 
-                                        : "Chưa có điểm")
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="bg-light text-primary">
-                                    <i class="bi bi-check-circle me-2" aria-hidden="true"></i>Kết quả
-                                </th>
-                                <td>
-                                    @{
-                                        string resultBadgeClass = "bg-secondary";
-                                        string resultText = "Chưa xác định";
 
-                                        if (Model.Kq.HasValue)
-                                        {
-                                            switch (Model.Kq.Value)
-                                            {
-                                                case 1:
-                                                    resultBadgeClass = "bg-success";
-                                                    resultText = "Thắng";
-                                                    break;
-                                                case 0:
-                                                    resultBadgeClass = "bg-danger";
-                                                    resultText = "Thua";
-                                                    break;
-                                                case 2:
-                                                    resultBadgeClass = "bg-warning";
-                                                    resultText = "Hòa";
-                                                    break;
-                                            }
-                                        }
-                                    }
-                                    <span class="badge @resultBadgeClass">@resultText</span>
-                </td>
-                            </tr>
-                            <tr>
-                                <th class="bg-light text-primary">
-                                    <i class="bi bi-chat-left-text me-2" aria-hidden="true"></i>Kết quả chi tiết
-                                </th>
-                                <td>
-                                    @(string.IsNullOrEmpty(Model.KietQua) 
-                                        ? "Không có thông tin chi tiết" 
-                                        : Model.KietQua)
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="col-md-6">
-                    <div class="card h-100">
-                        <div class="card-header bg-light">
-                            <h6 class="mb-0 text-primary">
-                                <i class="bi bi-star me-2" aria-hidden="true"></i>Đánh giá
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            @if (string.IsNullOrEmpty(Model.Danhgia))
-                            {
-                                <div class="alert alert-info text-center" role="alert">
-                                    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>Chưa có đánh giá
-                                </div>
-                            }
-                            else
-                            {
-                                <blockquote class="blockquote">
-                                    <p class="mb-0">
-                                        <i class="bi bi-quote text-muted me-2" aria-hidden="true"></i>
-                                        @Model.Danhgia
-                                        <i class="bi bi-quote text-muted ms-2" aria-hidden="true"></i>
-                                    </p>
-                                </blockquote>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </div>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Chi tiết kết quả #@Model.ScoreId</h1>
+        <p class="ui-page-header__subtitle">
+            @(Model.participant?.FullName ?? "Chưa xác định") · Trận @(Model.match?.MatchId ?? "—")
+        </p>
+    </div>
+    <div class="ui-page-header__actions">
+        <a asp-action="Index" class="vct-btn vct-btn--ghost">Quay lại</a>
+        <a asp-action="Delete" asp-route-id="@Model.ScoreId" class="vct-btn vct-btn--ghost">
+            <i class="bi bi-trash" aria-hidden="true"></i>
+            <span>Xóa</span>
+        </a>
+        <a asp-action="Update" asp-route-id="@Model.ScoreId" class="vct-btn vct-btn--primary">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+            <span>Chỉnh sửa</span>
+        </a>
+    </div>
+</header>
 
-            <div class="row mt-4">
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header bg-light">
-                            <h6 class="mb-0 text-primary">
-                                <i class="bi bi-person me-2" aria-hidden="true"></i>Thông tin Người tham gia
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            @if (Model.participant != null)
-                            {
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-person-badge me-2" aria-hidden="true"></i>Mã Người tham gia</span>
-                                        <strong>@Model.participant.ParticipantID</strong>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-person me-2" aria-hidden="true"></i>Họ và tên</span>
-                                        <strong>@Model.participant.FullName</strong>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-building me-2" aria-hidden="true"></i>Câu lạc bộ</span>
-                                        <strong>@Model.participant.Club</strong>
-                                    </li>
-                                </ul>
-                            }
-                            else
-                            {
-                                <div class="alert alert-warning text-center" role="alert">
-                                    <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>Không có thông tin người tham gia
-                                </div>
-                            }
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header bg-light">
-                            <h6 class="mb-0 text-primary">
-                                <i class="bi bi-trophy me-2" aria-hidden="true"></i>Thông tin Trận đấu
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            @if (Model.match != null)
-                            {
-                                <ul class="list-group list-group-flush">
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-card-heading me-2" aria-hidden="true"></i>Mã Trận đấu</span>
-                                        <strong>@Model.match.MatchId</strong>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-calendar-event me-2" aria-hidden="true"></i>Ngày thi đấu</span>
-                                        <strong>@Model.match.Date.ToString("dd/MM/yyyy")</strong>
-                                    </li>
-                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-geo-alt me-2" aria-hidden="true"></i>Địa điểm</span>
-                                        <strong>@Model.match.SanDau</strong>
-                                    </li>
-                                </ul>
-                            }
-                            else
-                            {
-                                <div class="alert alert-warning text-center" role="alert">
-                                    <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>Không có thông tin trận đấu
-                                </div>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="admin-detail-stack">
+    <section class="vct-panel" aria-label="Điểm số và kết quả">
+        <div class="vct-panel__header">
+            <h2>Điểm số và kết quả</h2>
+            <span class="ui-status @statusClass">
+                @if (isWinner)
+                {
+                    <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                }
+                @resultText
+            </span>
         </div>
-        <div class="card-footer">
-            <div class="d-flex justify-content-between">
-                <a asp-action="Update" asp-route-id="@Model.ScoreId" class="btn btn-warning">
-                    <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Chỉnh sửa
-                </a>
-                <a asp-action="Index" class="btn btn-secondary">
-                    <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Quay lại
-                </a>
-            </div>
+        <div class="vct-panel__body">
+            <dl class="admin-dl">
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Mã kết quả</dt>
+                    <dd class="admin-dl__value admin-mono">#@Model.ScoreId</dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Điểm số</dt>
+                    <dd class="admin-dl__value admin-mono @(isWinner ? "admin-score--winner" : "")">
+                        @(Model.Diem.HasValue ? Model.Diem.Value.ToString("F2") : "Chưa có điểm")
+                    </dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Kết quả</dt>
+                    <dd class="admin-dl__value">
+                        <span class="ui-status @statusClass">
+                            @if (isWinner)
+                            {
+                                <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                            }
+                            @resultText
+                        </span>
+                    </dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Kết quả chi tiết</dt>
+                    <dd class="admin-dl__value">
+                        @(string.IsNullOrWhiteSpace(Model.KietQua) ? "Không có thông tin chi tiết" : Model.KietQua)
+                    </dd>
+                </div>
+                <div class="admin-dl__item admin-dl__item--full">
+                    <dt class="admin-dl__term">Đánh giá</dt>
+                    <dd class="admin-dl__value">
+                        @if (string.IsNullOrWhiteSpace(Model.Danhgia))
+                        {
+                            <span class="vct-text-muted">Chưa có đánh giá</span>
+                        }
+                        else
+                        {
+                            @Model.Danhgia
+                        }
+                    </dd>
+                </div>
+            </dl>
         </div>
+    </section>
+
+    <div class="admin-detail-grid">
+        <section class="vct-panel" aria-label="Thông tin vận động viên">
+            <div class="vct-panel__header">
+                <h2>Vận động viên</h2>
+            </div>
+            <div class="vct-panel__body">
+                @if (Model.participant != null)
+                {
+                    <dl class="admin-dl admin-dl--compact">
+                        <div class="admin-dl__item admin-dl__item--full">
+                            <dt class="admin-dl__term">Họ và tên</dt>
+                            <dd class="admin-dl__value">
+                                @if (isWinner)
+                                {
+                                    <span class="admin-winner-name">
+                                        <i class="bi bi-trophy-fill admin-winner-icon" aria-hidden="true"></i>
+                                        @Model.participant.FullName
+                                    </span>
+                                }
+                                else
+                                {
+                                    @Model.participant.FullName
+                                }
+                            </dd>
+                        </div>
+                        <div class="admin-dl__item">
+                            <dt class="admin-dl__term">Mã vận động viên</dt>
+                            <dd class="admin-dl__value admin-mono">@Model.participant.ParticipantID</dd>
+                        </div>
+                        <div class="admin-dl__item">
+                            <dt class="admin-dl__term">Câu lạc bộ</dt>
+                            <dd class="admin-dl__value">@Model.participant.Club</dd>
+                        </div>
+                    </dl>
+                }
+                else
+                {
+                    <p class="vct-text-muted mb-0">Không có thông tin vận động viên.</p>
+                }
+            </div>
+        </section>
+
+        <section class="vct-panel" aria-label="Thông tin trận đấu">
+            <div class="vct-panel__header">
+                <h2>Trận đấu</h2>
+            </div>
+            <div class="vct-panel__body">
+                @if (Model.match != null)
+                {
+                    <dl class="admin-dl admin-dl--compact">
+                        <div class="admin-dl__item admin-dl__item--full">
+                            <dt class="admin-dl__term">Mã trận đấu</dt>
+                            <dd class="admin-dl__value admin-mono">@Model.match.MatchId</dd>
+                        </div>
+                        <div class="admin-dl__item">
+                            <dt class="admin-dl__term">Ngày thi đấu</dt>
+                            <dd class="admin-dl__value admin-mono">@Model.match.Date.ToString("dd/MM/yyyy HH:mm")</dd>
+                        </div>
+                        <div class="admin-dl__item">
+                            <dt class="admin-dl__term">Sân đấu</dt>
+                            <dd class="admin-dl__value">@Model.match.SanDau</dd>
+                        </div>
+                    </dl>
+                }
+                else
+                {
+                    <p class="vct-text-muted mb-0">Không có thông tin trận đấu.</p>
+                }
+            </div>
+        </section>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        $(document).ready(function() {
-            
-        });
-    </script>
-}

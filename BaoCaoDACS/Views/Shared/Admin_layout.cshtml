@@ -1,99 +1,161 @@
 @using Microsoft.AspNetCore.Identity
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    bool IsActive(string controller) => string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase);
+    var pageTitle = ViewData["Title"]?.ToString();
+    var topbarTitle = string.IsNullOrWhiteSpace(pageTitle) ? "Quản trị" : pageTitle;
 }
-
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta id="vctThemeColor" name="theme-color" content="#1c1a16" />
-    <title>ADMIN - @ViewData["Title"]</title>
-    <script>
-        (() => {
-            const storageKey = "vct-theme";
-            let theme = "dark";
-            try {
-                const savedTheme = localStorage.getItem(storageKey);
-                theme = savedTheme === "light" || savedTheme === "dark"
-                    ? savedTheme
-                    : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-            } catch {
-                theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-            }
-            document.documentElement.dataset.theme = theme;
-        })();
-    </script>
-    <!-- Bootstrap 5 CSS -->
-    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="~/css/adminLayout.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta id="vctThemeColor" name="theme-color" content="#FFFFFF" />
+    <title>@topbarTitle - Quản trị VCT Score</title>
+    <partial name="_ThemeInit" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/be-vietnam-pro/be-vietnam-pro.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shell.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
-    <link rel="stylesheet" href="~/css/vct-theme.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/news.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/vct-theme-mobile.css" asp-append-version="true" media="(max-width: 1199.98px)" />
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css">
 </head>
-
 <body class="vct-admin">
-    <div class="side-bar d-flex flex-column justify-content-between h-100 p-3" id="adminSidebar">
-        <div>
-            <a class="vct-brand" href="/Admin/TrangQL/Index">
+    <a class="ui-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+
+    <aside class="side-bar" id="adminSidebar" aria-label="Điều hướng quản trị">
+        <div class="admin-sidebar__brand">
+            <a class="vct-brand" asp-area="Admin" asp-controller="TrangQL" asp-action="Index">
                 <span class="vct-seal vct-seal--brand" aria-hidden="true">V</span>
                 <span class="vct-brand__copy">
-                    <span class="vct-brand__name">VCT Admin</span>
-                    <span class="vct-brand__sub">Bảng điều hành</span>
+                    <span class="vct-brand__name">VCT Score</span>
+                    <span class="vct-brand__sub">Bảng quản trị</span>
                 </span>
             </a>
-            <div class="admin-sidebar__label">Quản trị</div>
-            <nav class="admin-menu" aria-label="Điều hướng quản trị">
-                <a class="admin-menu__item @(currentController == "TrangQL" ? "active" : "")" href="/Admin/TrangQL/Index"><i class="bi bi-pie-chart" aria-hidden="true"></i> Tổng quan</a>
-                <a class="admin-menu__item @(currentController == "NguoiDung" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="NguoiDung"><i class="bi bi-person" aria-hidden="true"></i> Người dùng</a>
-                <a class="admin-menu__item @(currentController == "GiaiDau" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="GiaiDau"><i class="bi bi-trophy" aria-hidden="true"></i> Giải đấu</a>
-                <a class="admin-menu__item @(currentController == "Bracket" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="Bracket"><i class="bi bi-diagram-3" aria-hidden="true"></i> Sơ đồ thi đấu</a>
-                <a class="admin-menu__item @(currentController == "TranDau" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="TranDau"><i class="bi bi-people" aria-hidden="true"></i> Trận đấu</a>
-                <a class="admin-menu__item @(currentController == "KetQua" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="KetQua"><i class="bi bi-award" aria-hidden="true"></i> Kết quả</a>
-                <a class="admin-menu__item @(currentController == "News" ? "active" : "")" asp-area="Admin" asp-action="Index" asp-controller="News"><i class="bi bi-newspaper" aria-hidden="true"></i> Tin tức</a>
-            </nav>
         </div>
 
+        <nav class="admin-sidebar__nav" aria-label="Danh mục quản trị">
+            <div class="admin-nav-group">
+                <div class="admin-nav-group__label">Tổng quan</div>
+                <div class="admin-menu">
+                    <a class="admin-menu__item @(IsActive("TrangQL") ? "active" : "")"
+                       aria-current="@(IsActive("TrangQL") ? "page" : null)"
+                       asp-area="Admin" asp-controller="TrangQL" asp-action="Index">
+                        <i class="bi bi-grid" aria-hidden="true"></i>
+                        <span>Tổng quan</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("ThongKe") ? "active" : "")"
+                       aria-current="@(IsActive("ThongKe") ? "page" : null)"
+                       asp-area="Admin" asp-controller="ThongKe" asp-action="Index">
+                        <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                        <span>Thống kê</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="admin-nav-group">
+                <div class="admin-nav-group__label">Thi đấu</div>
+                <div class="admin-menu">
+                    <a class="admin-menu__item @(IsActive("GiaiDau") ? "active" : "")"
+                       aria-current="@(IsActive("GiaiDau") ? "page" : null)"
+                       asp-area="Admin" asp-controller="GiaiDau" asp-action="Index">
+                        <i class="bi bi-trophy" aria-hidden="true"></i>
+                        <span>Giải đấu</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("LoaiHinhThiDau") ? "active" : "")"
+                       aria-current="@(IsActive("LoaiHinhThiDau") ? "page" : null)"
+                       asp-area="Admin" asp-controller="LoaiHinhThiDau" asp-action="Index">
+                        <i class="bi bi-collection" aria-hidden="true"></i>
+                        <span>Loại hình thi đấu</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("Bracket") ? "active" : "")"
+                       aria-current="@(IsActive("Bracket") ? "page" : null)"
+                       asp-area="Admin" asp-controller="Bracket" asp-action="Index">
+                        <i class="bi bi-diagram-3" aria-hidden="true"></i>
+                        <span>Sơ đồ thi đấu</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("TranDau") ? "active" : "")"
+                       aria-current="@(IsActive("TranDau") ? "page" : null)"
+                       asp-area="Admin" asp-controller="TranDau" asp-action="Index">
+                        <i class="bi bi-calendar2-event" aria-hidden="true"></i>
+                        <span>Trận đấu</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("KetQua") ? "active" : "")"
+                       aria-current="@(IsActive("KetQua") ? "page" : null)"
+                       asp-area="Admin" asp-controller="KetQua" asp-action="Index">
+                        <i class="bi bi-award" aria-hidden="true"></i>
+                        <span>Kết quả</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="admin-nav-group">
+                <div class="admin-nav-group__label">Hệ thống</div>
+                <div class="admin-menu">
+                    <a class="admin-menu__item @(IsActive("NguoiDung") ? "active" : "")"
+                       aria-current="@(IsActive("NguoiDung") ? "page" : null)"
+                       asp-area="Admin" asp-controller="NguoiDung" asp-action="Index">
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                        <span>Người dùng</span>
+                    </a>
+                    <a class="admin-menu__item @(IsActive("News") ? "active" : "")"
+                       aria-current="@(IsActive("News") ? "page" : null)"
+                       asp-area="Admin" asp-controller="News" asp-action="Index">
+                        <i class="bi bi-newspaper" aria-hidden="true"></i>
+                        <span>Tin tức</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+
         <div class="admin-sidebar__footer">
-            <a class="vct-btn vct-btn--ghost" asp-area="" asp-action="Index" asp-controller="Home"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về trang chủ</a>
-            <form id="logoutForm" class="form-inline" asp-area="Identity" asp-page="/Account/Logout"
+            <a class="vct-btn vct-btn--ghost" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                <span>Về trang chủ</span>
+            </a>
+            <form id="logoutForm" asp-area="Identity" asp-page="/Account/Logout"
                   asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button id="logout" type="submit" class="vct-btn vct-logout-btn"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
+                <button id="logout" type="submit" class="vct-btn vct-btn--ghost vct-logout-btn">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>Đăng xuất</span>
+                </button>
             </form>
         </div>
-    </div>
-    <div class="overlay"></div>
-    <div class="my-nav-bar">
-        <button type="button" id="sideBarToggler" aria-controls="adminSidebar" aria-expanded="false" aria-label="Mở menu quản trị">☰</button>
+    </aside>
+
+    <div class="overlay" aria-hidden="true"></div>
+
+    <header class="my-nav-bar">
+        <div class="admin-topbar__left">
+            <button type="button" id="sideBarToggler" class="vct-icon-btn" aria-controls="adminSidebar" aria-expanded="false" aria-label="Mở menu quản trị">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <span class="admin-topbar__title">@topbarTitle</span>
+        </div>
         <div class="admin-topbar__actions">
-            <span class="admin-topbar__title">Hệ thống chấm điểm Võ Cổ Truyền</span>
-            <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện sáng" title="Chuyển sang giao diện sáng">
+            <button type="button" class="vct-theme-toggle" data-theme-toggle aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối">
                 <i class="bi bi-sun-fill vct-theme-toggle__sun" aria-hidden="true"></i>
                 <i class="bi bi-moon-stars-fill vct-theme-toggle__moon" aria-hidden="true"></i>
             </button>
         </div>
-    </div>
-    <div class="contents">
-        <partial name="_FlashMessages" />
-        @RenderBody()
-    </div>
+    </header>
 
-    <!-- jQuery first -->
+    <main id="main" class="contents">
+        <div class="ui-admin-container">
+            <partial name="_FlashMessages" />
+            @RenderBody()
+        </div>
+    </main>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <!-- Bootstrap 5 Bundle with Popper -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom JS -->
     <script src="~/lib/sweetalert2/dist/sweetalert2.all.min.js"></script>
     <script src="~/js/ui-feedback.js" asp-append-version="true"></script>
-    <script src="~/js/adminLayout.js"></script>
+    <script src="~/js/adminLayout.js" asp-append-version="true"></script>
     <script src="~/js/theme-toggle.js" asp-append-version="true"></script>
     <script src="~/js/custom-select.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-
 </html>

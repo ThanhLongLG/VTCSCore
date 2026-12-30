@@ -1,6 +1,66 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Chính sách bảo mật";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/profile.css" asp-append-version="true" />
+}
+
+<section class="profile-page privacy-page" aria-labelledby="privacy-page-title">
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">Chính sách bảo mật</li>
+        </ol>
+    </nav>
+
+    <div class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <p class="ui-page-header__kicker">Quyền riêng tư</p>
+            <h1 id="privacy-page-title" class="ui-page-header__title">Chính sách bảo mật</h1>
+            <p class="ui-page-header__subtitle">Cách VCT Score thu thập, sử dụng và bảo vệ thông tin tài khoản cũng như hồ sơ võ sinh.</p>
+        </div>
+    </div>
+
+    <div class="vct-panel">
+        <article class="vct-panel__body privacy-article">
+            <section class="privacy-section">
+                <h2>1. Thông tin chúng tôi thu thập</h2>
+                <p>Khi bạn đăng ký tài khoản hoặc đăng ký tham gia giải đấu trên VCT Score, hệ thống chỉ lưu trữ các thông tin cần thiết cho công tác tổ chức thi đấu:</p>
+                <ul>
+                    <li>Thông tin tài khoản: địa chỉ email đăng nhập và thông tin xác thực bảo mật.</li>
+                    <li>Hồ sơ võ sinh: họ và tên, câu lạc bộ, số điện thoại, tuổi, địa chỉ, chiều cao và cân nặng phục vụ phân hạng cân.</li>
+                    <li>Thông tin đăng ký và trạng thái lệ phí giải đấu.</li>
+                </ul>
+            </section>
+
+            <section class="privacy-section">
+                <h2>2. Mục đích sử dụng thông tin</h2>
+                <p>Dữ liệu của bạn được sử dụng để xác nhận đăng ký giải đấu, xếp lịch thi đấu, công bố kết quả công khai trên bảng điểm và hỗ trợ liên hệ từ ban tổ chức khi cần thiết.</p>
+            </section>
+
+            <section class="privacy-section">
+                <h2>3. Phạm vi chia sẻ và quyền truy cập</h2>
+                <p>Thông tin liên hệ cá nhân (như số điện thoại, email, địa chỉ) chỉ hiển thị cho chính chủ tài khoản và nhân sự ban tổ chức được phân quyền. Hệ thống không bán hoặc cung cấp dữ liệu cá nhân cho bên thứ ba ngoài mục đích xử lý giao dịch lệ phí qua cổng thanh toán được bạn lựa chọn.</p>
+            </section>
+
+            <section class="privacy-section">
+                <h2>4. Lưu trữ và bảo vệ dữ liệu</h2>
+                <p>Mật khẩu được mã hóa một chiều và các giao dịch trực tuyến được xác thực chữ ký trước khi ghi nhận. Bạn có thể tự cập nhật hồ sơ võ sinh của mình bất cứ lúc nào tại trang <a asp-controller="Home" asp-action="Profile">Hồ sơ cá nhân</a>.</p>
+            </section>
+
+            <section class="privacy-section">
+                <h2>5. Liên hệ hỗ trợ</h2>
+                <p>Nếu bạn có câu hỏi về quyền riêng tư hoặc yêu cầu điều chỉnh dữ liệu, vui lòng gửi thư tới <a href="mailto:info@vctscore.vn">info@vctscore.vn</a> để được ban tổ chức hỗ trợ.</p>
+            </section>
+        </article>
+
+        <div class="vct-panel__footer">
+            <p class="privacy-updated">VCT Score · Hệ thống quản lý giải đấu Võ Cổ Truyền</p>
+            <a class="vct-btn vct-btn--ghost" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Về trang chủ
+            </a>
+        </div>
+    </div>
+</section>

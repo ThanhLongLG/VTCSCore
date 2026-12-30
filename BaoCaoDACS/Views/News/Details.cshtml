@@ -3,45 +3,55 @@
     ViewData["Title"] = Model.Title;
 }
 
-<main class="vct-news-detail">
-    <a asp-action="Index" class="vct-news-back">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Quay lại danh sách tin
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/news.css" asp-append-version="true" />
+}
+
+<div class="news-detail">
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="ui-breadcrumb__item"><a asp-action="Index">Tin tức</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">Chi tiết bài viết</li>
+        </ol>
+    </nav>
+
+    <a asp-action="Index" class="vct-btn vct-btn--ghost news-detail__back">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        Quay lại danh sách tin
     </a>
 
-    <article class="vct-news-article">
-        <header class="vct-news-detail__header">
-            <div class="vct-news-detail__eyebrow">
-                <span>Bản tin cổ truyền</span>
-                <span aria-hidden="true"></span>
-                <span>VCT Score</span>
-            </div>
-            <h1>@Model.Title</h1>
-            <div class="vct-news-meta">
+    <article class="news-article">
+        <header class="news-article__header">
+            <div class="news-article__meta">
                 <i class="bi bi-calendar3" aria-hidden="true"></i>
                 <time datetime="@Model.PublishedAt.ToString("s")">
                     Đăng lúc @Model.PublishedAt.ToString("HH:mm, dd/MM/yyyy")
                 </time>
             </div>
+            <h1 class="news-article__title">@Model.Title</h1>
             @if (!string.IsNullOrWhiteSpace(Model.Summary))
             {
-                <p class="vct-news-detail__lead">@Model.Summary</p>
+                <p class="news-article__lead">@Model.Summary</p>
             }
         </header>
 
         @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
         {
-            <figure class="vct-news-detail__figure">
-                <img class="vct-news-detail__image" src="@Model.ImageUrl" alt="@Model.Title" />
-                <span class="vct-news-detail__seal" aria-hidden="true">V</span>
+            <figure class="news-article__figure">
+                <img src="@Model.ImageUrl" alt="@Model.Title" />
             </figure>
         }
 
-        <div class="vct-news-detail__content">
+        <div class="news-article__content">
             <p>@Model.Content</p>
         </div>
 
-        <footer class="vct-news-detail__footer" aria-hidden="true">
-            <span></span><i></i><span></span>
+        <footer class="news-article__footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost news-detail__back">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Quay lại danh sách tin
+            </a>
         </footer>
     </article>
-</main>
+</div>

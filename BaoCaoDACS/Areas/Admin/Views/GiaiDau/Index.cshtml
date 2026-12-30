@@ -2,132 +2,179 @@
 @{
     ViewData["Title"] = "Quản lý giải đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
+    var searchValue = ViewBag.searchValue as string;
+    var hasSearch = !string.IsNullOrWhiteSpace(searchValue);
+    var totalCount = ViewBag.TotalCount ?? 0;
+
+    static (string CssClass, string Label) StatusBadge(string? status) => status switch
+    {
+        "Ongoing" => ("ui-status--live", "Đang diễn ra"),
+        "Upcoming" => ("ui-status--upcoming", "Sắp diễn ra"),
+        "Completed" or "Finished" => ("ui-status--done", "Đã kết thúc"),
+        "Cancelled" => ("ui-status--cancelled", "Đã hủy"),
+        _ => ("", string.IsNullOrWhiteSpace(status) ? "Chưa xác định" : status)
+    };
 }
 
-<head>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
-
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-        <li class="breadcrumb-item active text-white">Danh sách giải đấu</li>
-    </ol>
-</nav>
-
-<header class="mb-4">
-    <div class="vct-page-kicker">Quản lý thi đấu</div>
-    <h1 class="vct-page-title">Danh sách giải đấu</h1>
-    <p class="vct-page-subtitle">Tạo mới, cập nhật và theo dõi số lượng võ sinh của từng giải đấu.</p>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Giải đấu</h1>
+        <p class="ui-page-header__subtitle">Tạo mới, cập nhật và theo dõi tiến độ tổ chức từng giải đấu.</p>
+    </div>
+    <div class="ui-page-header__actions">
+        <a asp-action="Add" class="vct-btn vct-btn--primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Thêm giải đấu</span>
+        </a>
+    </div>
 </header>
 
-<div>
-    <div class="card vct-panel">
-        <div class="card-header vct-panel__header d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">Quản lý giải đấu</h4>
-            <button class="vct-btn vct-btn--gold" onclick="location.href='@Url.Action("Add", "GiaiDau")'">
-                <i class="bi bi-plus-lg"></i> Thêm giải đấu mới
-            </button>
-        </div>
-        <div class="card-body">
-            <div class="row align-items-center mb-3">
-                <div class="col-lg-7">
-                    <form asp-controller="GiaiDau" asp-action="Index" method="get">
-                        <div class="vct-search">
-                            <input name="searchValue" type="text" class="form-control" placeholder="Tìm kiếm theo tên giải đấu..."
-                                   value="@ViewBag.searchValue">
-                            <button class="vct-btn vct-btn--ghost" type="submit">
-                                <i class="bi bi-search"></i> Tìm kiếm
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                <div class="col-lg-5 mt-3 mt-lg-0">
-                    @if (!string.IsNullOrEmpty(ViewBag.searchValue))
-                    {
-                        <div class="d-flex align-items-center">
-                            <h6 class="mb-0 vct-text-gold">
-                                Kết quả tìm kiếm cho: <strong>"@ViewBag.searchValue"</strong>
-                            </h6>
-                            <a asp-controller="GiaiDau" asp-action="Index" class="vct-btn vct-btn--ghost ms-3">
-                                <i class="bi bi-x-circle me-1"></i> Xóa bộ lọc
-                            </a>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead>
-                        <tr class="text-center">
-                            <th>Tên giải đấu</th>
-                            <th>Ngày bắt đầu</th>
-                            <th>Ngày kết thúc</th>
-                            <th>Số người tham gia</th>
-                            <th>Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model != null && Model.Any())
-                        {
-                            foreach (var item in Model)
-                            {
-                                <tr>
-                              
-                                    <td>@item.Name</td>
-                                    <td class="text-center">@item.StartDate.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-center">@item.EndDate.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-center vct-mono-value">
-                                        @(ViewBag.ParticipantCounts.ContainsKey(item.TournamentID) ? ViewBag.ParticipantCounts[item.TournamentID] : 0)
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="vct-actions" role="group" aria-label="Thao tác với @item.Name">
-                                            <a asp-action="Display" asp-route-id="@item.TournamentID" class="vct-icon-btn vct-icon-btn--view" title="Xem chi tiết" aria-label="Xem chi tiết @item.Name">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-                                            <a asp-action="Update" asp-route-id="@item.TournamentID" class="vct-icon-btn vct-icon-btn--edit" title="Chỉnh sửa" aria-label="Chỉnh sửa @item.Name">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <a asp-action="Delete" asp-route-id="@item.TournamentID" class="vct-icon-btn vct-icon-btn--delete" title="Xóa" aria-label="Xóa @item.Name">
-                                                <i class="bi bi-trash"></i>
-                                            </a>
-                                          
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="7" class="text-center">Không có giải đấu nào</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="card-footer">
-            @await Html.PartialAsync("_Pagination", (BaoCaoDACS.Models.PaginationModel)ViewBag.Pagination)
-            <div class="d-flex justify-content-between align-items-center">
-                <span>Tổng số: @ViewBag.TotalCount giải đấu</span>
-                <a asp-controller="TrangQL" asp-action="Index" class="vct-btn vct-btn--ghost">
-                    <i class="bi bi-arrow-left"></i> Quay lại trang quản trị
-                </a>
+<section class="vct-panel" aria-label="Danh sách giải đấu">
+    <div class="admin-panel-toolbar">
+        <div class="ui-toolbar">
+            <form asp-controller="GiaiDau" asp-action="Index" method="get" class="admin-search-form" role="search">
+                <input name="searchValue"
+                       type="search"
+                       class="ui-input form-control admin-search-form__input"
+                       placeholder="Tìm kiếm theo tên giải đấu..."
+                       aria-label="Tìm kiếm theo tên giải đấu"
+                       value="@searchValue" />
+                <button class="vct-btn vct-btn--ghost" type="submit">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Tìm kiếm</span>
+                </button>
+                @if (hasSearch)
+                {
+                    <a asp-controller="GiaiDau" asp-action="Index" class="vct-btn vct-btn--ghost">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        <span>Xóa lọc</span>
+                    </a>
+                }
+            </form>
+            <div class="admin-toolbar-meta">
+                <span>Tổng số: <strong>@totalCount</strong> giải đấu</span>
             </div>
         </div>
     </div>
-</div>
 
-@section Scripts {
-    <script>
-        // Auto-hide alert after 5 seconds
-        $(document).ready(function() {
-            setTimeout(function() {
-                $(".alert").alert('close');
-            }, 5000);
-        });
-    </script>
-}
+    @if (Model != null && Model.Any())
+    {
+        <div class="ui-table-wrap">
+            <table class="ui-table">
+                <thead>
+                    <tr>
+                        <th>Giải đấu</th>
+                        <th>Thời gian</th>
+                        <th>Địa điểm</th>
+                        <th class="ui-num">Võ sinh</th>
+                        <th>Trạng thái</th>
+                        <th class="admin-col-actions">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var participantCount = ViewBag.ParticipantCounts != null && ViewBag.ParticipantCounts.ContainsKey(item.TournamentID)
+                            ? (int)ViewBag.ParticipantCounts[item.TournamentID]
+                            : 0;
+                        var (statusClass, statusLabel) = StatusBadge(item.Status);
+
+                        <tr>
+                            <td>
+                                <div class="admin-cell-primary">
+                                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                    {
+                                        <img src="@item.ImageUrl" alt="@item.Name" class="admin-thumb" />
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-thumb admin-thumb--placeholder" aria-hidden="true">
+                                            <i class="bi bi-trophy"></i>
+                                        </span>
+                                    }
+                                    <div class="admin-cell-stack">
+                                        <span class="admin-cell-title">@item.Name</span>
+                                        <span class="admin-cell-sub">Mã #@item.TournamentID</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="admin-date-range">
+                                @item.StartDate.ToString("dd/MM/yyyy") – @item.EndDate.ToString("dd/MM/yyyy")
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(item.Location) ? "—" : item.Location)</td>
+                            <td class="ui-num">@participantCount</td>
+                            <td>
+                                <span class="ui-status @statusClass">
+                                    <span class="ui-status__dot" aria-hidden="true"></span>@statusLabel
+                                </span>
+                            </td>
+                            <td class="admin-col-actions">
+                                <div class="vct-actions" role="group" aria-label="Thao tác với @item.Name">
+                                    <a asp-action="Display"
+                                       asp-route-id="@item.TournamentID"
+                                       class="vct-icon-btn vct-icon-btn--view"
+                                       title="Xem"
+                                       aria-label="Xem @item.Name">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Update"
+                                       asp-route-id="@item.TournamentID"
+                                       class="vct-icon-btn vct-icon-btn--edit"
+                                       title="Sửa"
+                                       aria-label="Sửa @item.Name">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Delete"
+                                       asp-route-id="@item.TournamentID"
+                                       class="vct-icon-btn vct-icon-btn--delete"
+                                       title="Xóa"
+                                       aria-label="Xóa @item.Name">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="admin-panel-empty">
+            <div class="ui-empty">
+                <div class="ui-empty__icon" aria-hidden="true">
+                    <i class="bi @(hasSearch ? "bi-search" : "bi-trophy")"></i>
+                </div>
+                @if (hasSearch)
+                {
+                    <h2 class="ui-empty__title">Không tìm thấy giải đấu phù hợp</h2>
+                    <p class="ui-empty__text">Không có giải đấu nào khớp với từ khóa "@searchValue".</p>
+                    <div class="ui-empty__action">
+                        <a asp-controller="GiaiDau" asp-action="Index" class="vct-btn vct-btn--ghost">Xóa tìm kiếm</a>
+                    </div>
+                }
+                else
+                {
+                    <h2 class="ui-empty__title">Chưa có giải đấu nào</h2>
+                    <p class="ui-empty__text">Tạo giải đấu đầu tiên để bắt đầu quản lý vận động viên và lịch thi đấu.</p>
+                    <div class="ui-empty__action">
+                        <a asp-action="Add" class="vct-btn vct-btn--primary">Thêm giải đấu</a>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="vct-panel__footer admin-panel-footer">
+        <span class="admin-panel-footer__summary">Tổng số: @totalCount giải đấu</span>
+        @if (ViewBag.Pagination is BaoCaoDACS.Models.PaginationModel pagination)
+        {
+            @await Html.PartialAsync("_Pagination", pagination)
+        }
+    </div>
+</section>

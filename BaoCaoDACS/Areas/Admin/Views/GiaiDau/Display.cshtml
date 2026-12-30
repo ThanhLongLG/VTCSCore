@@ -2,281 +2,245 @@
 @{
     ViewData["Title"] = "Chi tiết giải đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
-}
-<head>
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
+    static (string CssClass, string Label) StatusBadge(string? status) => status switch
+    {
+        "Ongoing" => ("ui-status--live", "Đang diễn ra"),
+        "Upcoming" => ("ui-status--upcoming", "Sắp diễn ra"),
+        "Completed" or "Finished" => ("ui-status--done", "Đã kết thúc"),
+        "Cancelled" => ("ui-status--cancelled", "Đã hủy"),
+        _ => ("", string.IsNullOrWhiteSpace(status) ? "Chưa xác định" : status)
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
 
 @if (Model == null)
 {
-    <div class="alert alert-danger d-flex align-items-center" role="alert">
-        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
-        <div>Lỗi: Không tìm thấy thông tin giải đấu!</div>
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Không tìm thấy thông tin giải đấu.</span>
     </div>
 }
 else
 {
-    <div class="container-fluid py-4">
-        <nav class="mt-2 mb-4" aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-                <li class="breadcrumb-item active text-white">Danh sách giải đấu</li>
-            </ol>
-        </nav>
+    var (statusClass, statusLabel) = StatusBadge(Model.Status);
+    var participants = Model.participant?.OrderByDescending(p => p.ParticipantID).ToList() ?? new List<BaoCaoDACS.Models.Participant>();
 
-        <div class="row">
-            <div class="col-12">
-                <div class="card mb-4 shadow">
-                    <div class="card-header pb-0 bg-primary text-white">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 fw-bold">Chi tiết giải đấu</h6>
-                            <div>
-                                <a class="btn btn-info btn-sm me-2" asp-action="Edit" asp-route-id="@Model.TournamentID">
-                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Sửa
-                                </a>
-                                <a class="btn btn-light btn-sm" asp-action="Index">
-                                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại
-                                </a>
-                            </div>
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+            <li class="ui-breadcrumb__item"><a asp-controller="GiaiDau" asp-action="Index">Giải đấu</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <header class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <h1 class="ui-page-header__title">@Model.Name</h1>
+            <p class="ui-page-header__subtitle">
+                @Model.StartDate.ToString("dd/MM/yyyy") – @Model.EndDate.ToString("dd/MM/yyyy") · @Model.Location
+            </p>
+        </div>
+        <div class="ui-page-header__actions">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Quay lại</a>
+            <a asp-action="Delete" asp-route-id="@Model.TournamentID" class="vct-btn vct-btn--ghost">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+                <span>Xóa</span>
+            </a>
+            <a asp-action="Update" asp-route-id="@Model.TournamentID" class="vct-btn vct-btn--primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+                <span>Chỉnh sửa</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="admin-detail-stack">
+        <section class="vct-panel" aria-label="Thông tin giải đấu">
+            <div class="vct-panel__header">
+                <h2>Thông tin giải đấu</h2>
+                <span class="ui-status @statusClass">
+                    <span class="ui-status__dot" aria-hidden="true"></span>@statusLabel
+                </span>
+            </div>
+            <div class="vct-panel__body">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <div class="admin-detail-hero">
+                        <img src="@Model.ImageUrl" alt="@Model.Name" class="admin-thumb admin-thumb--lg" />
+                        <div class="admin-cell-stack">
+                            <span class="admin-cell-title">@Model.Name</span>
+                            <span class="admin-cell-sub">Ban tổ chức: @Model.BanToChuc</span>
                         </div>
                     </div>
+                }
 
-                    <div class="card-body">
-                        <div class="row mb-4">
-                            <div class="col-md-8 mx-auto">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-hover">
-                                        <tbody>
-                                            <tr>
-                                                <th class="bg-light text-primary vct-col-40">
-                                                    <i class="bi bi-hash me-2" aria-hidden="true"></i>Mã giải đấu
-                                                </th>
-                                                <td>@Model.TournamentID</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-trophy me-2" aria-hidden="true"></i>Tên giải đấu
-                                                </th>
-                                                <td class="fw-bold">@Model.Name</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>Ngày bắt đầu
-                                                </th>
-                                                <td>@Model.StartDate.ToString("dd/MM/yyyy")</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>Ngày kết thúc
-                                                </th>
-                                                <td>@Model.EndDate.ToString("dd/MM/yyyy")</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-geo-alt me-2" aria-hidden="true"></i>Địa điểm
-                                                </th>
-                                                <td>@Model.Location</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-activity me-2" aria-hidden="true"></i>Hình thức thi đấu
-                                                </th>
-                                                <td>@Model.HinhThucThiDau</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-people me-2" aria-hidden="true"></i>Đối tượng tham gia
-                                                </th>
-                                                <td>@Model.DoiTuongThamGia</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-people-fill me-2" aria-hidden="true"></i>Quy mô tối đa
-                                                </th>
-                                                <td>@Model.QuyMoiaiDa</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>Ban tổ chức
-                                                </th>
-                                                <td>@Model.BanToChuc</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-award me-2" aria-hidden="true"></i>Loại hình thi đấu
-                                                </th>
-                                                <td>
-                                                    @if (Model.LoaiHinhThiDau != null)
-                                                    {
-                                                        @Model.LoaiHinhThiDau.ToString()
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="text-muted">Không có thông tin</span>
-                                                    }
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>Trạng thái
-                                                </th>
-                                                <td>
-                                                    @{
-                                                        string badgeClass = "bg-primary";
+                <dl class="admin-dl">
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Mã giải đấu</dt>
+                        <dd class="admin-dl__value admin-mono">#@Model.TournamentID</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Loại hình thi đấu</dt>
+                        <dd class="admin-dl__value">
+                            @if (Model.LoaiHinhThiDau != null)
+                            {
+                                @($"{Model.LoaiHinhThiDau.Name} - {Model.LoaiHinhThiDau.MonVo}")
+                            }
+                            else
+                            {
+                                <span class="vct-text-muted">Chưa có thông tin</span>
+                            }
+                        </dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Ngày bắt đầu</dt>
+                        <dd class="admin-dl__value admin-mono">@Model.StartDate.ToString("dd/MM/yyyy")</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Ngày kết thúc</dt>
+                        <dd class="admin-dl__value admin-mono">@Model.EndDate.ToString("dd/MM/yyyy")</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Địa điểm</dt>
+                        <dd class="admin-dl__value">@Model.Location</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Ban tổ chức</dt>
+                        <dd class="admin-dl__value">@Model.BanToChuc</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Hình thức thi đấu</dt>
+                        <dd class="admin-dl__value">@Model.HinhThucThiDau</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Đối tượng tham gia</dt>
+                        <dd class="admin-dl__value">@Model.DoiTuongThamGia</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Quy mô tối đa</dt>
+                        <dd class="admin-dl__value">@Model.QuyMoiaiDa</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt class="admin-dl__term">Lệ phí tham gia</dt>
+                        <dd class="admin-dl__value admin-mono">@Model.Phithamgia.ToString("N0") đ</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
 
-                                                        switch (Model.Status)
-                                                        {
-                                                            case "Upcoming":
-                                                                badgeClass = "bg-primary";
-                                                                break;
-                                                            case "Ongoing":
-                                                                badgeClass = "bg-success";
-                                                                break;
-                                                            case "Completed":
-                                                                badgeClass = "bg-secondary";
-                                                                break;
-                                                            case "Cancelled":
-                                                                badgeClass = "bg-danger";
-                                                                break;
-                                                        }
+        <section class="vct-panel" aria-label="Danh sách người tham gia">
+            <div class="vct-panel__header">
+                <h2>Danh sách người tham gia (@participants.Count)</h2>
+                <a class="vct-btn vct-btn--ghost vct-btn--sm"
+                   asp-controller="NguoiDung"
+                   asp-action="Add"
+                   asp-route-tournamentId="@Model.TournamentID">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Thêm người tham gia</span>
+                </a>
+            </div>
 
-                                                        string statusText = Model.Status switch
-                                                        {
-                                                            "Upcoming" => "Sắp diễn ra",
-                                                            "Ongoing" => "Đang diễn ra",
-                                                            "Completed" => "Đã kết thúc",
-                                                            "Cancelled" => "Đã hủy",
-                                                            _ => Model.Status
-                                                        };
-                                                    }
-                                                    <span class="badge @badgeClass">@statusText</span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <th class="bg-light text-primary">
-                                                    <i class="bi bi-image me-2" aria-hidden="true"></i>Hình ảnh
-                                                </th>
-                                                <td>
-                                                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
-                                                    {
-                                                        <img src="@Model.ImageUrl" class="vct-thumb-100" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="text-muted">Không có hình ảnh</span>
-                                                    }
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="card shadow-sm">
-                                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                                        <h6 class="mb-0 text-primary">
-                                            <i class="bi bi-people me-2" aria-hidden="true"></i>Danh sách người tham gia
-                                            <span class="badge bg-primary ms-2">@(Model.participant?.Count() ?? 0)</span>
-                                        </h6>
-                                        <a class="btn btn-sm btn-primary"
-                                           asp-controller="NguoiDung"
-                                           asp-action="Add"
-                                           asp-route-tournamentId="@Model.TournamentID">
-                                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Thêm người tham gia
-                                        </a>
-                                    </div>
-
-                                    <div class="card-body p-0">
-                                        @if (Model.participant == null || !Model.participant.Any())
-                                        {
-                                            <div class="text-center py-5">
-                                                <i class="bi bi-people text-muted mb-3 vct-empty-icon" aria-hidden="true"></i>
-                                                <p class="text-muted">Chưa có người tham gia nào được thêm vào giải đấu này.</p>
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <div class="table-responsive">
-                                                <table class="table table-hover mb-0 align-middle">
-                                                    <thead class="bg-light">
-                                                        <tr>
-                                                            <th class="text-center vct-col-5">#</th>
-                                                            <th class="vct-col-30">Họ và tên</th>
-                                                            <th class="vct-col-20">Câu lạc bộ</th>
-                                                            <th class="vct-col-20">Liên Hệ</th>
-                                                            <th class="text-center vct-col-15">Thao tác</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @{
-                                                            int i = 1;
-                                                        }
-                                                        @foreach (var participant in Model.participant.OrderByDescending(p => p.ParticipantID))
-                                                        {
-                                                            <tr>
-                                                                <td class="text-center">@(i++)</td>
-                                                                <td class="fw-bold">@participant.FullName</td>
-                                                                <td>@participant.Club</td>
-                                                                <td>
-                                                                    @if (!string.IsNullOrEmpty(participant.sdt))
-                                                                    {
-                                                                        <a href="tel:@participant.sdt" class="text-decoration-none me-2" title="Gọi">
-                                                                            <i class="bi bi-telephone text-primary" aria-hidden="true"></i>
-                                                                        </a>
-                                                                    }
-                                                                    @if (!string.IsNullOrEmpty(participant.email))
-                                                                    {
-                                                                        <a href="https://mail.google.com/mail/?view=cm&to=@participant.email"
-                                                                           class="text-decoration-none"
-                                                                           title="Mở Gmail"
-                                                                           target="_blank">
-                                                                            <i class="bi bi-envelope text-danger" aria-hidden="true"></i>
-                                                                        </a>
-                                                                    }
-                                                                </td>
-                                   
-                                                                <td class="text-center">
-                                                                    <a class="btn btn-info btn-sm me-1"
-                                                                       asp-controller="NguoiDung"
-                                                                       asp-action="Display"
-                                                                       asp-route-id="@participant.ParticipantID"
-                                                                       title="Xem chi tiết">
-                                                                        <i class="bi bi-eye" aria-hidden="true"></i>
-                                                                    </a>
-                                                                    <a class="btn btn-warning btn-sm me-1"
-                                                                       asp-controller="NguoiDung"
-                                                                       asp-action="Update"
-                                                                       asp-route-id="@participant.ParticipantID"
-                                                                       title="Chỉnh sửa">
-                                                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                                                    </a>
-                                                                    <a class="btn btn-danger btn-sm"
-                                                                       asp-controller="NguoiDung"
-                                                                       asp-action="Delete"
-                                                                       asp-route-id="@participant.ParticipantID"
-                                                                       data-confirm="Bạn có chắc chắn muốn xóa người tham gia này?"
-                                                                       title="Xóa">
-                                                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                                                    </a>
-                                                                </td>
-                                                            </tr>
-                                                         
-                                                        }
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            @if (participants.Count == 0)
+            {
+                <div class="admin-panel-empty">
+                    <div class="ui-empty">
+                        <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+                        <h3 class="ui-empty__title">Chưa có người tham gia</h3>
+                        <p class="ui-empty__text">Chưa có vận động viên nào được thêm vào giải đấu này.</p>
                     </div>
                 </div>
-            </div>
-        </div>
+            }
+            else
+            {
+                <div class="ui-table-wrap">
+                    <table class="ui-table">
+                        <thead>
+                            <tr>
+                                <th class="ui-num">#</th>
+                                <th>Họ và tên</th>
+                                <th>Câu lạc bộ</th>
+                                <th>Liên hệ</th>
+                                <th class="admin-col-actions">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var index = 1;
+                            }
+                            @foreach (var participant in participants)
+                            {
+                                <tr>
+                                    <td class="ui-num">@(index++)</td>
+                                    <td>
+                                        <span class="admin-cell-title">@participant.FullName</span>
+                                    </td>
+                                    <td>@participant.Club</td>
+                                    <td>
+                                        <div class="admin-contact-links">
+                                            @if (!string.IsNullOrEmpty(participant.sdt))
+                                            {
+                                                <a href="tel:@participant.sdt"
+                                                   class="vct-icon-btn"
+                                                   title="Gọi @participant.sdt"
+                                                   aria-label="Gọi @participant.FullName">
+                                                    <i class="bi bi-telephone" aria-hidden="true"></i>
+                                                </a>
+                                            }
+                                            @if (!string.IsNullOrEmpty(participant.email))
+                                            {
+                                                <a href="https://mail.google.com/mail/?view=cm&to=@participant.email"
+                                                   class="vct-icon-btn"
+                                                   title="Gửi email @participant.email"
+                                                   aria-label="Gửi email cho @participant.FullName"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">
+                                                    <i class="bi bi-envelope" aria-hidden="true"></i>
+                                                </a>
+                                            }
+                                            @if (string.IsNullOrEmpty(participant.sdt) && string.IsNullOrEmpty(participant.email))
+                                            {
+                                                <span class="vct-text-muted">—</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="admin-col-actions">
+                                        <div class="vct-actions" role="group" aria-label="Thao tác với @participant.FullName">
+                                            <a class="vct-icon-btn vct-icon-btn--view"
+                                               asp-controller="NguoiDung"
+                                               asp-action="Display"
+                                               asp-route-id="@participant.ParticipantID"
+                                               title="Xem"
+                                               aria-label="Xem @participant.FullName">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                            </a>
+                                            <a class="vct-icon-btn vct-icon-btn--edit"
+                                               asp-controller="NguoiDung"
+                                               asp-action="Update"
+                                               asp-route-id="@participant.ParticipantID"
+                                               title="Sửa"
+                                               aria-label="Sửa @participant.FullName">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </a>
+                                            <a class="vct-icon-btn vct-icon-btn--delete"
+                                               asp-controller="NguoiDung"
+                                               asp-action="Delete"
+                                               asp-route-id="@participant.ParticipantID"
+                                               data-confirm="Bạn có chắc chắn muốn xóa người tham gia này?"
+                                               title="Xóa"
+                                               aria-label="Xóa @participant.FullName">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
     </div>
 }

@@ -4,66 +4,71 @@
 }
 
 @section Styles {
-    <link href="~/css/Chart.css" rel="stylesheet" />
-    <link href="~/css/Chart.min.css" rel="stylesheet" />
-    <link href="~/css/thongke.css" rel="stylesheet" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/thongke.css" asp-append-version="true" />
 }
 
-<div class="card card-success">
-    <div class="card-header">
-        <h3 class="card-title">@ViewData["Title"]</h3>
-
-        <div class="card-tools">
-            <button type="button" class="btn btn-tool" data-card-widget="collapse">
-                <i class="bi bi-dash" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="btn btn-tool" data-card-widget="remove">
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
-        </div>
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Thống kê người tham gia</h1>
+        <p class="ui-page-header__subtitle">Số lượng vận động viên tham gia giải đấu được tổng hợp theo từng tháng.</p>
     </div>
-    <div class="card-body">
-        <div class="chart">
-            <canvas id="barChart"></canvas>
-        </div>
-    </div>
-    <!-- /.card-body -->
 </div>
+
+<section class="vct-panel" aria-labelledby="statsChartTitle">
+    <div class="vct-panel__header">
+        <h2 id="statsChartTitle">Người tham gia theo tháng</h2>
+        <span id="statsSummary" class="stats-summary" aria-live="polite"></span>
+    </div>
+
+    <div class="vct-panel__body">
+        <div id="statsLoading" class="stats-state" role="status" aria-live="polite">
+            <span class="stats-spinner" aria-hidden="true"></span>
+            <span>Đang tải dữ liệu thống kê...</span>
+        </div>
+
+        <div id="statsError" class="alert alert-danger stats-error" role="alert" hidden>
+            <div class="stats-error__copy">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span id="statsErrorText">Không thể tải dữ liệu thống kê. Vui lòng thử lại.</span>
+            </div>
+            <button type="button" id="statsRetryBtn" class="vct-btn vct-btn--ghost vct-btn--sm">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Thử lại
+            </button>
+        </div>
+
+        <div id="statsEmpty" class="ui-empty stats-empty" hidden>
+            <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-bar-chart"></i></div>
+            <h3 class="ui-empty__title">Chưa có dữ liệu thống kê</h3>
+            <p class="ui-empty__text">Chưa có giải đấu nào ghi nhận vận động viên tham gia theo tháng.</p>
+        </div>
+
+        <div id="statsChartWrap" class="stats-chart-box" hidden>
+            <canvas id="barChart" role="img" aria-label="Biểu đồ số người tham gia theo tháng"></canvas>
+        </div>
+    </div>
+
+    <div id="statsTableSection" class="stats-table-section" hidden>
+        <div class="stats-table-section__header">
+            <h3 class="stats-table-section__title">Bảng số liệu chi tiết</h3>
+        </div>
+        <div class="ui-table-wrap">
+            <table class="ui-table stats-table" aria-describedby="statsTableCaption">
+                <caption id="statsTableCaption" class="visually-hidden">Số lượng người tham gia giải đấu theo từng tháng</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Tháng</th>
+                        <th scope="col" class="ui-num">Số người tham gia</th>
+                        <th scope="col" class="ui-num">Tỷ trọng</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTableBody"></tbody>
+                <tfoot id="statsTableFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+</section>
+
 @section Scripts {
-	<script src="~/chart.js/Chart.min.js"></script>
-        <script>
-            $(function(){
-
-                drawchar();
-             function drawchar() {
-            $.getJSON('/Admin/ThongKe/SoNguoiThamGiaTheoThang', function (data) {
-                var labels = data.map(x => x.thang);
-                var values = data.map(x => x.soNguoi);
-
-                var barChartCanvas = $('#barChart').get(0).getContext('2d');
-                var barChartData = {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Số người tham gia',
-                        backgroundColor: 'rgba(60,141,188,0.9)',
-                        borderColor: 'rgba(60,141,188,0.8)',
-                        data: values
-                    }]
-                };
-
-                var barChartOptions = {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    datasetFill: false
-                };
-
-                new Chart(barChartCanvas, {
-                    type: 'bar',
-                    data: barChartData,
-                    options: barChartOptions
-                });
-            });
-        }
-            });
-         </script>
- }
+    <script src="~/chart.js/Chart.min.js"></script>
+    <script src="~/js/admin-stats.js" asp-append-version="true"></script>
+}

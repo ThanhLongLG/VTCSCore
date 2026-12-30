@@ -1,123 +1,92 @@
 ﻿@model BaoCaoDACS.Models.Socre
 @{
-    ViewData["Title"] = "Xóa Kết Quả";
+    ViewData["Title"] = "Xóa kết quả";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
+
+    var isWinner = Model.Kq == 1;
+    var (statusClass, resultText) = Model.Kq switch
+    {
+        1 => ("ui-status--done", "Thắng"),
+        0 => ("ui-status--cancelled", "Thua"),
+        2 => ("ui-status--pending", "Hòa"),
+        _ => ("", "Chưa xác định")
+    };
 }
-<head>
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
-<div class="container-fluid py-4">
-    <nav class="mt-2 mb-4" aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active text-white">Danh sách Kết Quả</li>
-        </ol>
-    </nav>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+}
 
-    <div class="row">
-        <div class="col-md-8 mx-auto">
-            <div class="card shadow-lg">
-                <div class="card-header pb-0 bg-danger text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-trash me-2" aria-hidden="true"></i>Xóa Kết Quả
-                    </h5>
-                </div>
-                <div class="card-body p-4">
-                    <div class="text-center mb-4">
-                        <div class="avatar avatar-xl mx-auto mb-3">
-                            <i class="bi bi-bar-chart vct-delete-hero-icon text-secondary" aria-hidden="true"></i>
-                        </div>
-                        <h4 class="mb-1">Chi Tiết Kết Quả</h4>
-                        <p class="text-muted mb-0">ID: @Model.ScoreId</p>
-                    </div>
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-controller="KetQua" asp-action="Index">Kết quả</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Xóa kết quả</li>
+    </ol>
+</nav>
 
-                    <div class="alert alert-warning">
-                        <div class="d-flex align-items-center">
-                            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>
-                            <div>
-                                <strong>Cảnh báo!</strong> Bạn sắp xóa kết quả này. Hành động này không thể hoàn tác.
-                            </div>
-                        </div>
-                    </div>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Xóa kết quả #@Model.ScoreId</h1>
+        <p class="ui-page-header__subtitle">Kiểm tra thông tin trước khi xóa điểm số này khỏi hệ thống.</p>
+    </div>
+</header>
 
-                    <div class="table-responsive mb-4">
-                        <table class="table table-bordered">
-                            <tbody>
-                                <tr>
-                                    <th class="bg-light vct-col-40">Mã Kết Quả:</th>
-                                    <td>@Model.ScoreId</td>
-                                </tr>
-                                <tr>
-                                    <th class="bg-light">Điểm Số:</th>
-                                    <td>
-                                        @(Model.Diem.HasValue
-                                            ? Model.Diem.Value.ToString("F2")
-                                            : "Chưa có điểm")
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th class="bg-light">Kết Quả:</th>
-                                    <td>
-                                        @{
-                                            string resultText = "Chưa xác định";
-                                            string resultClass = "badge bg-secondary";
+<section class="vct-panel admin-delete-panel">
+    <form asp-action="Delete" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ScoreId" />
 
-                                            if (Model.Kq.HasValue)
-                                            {
-                                                switch (Model.Kq.Value)
-                                                {
-                                                    case 1:
-                                                        resultText = "Thắng";
-                                                        resultClass = "badge bg-success";
-                                                        break;
-                                                    case 0:
-                                                        resultText = "Thua";
-                                                        resultClass = "badge bg-danger";
-                                                        break;
-                                                    case 2:
-                                                        resultText = "Hòa";
-                                                        resultClass = "badge bg-warning";
-                                                        break;
-                                                }
-                                            }
-                                        }
-                                        <span class="@resultClass">@resultText</span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th class="bg-light">Người Tham Gia:</th>
-                                    <td>
-                                        @(Model.participant != null
-                                            ? Model.participant.FullName
-                                            : "Không xác định")
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th class="bg-light">Trận Đấu:</th>
-                                    <td>
-                                        @(Model.match != null
-                                            ? $"{Model.match.MatchId} - {Model.match.SanDau}"
-                                            : "Không xác định")
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <form asp-action="Delete" method="post">
-                        <input type="hidden" asp-for="ScoreId" />
-                        <div class="d-flex justify-content-center gap-3">
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-trash me-2" aria-hidden="true"></i>Xác Nhận Xóa
-                            </button>
-                            <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-x-lg me-2" aria-hidden="true"></i>Hủy Bỏ
-                            </a>
-                        </div>
-                    </form>
+        <div class="vct-panel__body">
+            <div class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <div>
+                    <strong>Hành động không thể hoàn tác.</strong> Xóa kết quả <strong>#@Model.ScoreId</strong> sẽ gỡ điểm số của vận động viên khỏi trận đấu và tính lại bảng xếp hạng liên quan.
                 </div>
             </div>
+
+            <dl class="admin-dl admin-dl--compact">
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Mã kết quả</dt>
+                    <dd class="admin-dl__value admin-mono">#@Model.ScoreId</dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Điểm số</dt>
+                    <dd class="admin-dl__value admin-mono">
+                        @(Model.Diem.HasValue ? Model.Diem.Value.ToString("F2") : "Chưa có điểm")
+                    </dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Kết quả</dt>
+                    <dd class="admin-dl__value">
+                        <span class="ui-status @statusClass">
+                            @if (isWinner)
+                            {
+                                <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                            }
+                            @resultText
+                        </span>
+                    </dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Vận động viên</dt>
+                    <dd class="admin-dl__value">@(Model.participant != null ? Model.participant.FullName : "Không xác định")</dd>
+                </div>
+                <div class="admin-dl__item admin-dl__item--full">
+                    <dt class="admin-dl__term">Trận đấu</dt>
+                    <dd class="admin-dl__value">
+                        @(Model.match != null ? $"{Model.match.MatchId} – {Model.match.SanDau}" : "Không xác định")
+                    </dd>
+                </div>
+            </dl>
         </div>
-    </div>
-</div>
+
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--danger">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+                <span>Xác nhận xóa</span>
+            </button>
+        </div>
+    </form>
+</section>

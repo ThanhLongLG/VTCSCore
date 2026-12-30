@@ -19,9 +19,9 @@ public class HomeController(
     IParticipantPaymentService payments,
     IVnPayService vnPay) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index([FromServices] IHomePageService home, CancellationToken ct)
     {
-        return View();
+        return View(await home.GetAsync(ct));
     }
 
     [IgnoreAntiforgeryToken]

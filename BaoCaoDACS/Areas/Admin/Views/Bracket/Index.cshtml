@@ -1,233 +1,303 @@
 @model BaoCaoDACS.Areas.Admin.Models.BracketPreviewViewModel
 @using System.Globalization
-
 @{
     ViewData["Title"] = "Sơ đồ thi đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
+    var hasTournament = Model.Request.TournamentId is not null;
+    var hasPreview = Model.Rounds.Count > 0;
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/Bracket.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
 }
 
-<main class="bracket-page">
-    <header class="bracket-hero">
-        <div>
-            <p class="bracket-eyebrow"><i class="bi bi-diagram-3"></i> Tournament control</p>
-            <h1>Tạo sơ đồ thi đấu</h1>
-            <p>Chọn danh sách vận động viên, thể thức và lịch vận hành trước khi tạo trận.</p>
-        </div>
-        <span class="bracket-hero__mark" aria-hidden="true">V</span>
-    </header>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Tạo sơ đồ thi đấu</h1>
+        <p class="ui-page-header__subtitle">Chọn giải đấu, nhóm vận động viên và lịch vận hành, xem trước các cặp đấu rồi xác nhận tạo trận.</p>
+    </div>
+</header>
 
-    <section class="bracket-panel bracket-panel--tournament">
-        <form method="get" asp-action="Index">
-            <label class="bracket-label" for="tournamentId">01 — Giải đấu</label>
-            <div class="bracket-tournament-picker">
-                <select id="tournamentId" name="tournamentId" asp-items="Model.Tournaments" data-vct-select="true" onchange="this.form.submit()">
-                    <option value="">Chọn giải đấu để lập sơ đồ</option>
-                </select>
-                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+<div class="admin-bracket">
+    <ol class="admin-steps" aria-label="Các bước tạo sơ đồ thi đấu">
+        <li class="admin-step @(hasPreview ? "is-done" : "is-active")">
+            <span class="admin-step__num" aria-hidden="true">1</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Thiết lập</span>
+                <span class="admin-step__desc">Chọn giải, nhóm VĐV và lịch thi đấu</span>
             </div>
-        </form>
+        </li>
+        <li class="admin-step @(hasPreview ? "is-active" : "")">
+            <span class="admin-step__num" aria-hidden="true">2</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Xem trước</span>
+                <span class="admin-step__desc">Kiểm tra các vòng và cặp Xanh / Đỏ</span>
+            </div>
+        </li>
+        <li class="admin-step @(hasPreview ? "is-active" : "")">
+            <span class="admin-step__num" aria-hidden="true">3</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Tạo trận</span>
+                <span class="admin-step__desc">Xác nhận lưu sơ đồ vào hệ thống</span>
+            </div>
+        </li>
+    </ol>
+
+    <section class="vct-panel admin-bracket-picker-panel" aria-label="Bước 1: Chọn giải đấu">
+        <div class="vct-panel__header">
+            <h2><span class="admin-bracket-step-badge">Bước 1</span>Chọn giải đấu</h2>
+        </div>
+        <div class="vct-panel__body">
+            <form method="get" asp-action="Index">
+                <div class="ui-field">
+                    <label class="ui-label" for="tournamentId">Giải đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                    <select id="tournamentId"
+                            name="tournamentId"
+                            asp-items="Model.Tournaments"
+                            class="ui-select form-select"
+                            data-vct-select="true"
+                            onchange="this.form.submit()">
+                        <option value="">Chọn giải đấu để lập sơ đồ</option>
+                    </select>
+                    <span class="ui-help">Danh sách vận động viên đủ điều kiện sẽ tự động tải sau khi chọn giải đấu.</span>
+                </div>
+            </form>
+        </div>
     </section>
 
-    @if (Model.Request.TournamentId is not null)
+    @if (hasTournament)
     {
-        <form asp-action="Preview" method="post" class="bracket-builder">
+        <form asp-action="Preview" method="post" class="admin-bracket-form">
             @Html.AntiForgeryToken()
             <input asp-for="Request.TournamentId" type="hidden" />
-            <div asp-validation-summary="ModelOnly" class="bracket-validation"></div>
 
-            <section class="bracket-panel">
-                <div class="bracket-section-heading">
-                    <div>
-                        <span>02</span>
-                        <h2>Thể thức thi đấu</h2>
-                    </div>
-                    <p>Chọn cách hệ thống tạo các cặp đấu.</p>
+            <section class="vct-panel" aria-label="Thiết lập sơ đồ và lịch thi đấu">
+                <div class="vct-panel__header">
+                    <h2><span class="admin-bracket-step-badge">Bước 1</span>Thể thức, vận động viên và lịch vận hành</h2>
                 </div>
-                <div class="bracket-format-grid">
-                    <label class="bracket-format-card">
-                        <input asp-for="Request.Format" type="radio" value="SingleElimination" />
-                        <span class="bracket-format-card__icon"><i class="bi bi-diagram-2"></i></span>
-                        <span class="bracket-format-card__content">
-                            <strong>Loại trực tiếp</strong>
-                            <small>Thắng tiến vòng, thua dừng lại.</small>
-                        </span>
-                        <span class="bracket-format-card__check"><i class="bi bi-check-lg"></i></span>
-                    </label>
-                    <label class="bracket-format-card">
-                        <input asp-for="Request.Format" type="radio" value="RoundRobin" />
-                        <span class="bracket-format-card__icon"><i class="bi bi-arrow-repeat"></i></span>
-                        <span class="bracket-format-card__content">
-                            <strong>Vòng tròn</strong>
-                            <small>Mỗi vận động viên gặp tất cả đối thủ.</small>
-                        </span>
-                        <span class="bracket-format-card__check"><i class="bi bi-check-lg"></i></span>
-                    </label>
+
+                <div class="vct-panel__body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="admin-form-section">
+                        <div class="admin-form-section__head">
+                            <h3 class="admin-form-section__title">Thể thức thi đấu</h3>
+                            <p class="admin-form-section__desc">Chọn phương thức ghép cặp cho sơ đồ.</p>
+                        </div>
+                        <div class="admin-bracket-format-grid">
+                            <label class="admin-choice-card">
+                                <input asp-for="Request.Format" type="radio" value="SingleElimination" />
+                                <span class="admin-choice-card__icon" aria-hidden="true"><i class="bi bi-diagram-2"></i></span>
+                                <span class="admin-choice-card__body">
+                                    <span class="admin-choice-card__title">Loại trực tiếp</span>
+                                    <span class="admin-choice-card__desc">Thắng tiến vòng, thua dừng lại.</span>
+                                </span>
+                                <span class="admin-choice-card__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                            </label>
+                            <label class="admin-choice-card">
+                                <input asp-for="Request.Format" type="radio" value="RoundRobin" />
+                                <span class="admin-choice-card__icon" aria-hidden="true"><i class="bi bi-arrow-repeat"></i></span>
+                                <span class="admin-choice-card__body">
+                                    <span class="admin-choice-card__title">Vòng tròn</span>
+                                    <span class="admin-choice-card__desc">Mỗi vận động viên gặp tất cả đối thủ.</span>
+                                </span>
+                                <span class="admin-choice-card__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-section">
+                        <div class="admin-form-section__head">
+                            <h3 class="admin-form-section__title">Nhóm vận động viên (@Model.Participants.Count)</h3>
+                            <p class="admin-form-section__desc">Chọn tối thiểu 2 vận động viên thuộc cùng nhóm hạng cân để lập sơ đồ.</p>
+                        </div>
+
+                        @if (Model.Participants.Count == 0)
+                        {
+                            <div class="ui-empty">
+                                <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-person-x"></i></div>
+                                <h4 class="ui-empty__title">Chưa có vận động viên đủ điều kiện</h4>
+                                <p class="ui-empty__text">Giải đấu này hiện chưa có vận động viên để ghép cặp.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="admin-participant-grid">
+                                @for (var index = 0; index < Model.Participants.Count; index++)
+                                {
+                                    var participant = Model.Participants[index];
+                                    var inputId = $"participant-{index}";
+                                    var initial = string.IsNullOrWhiteSpace(participant.FullName)
+                                        ? "?"
+                                        : participant.FullName.Trim()[..1].ToUpperInvariant();
+
+                                    <label class="admin-participant-card" for="@inputId">
+                                        <input id="@inputId"
+                                               name="Request.ParticipantIds"
+                                               type="checkbox"
+                                               value="@participant.Id"
+                                               data-weight="@(participant.Weight?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)"
+                                               checked="@participant.Selected" />
+                                        <span class="admin-participant-card__avatar" aria-hidden="true">@initial</span>
+                                        <span class="admin-participant-card__info">
+                                            <span class="admin-participant-card__name">@participant.FullName</span>
+                                            <span class="admin-participant-card__weight">
+                                                @(participant.Weight is null ? "Chưa có cân nặng" : $"{participant.Weight:0.#} kg")
+                                            </span>
+                                        </span>
+                                        <span class="admin-choice-card__check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                        <span asp-validation-for="Request.ParticipantIds" class="ui-error d-block mt-2"></span>
+                    </div>
+
+                    <div class="admin-form-section">
+                        <div class="admin-form-section__head">
+                            <h3 class="admin-form-section__title">Lịch và vận hành</h3>
+                            <p class="admin-form-section__desc">Hệ thống sắp xếp các trận tuần tự theo khoảng cách thời gian đã chọn.</p>
+                        </div>
+                        <div class="admin-form-grid">
+                            <div class="ui-field">
+                                <label asp-for="Request.Hangcan" class="ui-label">Hạng cân</label>
+                                <input asp-for="Request.Hangcan"
+                                       class="ui-input form-control"
+                                       placeholder="Tự động theo VĐV đã chọn"
+                                       readonly
+                                       aria-readonly="true" />
+                                <span class="ui-help">Tự động tính theo mức cân nặng của các vận động viên đã chọn.</span>
+                                <span asp-validation-for="Request.Hangcan" class="ui-error"></span>
+                            </div>
+
+                            <div class="ui-field">
+                                <label asp-for="Request.SanDau" class="ui-label">Sân đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                                <input asp-for="Request.SanDau" class="ui-input form-control" placeholder="Ví dụ: Sàn A" />
+                                <span asp-validation-for="Request.SanDau" class="ui-error"></span>
+                            </div>
+
+                            <div class="ui-field">
+                                <label asp-for="Request.Trongtai" class="ui-label">Trọng tài <span class="ui-required" aria-hidden="true">*</span></label>
+                                <input asp-for="Request.Trongtai" class="ui-input form-control" placeholder="Họ và tên trọng tài" />
+                                <span asp-validation-for="Request.Trongtai" class="ui-error"></span>
+                            </div>
+
+                            <div class="ui-field">
+                                <label asp-for="Request.StartAt" class="ui-label">Thời điểm bắt đầu <span class="ui-required" aria-hidden="true">*</span></label>
+                                <input asp-for="Request.StartAt" type="datetime-local" class="ui-input form-control" />
+                                <span asp-validation-for="Request.StartAt" class="ui-error"></span>
+                            </div>
+
+                            <div class="ui-field">
+                                <label asp-for="Request.IntervalMinutes" class="ui-label">Khoảng cách giữa các trận <span class="ui-required" aria-hidden="true">*</span></label>
+                                <div class="admin-input-unit">
+                                    <input asp-for="Request.IntervalMinutes" type="number" min="15" max="720" class="ui-input form-control" />
+                                    <span class="admin-input-unit__addon">phút</span>
+                                </div>
+                                <span class="ui-help">Từ 15 đến 720 phút giữa hai trận liên tiếp.</span>
+                                <span asp-validation-for="Request.IntervalMinutes" class="ui-error"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vct-panel__footer admin-bracket-confirm">
+                    <p class="admin-bracket-confirm__note">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        Sơ đồ chỉ được lưu sau bước xác nhận tạo trận.
+                    </p>
+                    <button type="submit" class="vct-btn @(hasPreview ? "vct-btn--ghost" : "vct-btn--primary")">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                        <span>Xem trước sơ đồ</span>
+                    </button>
                 </div>
             </section>
-
-            <section class="bracket-panel">
-                <div class="bracket-section-heading">
-                    <div>
-                        <span>03</span>
-                        <h2>Danh sách vận động viên</h2>
-                    </div>
-                    <p>Chọn tối thiểu 2 vận động viên thuộc giải này.</p>
-                </div>
-                <div class="bracket-participant-grid">
-                    @for (var index = 0; index < Model.Participants.Count; index++)
-                    {
-                        var participant = Model.Participants[index];
-                        var inputId = $"participant-{index}";
-                        <label class="bracket-participant-card" for="@inputId">
-                            <input id="@inputId" name="Request.ParticipantIds" type="checkbox" value="@participant.Id" data-weight="@(participant.Weight?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)" checked="@participant.Selected" />
-                            <span class="bracket-participant-card__avatar">@participant.FullName[..1].ToUpperInvariant()</span>
-                            <span class="bracket-participant-card__name">@participant.FullName</span>
-                            <small>@(participant.Weight is null ? "Chưa có cân nặng" : $"{participant.Weight:0.#} kg")</small>
-                            <span class="bracket-participant-card__check"><i class="bi bi-check-lg"></i></span>
-                        </label>
-                    }
-                </div>
-                @if (Model.Participants.Count == 0)
-                {
-                    <p class="bracket-empty"><i class="bi bi-person-x"></i> Giải đấu này chưa có vận động viên đủ điều kiện.</p>
-                }
-                <span asp-validation-for="Request.ParticipantIds" class="bracket-validation"></span>
-            </section>
-
-            <section class="bracket-panel">
-                <div class="bracket-section-heading">
-                    <div>
-                        <span>04</span>
-                        <h2>Lịch và vận hành</h2>
-                    </div>
-                    <p>Hệ thống sắp xếp tuần tự theo khoảng cách giữa các trận.</p>
-                </div>
-                <div class="bracket-fields">
-                    <label class="bracket-field">
-                        <span>Hạng cân</span>
-                        <i class="bi bi-award"></i>
-                        <input asp-for="Request.Hangcan" placeholder="Tự động theo VĐV đã chọn" readonly aria-readonly="true" />
-                        <small class="bracket-field__hint">Tự động lấy theo mức cân nặng đã đăng ký.</small>
-                        <em asp-validation-for="Request.Hangcan"></em>
-                    </label>
-                    <label class="bracket-field">
-                        <span>Sân đấu</span>
-                        <i class="bi bi-geo-alt"></i>
-                        <input asp-for="Request.SanDau" placeholder="Ví dụ: Sàn A" />
-                        <em asp-validation-for="Request.SanDau"></em>
-                    </label>
-                    <label class="bracket-field">
-                        <span>Trọng tài</span>
-                        <i class="bi bi-person-badge"></i>
-                        <input asp-for="Request.Trongtai" placeholder="Họ và tên trọng tài" />
-                        <em asp-validation-for="Request.Trongtai"></em>
-                    </label>
-                    <label class="bracket-field bracket-field--date">
-                        <span>Thời điểm bắt đầu</span>
-                        <i class="bi bi-calendar-event"></i>
-                        <input asp-for="Request.StartAt" type="datetime-local" />
-                        <em asp-validation-for="Request.StartAt"></em>
-                    </label>
-                    <label class="bracket-field bracket-field--interval">
-                        <span>Khoảng cách giữa các trận</span>
-                        <i class="bi bi-clock-history"></i>
-                        <input asp-for="Request.IntervalMinutes" type="number" min="15" max="720" />
-                        <b>phút</b>
-                        <em asp-validation-for="Request.IntervalMinutes"></em>
-                    </label>
-                </div>
-            </section>
-
-            <div class="bracket-actions">
-                <p><i class="bi bi-shield-check"></i> Sơ đồ chỉ được lưu sau bước xác nhận.</p>
-                <button type="submit" class="bracket-preview-button"><i class="bi bi-eye"></i> Xem trước sơ đồ</button>
-            </div>
         </form>
     }
 
     @if (!string.IsNullOrWhiteSpace(Model.Error))
     {
-        <div class="bracket-alert"><i class="bi bi-exclamation-triangle"></i> @Model.Error</div>
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span>@Model.Error</span>
+        </div>
     }
 
-    @if (Model.Rounds.Count > 0)
+    @if (hasPreview)
     {
-        <section class="bracket-preview">
-            <header>
-                <div>
-                    <p class="bracket-eyebrow"><i class="bi bi-eye"></i> Preview</p>
-                    <h2>Sơ đồ dự kiến</h2>
-                </div>
-                <span>Chưa lưu vào hệ thống</span>
-            </header>
-            <div class="bracket-rounds">
-                @foreach (var round in Model.Rounds)
-                {
-                    <section class="bracket-round">
-                        <h3>@round.Name</h3>
-                        @foreach (var match in round.Matches)
-                        {
-                            <article class="bracket-match-card">
-                                <span class="bracket-match-card__number">@match.Number.ToString("00")</span>
-                                <p><span class="is-blue"></span>@match.Blue</p>
-                                <p><span class="is-red"></span>@match.Red</p>
-                            </article>
-                        }
-                    </section>
-                }
+        <section class="vct-panel" aria-label="Bước 2: Xem trước sơ đồ">
+            <div class="vct-panel__header">
+                <h2><span class="admin-bracket-step-badge">Bước 2</span>Sơ đồ dự kiến</h2>
+                <span class="ui-status ui-status--pending">
+                    <span class="ui-status__dot" aria-hidden="true"></span>Chưa lưu vào hệ thống
+                </span>
             </div>
-            <form asp-action="Confirm" method="post" class="bracket-confirm-form">
-                @Html.AntiForgeryToken()
-                <input asp-for="Request.TournamentId" type="hidden" />
-                <input asp-for="Request.Format" type="hidden" />
-                <input asp-for="Request.Hangcan" type="hidden" />
-                <input asp-for="Request.SanDau" type="hidden" />
-                <input asp-for="Request.Trongtai" type="hidden" />
-                <input asp-for="Request.StartAt" type="hidden" />
-                <input asp-for="Request.IntervalMinutes" type="hidden" />
-                @foreach (var participantId in Model.Request.ParticipantIds)
-                {
-                    <input name="Request.ParticipantIds" value="@participantId" type="hidden" />
-                }
-                <button type="submit" class="bracket-confirm-button" data-confirm="Xác nhận tạo các trận trong hệ thống?"><i class="bi bi-check2-circle"></i> Xác nhận tạo trận</button>
-            </form>
+            <div class="vct-panel__body">
+                <div class="admin-bracket-rounds">
+                    @foreach (var round in Model.Rounds)
+                    {
+                        <section class="admin-bracket-round">
+                            <h3 class="admin-bracket-round__title">@round.Name</h3>
+                            @foreach (var match in round.Matches)
+                            {
+                                <article class="admin-bracket-match">
+                                    <div class="admin-bracket-match__head">
+                                        <span>Trận @match.Number.ToString("00")</span>
+                                    </div>
+                                    <div class="ui-match__competitors">
+                                        <div class="ui-match__side ui-match__side--blue">
+                                            <span class="ui-corner ui-corner--blue">Xanh</span>
+                                            <span class="ui-match__name">@match.Blue</span>
+                                        </div>
+                                        <div class="ui-match__side ui-match__side--red">
+                                            <span class="ui-corner ui-corner--red">Đỏ</span>
+                                            <span class="ui-match__name">@match.Red</span>
+                                        </div>
+                                    </div>
+                                </article>
+                            }
+                        </section>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="vct-panel" aria-label="Bước 3: Xác nhận tạo trận">
+            <div class="vct-panel__header">
+                <h2><span class="admin-bracket-step-badge">Bước 3</span>Xác nhận tạo trận</h2>
+            </div>
+            <div class="vct-panel__body">
+                <form asp-action="Confirm" method="post" class="admin-bracket-confirm">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="Request.TournamentId" type="hidden" />
+                    <input asp-for="Request.Format" type="hidden" />
+                    <input asp-for="Request.Hangcan" type="hidden" />
+                    <input asp-for="Request.SanDau" type="hidden" />
+                    <input asp-for="Request.Trongtai" type="hidden" />
+                    <input asp-for="Request.StartAt" type="hidden" />
+                    <input asp-for="Request.IntervalMinutes" type="hidden" />
+                    @foreach (var participantId in Model.Request.ParticipantIds)
+                    {
+                        <input name="Request.ParticipantIds" value="@participantId" type="hidden" />
+                    }
+                    <p class="admin-bracket-confirm__note">
+                        Hệ thống sẽ tạo tất cả trận đấu theo sơ đồ dự kiến ở trên với các thông số đã thiết lập.
+                    </p>
+                    <button type="submit"
+                            class="vct-btn vct-btn--primary"
+                            data-confirm="Xác nhận tạo các trận trong hệ thống?">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                        <span>Xác nhận tạo trận</span>
+                    </button>
+                </form>
+            </div>
         </section>
     }
-</main>
+</div>
 
 @section Scripts {
-    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
-    <script>
-        (() => {
-            const participantInputs = document.querySelectorAll('input[name="Request.ParticipantIds"]');
-            const weightInput = document.getElementById('Request_Hangcan');
-            if (!weightInput) return;
-
-            const formatWeight = (value) => Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-            const updateWeight = () => {
-                const selected = [...participantInputs].filter((input) => input.checked);
-                const weights = selected.map((input) => Number.parseFloat(input.dataset.weight));
-                if (selected.length === 0) {
-                    weightInput.value = '';
-                    return;
-                }
-                if (weights.some((weight) => !Number.isFinite(weight) || weight <= 0)) {
-                    weightInput.value = 'Thiếu dữ liệu cân nặng';
-                    return;
-                }
-                const min = Math.min(...weights);
-                const max = Math.max(...weights);
-                weightInput.value = Math.abs(max - min) < 0.01
-                    ? `${formatWeight(min)} kg`
-                    : `${formatWeight(min)}–${formatWeight(max)} kg`;
-            };
-
-            participantInputs.forEach((input) => input.addEventListener('change', updateWeight));
-            updateWeight();
-        })();
-    </script>
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/js/admin-matches.js" asp-append-version="true"></script>
 }

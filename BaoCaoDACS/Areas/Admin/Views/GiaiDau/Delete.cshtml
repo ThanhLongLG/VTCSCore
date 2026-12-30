@@ -1,80 +1,82 @@
 ﻿@model BaoCaoDACS.Models.Tournament
 @{
-    ViewData["Title"] = "Xóa tournament";
+    ViewData["Title"] = "Xóa giải đấu";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
-@if (ViewBag.ErrorMessage != null)
-{
-    <div class="alert alert-danger">
-        @ViewBag.ErrorMessage
-    </div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
 }
-<head>
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-controller="GiaiDau" asp-action="Index">Giải đấu</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Xóa giải đấu</li>
+    </ol>
+</nav>
 
-<div class="container-fluid py-4">
-    <nav class="mt-2 mb-4" aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-            <li class="breadcrumb-item active text-white">Danh sách giải đấu</li>
-        </ol>
-    </nav>
-    <div class="row">
-        <div class="col-md-6 mx-auto">
-            <div class="card shadow-lg">
-                <div class="card-header pb-0 bg-danger text-white">
-                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>Xóa tournament</h5>
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Xóa giải đấu</h1>
+        <p class="ui-page-header__subtitle">Kiểm tra thông tin trước khi xóa vĩnh viễn giải đấu khỏi hệ thống.</p>
+    </div>
+</header>
+
+<section class="vct-panel admin-delete-panel">
+    <form asp-action="Delete" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="TournamentID" />
+
+        <div class="vct-panel__body">
+            @if (ViewBag.ErrorMessage != null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    <span>@ViewBag.ErrorMessage</span>
                 </div>
-                <div class="card-body p-4">
-                    <div class="text-center mb-4">
-                        <div class="avatar avatar-xl mx-auto mb-3">
-                            <i class="bi bi-trophy vct-delete-hero-icon text-secondary" aria-hidden="true"></i>
-                        </div>
-                        <h4 class="mb-1">@Model.Name</h4>
-                        <p class="text-muted mb-0">ID: @Model.TournamentID</p>
-                    </div>
-                    <div class="alert alert-warning">
-                        <div class="d-flex align-items-center">
-                            <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>
-                            <div>
-                                <strong>Cảnh báo!</strong> Bạn sắp xóa tournament này. Hành động này không thể hoàn tác.
-                            </div>
-                        </div>
-                    </div>
-                    <div class="table-responsive mb-4">
-                        <table class="table table-sm">
-                            <tbody>
-                                <tr>
-                                    <th class="vct-col-40">Tên tournament:</th>
-                                    <td>@Model.Name</td>
-                                </tr>
-                                <!-- Update other fields according to the Tournament model -->
-                                <tr>
-                                    <th>Ngày bắt đầu:</th>
-                                    <td>@Model.StartDate</td>
-                                </tr>
-                                <tr>
-                                    <th>Ngày kết thúc:</th>
-                                    <td>@Model.EndDate</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <form asp-action="Delete" method="post">
-                        <input type="hidden" asp-for="TournamentID" />
-                        <div class="d-flex justify-content-center gap-3">
-                            <button type="submit" class="btn btn-danger">
-                                <i class="bi bi-trash me-2" aria-hidden="true"></i>Xác nhận xóa
-                            </button>
-                            <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-x-lg me-2" aria-hidden="true"></i>Hủy bỏ
-                            </a>
-                        </div>
-                    </form>
+            }
+
+            <div class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <div>
+                    <strong>Hành động không thể hoàn tác.</strong> Xóa giải đấu <strong>@Model.Name</strong> sẽ gỡ bỏ toàn bộ thông tin cấu hình của giải khỏi hệ thống (không thể xóa nếu vẫn còn dữ liệu liên quan).
                 </div>
             </div>
+
+            <dl class="admin-dl admin-dl--compact">
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Mã giải đấu</dt>
+                    <dd class="admin-dl__value admin-mono">#@Model.TournamentID</dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Tên giải đấu</dt>
+                    <dd class="admin-dl__value">@Model.Name</dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Ngày bắt đầu</dt>
+                    <dd class="admin-dl__value admin-mono">@Model.StartDate.ToString("dd/MM/yyyy")</dd>
+                </div>
+                <div class="admin-dl__item">
+                    <dt class="admin-dl__term">Ngày kết thúc</dt>
+                    <dd class="admin-dl__value admin-mono">@Model.EndDate.ToString("dd/MM/yyyy")</dd>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Location))
+                {
+                    <div class="admin-dl__item admin-dl__item--full">
+                        <dt class="admin-dl__term">Địa điểm</dt>
+                        <dd class="admin-dl__value">@Model.Location</dd>
+                    </div>
+                }
+            </dl>
         </div>
-    </div>
-</div>
+
+        <div class="vct-panel__footer admin-form-footer">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Hủy</a>
+            <button type="submit" class="vct-btn vct-btn--danger">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+                <span>Xác nhận xóa</span>
+            </button>
+        </div>
+    </form>
+</section>

@@ -1,136 +1,166 @@
 @model BaoCaoDACS.Models.Participant
 
 @{
-    ViewData["Title"] = "Chỉnh sửa hồ sơ";
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    var hasTournament = Model?.Tournament != null;
+    var showPaymentStatus = Model != null && (hasTournament || !string.IsNullOrWhiteSpace(Model.Thanhtoan));
+    var paymentLabel = showPaymentStatus ? PaymentStatus.Label(Model!.Thanhtoan, Model.Tournament?.Phithamgia) : null;
+    var isPaid = Model != null && PaymentStatus.IsPaid(Model.Thanhtoan);
+    var isFree = !isPaid && Model?.Tournament?.Phithamgia is <= 0;
+    var paymentStatusClass = isPaid ? "ui-status--paid" : isFree ? "ui-status--upcoming" : "ui-status--pending";
+    var displayName = !string.IsNullOrWhiteSpace(Model?.FullName) ? Model.FullName : "Hồ sơ cá nhân";
 }
 
-<link href="~/css/Profile.css" rel="stylesheet" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/profile.css" asp-append-version="true" />
+}
 
-<section class="vct-profile-page" aria-labelledby="profile-page-title">
-    <div class="vct-profile-heading">
-        <div>
-            <div class="vct-page-kicker">Thông tin võ sinh</div>
-            <h1 id="profile-page-title">Chỉnh sửa hồ sơ</h1>
-            <p>Cập nhật thông tin cá nhân dùng trong danh sách và các giải đấu.</p>
+<section class="profile-page" aria-labelledby="profile-page-title">
+    <nav aria-label="Đường dẫn">
+        <ol class="ui-breadcrumb">
+            <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="ui-breadcrumb__item" aria-current="page">Hồ sơ cá nhân</li>
+        </ol>
+    </nav>
+
+    <div class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <p class="ui-page-header__kicker">Hồ sơ võ sinh</p>
+            <h1 id="profile-page-title" class="ui-page-header__title">@displayName</h1>
+            @if (Model != null && (hasTournament || showPaymentStatus))
+            {
+                <div class="profile-page__meta">
+                    @if (hasTournament)
+                    {
+                        <span class="profile-page__tournament">
+                            <i class="bi bi-trophy" aria-hidden="true"></i>
+                            @Model.Tournament!.Name
+                        </span>
+                    }
+                    @if (showPaymentStatus && paymentLabel != null)
+                    {
+                        <span class="ui-status @paymentStatusClass">
+                            <span class="ui-status__dot" aria-hidden="true"></span>
+                            @paymentLabel
+                        </span>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="ui-page-header__subtitle">Cập nhật thông tin cá nhân sử dụng cho danh sách thi đấu và các giải đấu.</p>
+            }
         </div>
-        <a class="vct-profile-back" asp-controller="Home" asp-action="Index">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            Về trang chủ
-        </a>
+        <div class="ui-page-header__actions">
+            <a class="vct-btn vct-btn--ghost" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Về trang chủ
+            </a>
+        </div>
     </div>
 
     @if (Model == null)
     {
-        <div class="vct-profile-empty">
-            <span class="vct-seal" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
-            <h2>Chưa có hồ sơ võ sinh</h2>
-            <p>Bạn cần đăng ký tham gia một giải đấu trước khi chỉnh sửa hồ sơ.</p>
-            <a class="vct-profile-submit" asp-controller="Home" asp-action="Index" asp-fragment="GiaDau">
-                <i class="bi bi-trophy" aria-hidden="true"></i>
-                Xem giải đấu
-            </a>
+        <div class="ui-empty">
+            <div class="ui-empty__icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></div>
+            <h2 class="ui-empty__title">Chưa có hồ sơ võ sinh</h2>
+            <p class="ui-empty__text">Bạn cần đăng ký tham gia một giải đấu trước khi cập nhật hồ sơ cá nhân.</p>
+            <div class="ui-empty__action">
+                <a class="vct-btn vct-btn--primary" asp-controller="Home" asp-action="Index" asp-fragment="GiaDau">
+                    <i class="bi bi-trophy" aria-hidden="true"></i>
+                    Xem giải đấu
+                </a>
+            </div>
         </div>
     }
     else
     {
-        <form class="vct-profile-card needs-validation"
+        <form class="vct-panel profile-panel needs-validation"
               asp-controller="Home"
               asp-action="Profile"
               method="post"
               novalidate>
-            <div class="vct-profile-card__header">
-                <span class="vct-seal" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
-                <div>
-                    <h2>Thông tin cá nhân</h2>
-                    <p>Các trường có dấu <span>*</span> là bắt buộc.</p>
-                </div>
+            <div class="vct-panel__header">
+                <h2>Thông tin cá nhân</h2>
+                <p class="profile-panel__hint">Các trường có dấu <span class="ui-required" aria-hidden="true">*</span> là bắt buộc.</p>
             </div>
 
-            <div class="vct-profile-card__body">
-                <div asp-validation-summary="ModelOnly" class="vct-profile-validation" role="alert"></div>
+            <div class="vct-panel__body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger profile-validation-summary" role="alert"></div>
                 <input asp-for="ParticipantID" type="hidden" />
 
-                <div class="vct-profile-grid">
-                    <div class="vct-profile-field">
-                        <label asp-for="FullName">Họ và tên <span>*</span></label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-person" aria-hidden="true"></i>
-                            <input asp-for="FullName" autocomplete="name" placeholder="Nguyễn Văn A" required />
-                        </div>
-                        <span asp-validation-for="FullName" class="vct-profile-field-error"></span>
+                <div class="profile-grid">
+                    <div class="ui-field">
+                        <label asp-for="FullName" class="ui-label">Họ và tên <span class="ui-required" aria-hidden="true">*</span></label>
+                        <input asp-for="FullName" class="ui-input" autocomplete="name" placeholder="Nguyễn Văn A" required />
+                        <span asp-validation-for="FullName" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="Club">Câu lạc bộ <span>*</span></label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-shield" aria-hidden="true"></i>
-                            <input asp-for="Club" autocomplete="organization" placeholder="Tên câu lạc bộ" required />
-                        </div>
-                        <span asp-validation-for="Club" class="vct-profile-field-error"></span>
+                    <div class="ui-field">
+                        <label asp-for="Club" class="ui-label">Câu lạc bộ <span class="ui-required" aria-hidden="true">*</span></label>
+                        <input asp-for="Club" class="ui-input" autocomplete="organization" placeholder="Tên câu lạc bộ" required />
+                        <span asp-validation-for="Club" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="email">Email</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-envelope" aria-hidden="true"></i>
-                            <input asp-for="email" type="email" autocomplete="email" placeholder="ten@example.com" />
-                        </div>
-                        <span asp-validation-for="email" class="vct-profile-field-error"></span>
+                    <div class="ui-field">
+                        <label asp-for="email" class="ui-label">Email</label>
+                        <input asp-for="email" type="email" class="ui-input" autocomplete="email" placeholder="ten@example.com" />
+                        <span asp-validation-for="email" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="sdt">Số điện thoại</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-telephone" aria-hidden="true"></i>
-                            <input asp-for="sdt" type="tel" autocomplete="tel" inputmode="tel" placeholder="09xx xxx xxx" />
-                        </div>
-                        <span asp-validation-for="sdt" class="vct-profile-field-error"></span>
+                    <div class="ui-field">
+                        <label asp-for="sdt" class="ui-label">Số điện thoại</label>
+                        <input asp-for="sdt" type="tel" class="ui-input" autocomplete="tel" inputmode="tel" placeholder="09xx xxx xxx" />
+                        <span asp-validation-for="sdt" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="tuoi">Tuổi</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-calendar3" aria-hidden="true"></i>
-                            <input asp-for="tuoi" type="number" inputmode="numeric" min="1" max="120" placeholder="18" />
-                        </div>
-                        <span asp-validation-for="tuoi" class="vct-profile-field-error"></span>
+                    <div class="ui-field">
+                        <label asp-for="tuoi" class="ui-label">Tuổi</label>
+                        <input asp-for="tuoi" type="number" class="ui-input" inputmode="numeric" min="1" max="120" placeholder="18" />
+                        <span asp-validation-for="tuoi" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="Diachi">Địa chỉ</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                            <input asp-for="Diachi" autocomplete="street-address" placeholder="Địa chỉ hiện tại" />
-                        </div>
-                        <span asp-validation-for="Diachi" class="vct-profile-field-error"></span>
+                    <div class="ui-field">
+                        <label asp-for="Diachi" class="ui-label">Địa chỉ</label>
+                        <input asp-for="Diachi" class="ui-input" autocomplete="street-address" placeholder="Địa chỉ hiện tại" />
+                        <span asp-validation-for="Diachi" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="ChieuCao">Chiều cao (cm)</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-arrows-vertical" aria-hidden="true"></i>
-                            <input asp-for="ChieuCao" type="number" inputmode="decimal" min="1" step="0.1" placeholder="170" />
+                    <div class="ui-field">
+                        <label asp-for="ChieuCao" class="ui-label">Chiều cao</label>
+                        <div class="profile-input-unit">
+                            <input asp-for="ChieuCao" type="number" class="ui-input" inputmode="decimal" min="1" step="0.1" placeholder="170" aria-describedby="profile-unit-cm" />
+                            <span id="profile-unit-cm" class="profile-input-unit__suffix">cm</span>
                         </div>
-                        <span asp-validation-for="ChieuCao" class="vct-profile-field-error"></span>
+                        <span asp-validation-for="ChieuCao" class="ui-error"></span>
                     </div>
 
-                    <div class="vct-profile-field">
-                        <label asp-for="CanNang">Cân nặng (kg)</label>
-                        <div class="vct-profile-input">
-                            <i class="bi bi-speedometer2" aria-hidden="true"></i>
-                            <input asp-for="CanNang" type="number" inputmode="decimal" min="1" step="0.1" placeholder="60" />
+                    <div class="ui-field">
+                        <label asp-for="CanNang" class="ui-label">Cân nặng</label>
+                        <div class="profile-input-unit">
+                            <input asp-for="CanNang" type="number" class="ui-input" inputmode="decimal" min="1" step="0.1" placeholder="60" aria-describedby="profile-unit-kg" />
+                            <span id="profile-unit-kg" class="profile-input-unit__suffix">kg</span>
                         </div>
-                        <span asp-validation-for="CanNang" class="vct-profile-field-error"></span>
+                        <span asp-validation-for="CanNang" class="ui-error"></span>
                     </div>
                 </div>
             </div>
 
-            <div class="vct-profile-card__footer">
-                <a class="vct-profile-cancel" asp-controller="Home" asp-action="Index">Hủy</a>
-                <button type="submit" class="vct-profile-submit">
-                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
-                    Lưu thay đổi
-                </button>
+            <div class="vct-panel__footer profile-footer">
+                <p class="profile-privacy-note">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    <span>
+                        Thông tin cá nhân chỉ phục vụ công tác tổ chức giải đấu và được bảo vệ theo
+                        <a asp-controller="Home" asp-action="Privacy">chính sách bảo mật</a>.
+                    </span>
+                </p>
+                <div class="profile-footer__actions">
+                    <a class="vct-btn vct-btn--ghost" asp-controller="Home" asp-action="Index">Hủy</a>
+                    <button type="submit" class="vct-btn vct-btn--primary">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                        Lưu thay đổi
+                    </button>
+                </div>
             </div>
         </form>
     }
@@ -141,7 +171,7 @@
     <script>
         (() => {
             "use strict";
-            const form = document.querySelector(".vct-profile-card.needs-validation");
+            const form = document.querySelector(".profile-panel.needs-validation");
             if (!form) return;
 
             form.addEventListener("submit", event => {
