@@ -69,7 +69,7 @@ Measured on the development machine with SQL Server LocalDB and sample data:
 
 - A tournament with 62 athletes (51 matches, 3 courts) finishes at 13:50, against a theoretical lower bound of 13:40.
 - Across 9 simulated tournaments (39–200 athletes, 2–6 courts), schedules are 23–44% shorter than running the brackets one after another on each court. Each scheduling run takes at most 39 ms.
-- The schedule page went from 61 queries to 2, and its median response time from 36.6 ms to 13.3 ms.
+- With 30 upcoming matches, the schedule page went from 63 queries to 4, and its median response time from 26.2 ms to 9.0 ms.
 
 The tests check the scheduler and the rescheduler against 200 random cases each, and compare the forecast with an exhaustive enumeration of every outcome of an 8-athlete bracket.
 
@@ -248,13 +248,13 @@ BaoCaoDACS.MLTrain/       Model training and evaluation
 BaoCaoDACS.Tests/         C# and JavaScript tests
 ├── Unit/                 Unit tests
 └── Integration/          Integration tests
-docs/                     Screenshots, sample data and security report
+docs/                     Screenshots, sample data, UI guide and security report
 scripts/                  Quick check of the Docker image in CI
 ```
 
 ## Contributing
 
-Read the [contributing guide](CONTRIBUTING.md) (in Vietnamese) before creating a branch and opening a pull request.
+Read the [contributing guide](CONTRIBUTING.md) (in Vietnamese) before creating a branch and opening a pull request. For interface changes, also see the [UI guide](docs/ui-guide.md).
 
 ## Security
 

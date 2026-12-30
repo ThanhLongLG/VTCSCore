@@ -69,7 +69,7 @@ Kết quả đo trên máy phát triển với SQL Server LocalDB và dữ liệ
 
 - Giải 62 vận động viên (51 trận, 3 sân) kết thúc lúc 13:50, trong khi cận dưới lý thuyết là 13:40.
 - Trên 9 giải giả lập (39–200 vận động viên, 2–6 sân), lịch ngắn hơn 23–44% so với xếp lần lượt từng nhánh trên mỗi sân. Mỗi lần xếp mất không quá 39 ms.
-- Trang lịch thi đấu giảm từ 61 xuống 2 truy vấn, thời gian phản hồi trung vị từ 36,6 ms xuống 13,3 ms.
+- Với 30 trận sắp diễn ra, trang lịch thi đấu giảm từ 63 xuống 4 truy vấn, thời gian phản hồi trung vị từ 26,2 ms xuống 9,0 ms.
 
 Kiểm thử đối chiếu bộ xếp lịch và bộ dời lịch với 200 trường hợp ngẫu nhiên mỗi bộ, và đối chiếu dự báo với phép vét cạn mọi kết quả của nhánh 8 người.
 
@@ -248,13 +248,13 @@ BaoCaoDACS.MLTrain/       Huấn luyện và đánh giá mô hình
 BaoCaoDACS.Tests/         Kiểm thử C# và JavaScript
 ├── Unit/                 Kiểm thử đơn vị
 └── Integration/          Kiểm thử tích hợp
-docs/                     Ảnh chụp, dữ liệu mẫu và báo cáo bảo mật
+docs/                     Ảnh chụp, dữ liệu mẫu, quy ước giao diện và báo cáo bảo mật
 scripts/                  Kiểm tra nhanh image Docker trong CI
 ```
 
 ## Đóng góp
 
-Xem [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo nhánh và mở Pull Request.
+Xem [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi tạo nhánh và mở Pull Request. Khi sửa giao diện, xem thêm [quy ước giao diện](docs/ui-guide.md).
 
 ## Bảo mật
 
