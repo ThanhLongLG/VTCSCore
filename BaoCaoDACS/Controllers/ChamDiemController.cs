@@ -6,7 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace BaoCaoDACS.Controllers;
 
 [Authorize]
-public class ChamDiemController(ILogger<HomeController> _logger, IScoringService scoring, ILiveScoreService live) : Controller
+public class ChamDiemController(
+    ILogger<HomeController> _logger,
+    IScoringService scoring,
+    ILiveScoreService live,
+    IScheduleRepairService repair) : Controller
 {
     [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
     public async Task<IActionResult> Index(string? matchId)
@@ -94,6 +98,7 @@ public class ChamDiemController(ILogger<HomeController> _logger, IScoringService
             }
 
             await live.FinishAsync(scoreData.MatchId);
+            await repair.AfterResultAsync(scoreData.MatchId);
             return Ok(new
             {
                 message = "Đã lưu kết quả thành công",

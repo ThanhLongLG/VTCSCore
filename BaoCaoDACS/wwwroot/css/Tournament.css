@@ -33,6 +33,16 @@
     color: var(--vct-ivory-muted);
 }
 
+.vct-tournament__notice {
+    margin: 16px 0 0;
+    padding: 10px 16px;
+    border: 1px solid var(--vct-gold);
+    border-radius: var(--vct-radius);
+    background: var(--vct-ink-soft);
+    color: var(--vct-gold-light);
+    font-size: .9rem;
+}
+
 .vct-tournament__empty {
     padding: 28px 22px;
     border: 1px solid var(--vct-stone);

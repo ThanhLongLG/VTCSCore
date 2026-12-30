@@ -23,14 +23,16 @@
 }
 <link href="~/css/Tournament.css" rel="stylesheet" asp-append-version="true" />
 
-<section class="vct-tournament" aria-labelledby="tournament-title">
+<section class="vct-tournament" aria-labelledby="tournament-title" data-tournament-live="@tournament.TournamentID">
     <div class="vct-page-kicker">@(tournament.LoaiHinhThiDau?.Name ?? "Giải đấu") · @status</div>
     <h1 id="tournament-title">@tournament.Name</h1>
     <p class="vct-tournament__lead">
         <span><i class="bi bi-calendar3" aria-hidden="true"></i> @tournament.StartDate.ToString("dd/MM/yyyy") – @tournament.EndDate.ToString("dd/MM/yyyy")</span>
         <span><i class="bi bi-geo-alt" aria-hidden="true"></i> @tournament.Location</span>
     </p>
+    <p class="vct-tournament__notice" role="status" data-tournament-notice hidden></p>
 
+    <div data-tournament-content>
     <h2 id="bracket-title">Sơ đồ thi đấu</h2>
     @if (Model.Brackets.Count == 0)
     {
@@ -125,4 +127,10 @@
             </table>
         </div>
     }
+    </div>
 </section>
+
+@section Scripts {
+    <script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/tournament-live.js" asp-append-version="true"></script>
+}
