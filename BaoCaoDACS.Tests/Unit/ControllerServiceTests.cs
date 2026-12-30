@@ -116,7 +116,9 @@ public class ControllerServiceTests : IDisposable
     private sealed class PredictionStub : IMatchPredictionService
     {
         public float PredictWinRate(MatchTrainingSample input) => throw new NotSupportedException();
-        public Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate)
-            => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<(string UserId, int TournamentId), TournamentRanking>> GetRankingsAsync(
+            IEnumerable<(string? UserId, int? TournamentId)> keys)
+            => Task.FromResult<IReadOnlyDictionary<(string, int), TournamentRanking>>(
+                new Dictionary<(string, int), TournamentRanking>());
     }
 }

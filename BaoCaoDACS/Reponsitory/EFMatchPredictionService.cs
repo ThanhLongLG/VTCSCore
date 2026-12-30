@@ -10,7 +10,6 @@ namespace BaoCaoDACS.Reponsitory
     {
         private readonly PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> _pool;
         private readonly AppDbContext _context;
-        const float DEFAULT_RATING = 1000f;
         public EFMatchPredictionService(
             AppDbContext context,
             PredictionEnginePool<MatchTrainingSample, MatchPredictionOutput> pool)
@@ -25,30 +24,24 @@ namespace BaoCaoDACS.Reponsitory
             return result.Probability * 100f;
         }
 
-        public async Task<float> GetRatingBeforeMatchAsync(string? userId, int? tournamentId, DateTime matchDate)
+        public async Task<IReadOnlyDictionary<(string UserId, int TournamentId), TournamentRanking>> GetRankingsAsync(
+            IEnumerable<(string? UserId, int? TournamentId)> keys)
         {
-            try
-            {
-                    const float DEFAULT_RATING = 1000f;
-                if (string.IsNullOrWhiteSpace(userId) || tournamentId is null) return DEFAULT_RATING;
+            var requested = keys
+                .Where(k => !string.IsNullOrWhiteSpace(k.UserId) && k.TournamentId.HasValue)
+                .Select(k => (UserId: k.UserId!, TournamentId: k.TournamentId!.Value))
+                .ToHashSet();
+            if (requested.Count == 0)
+                return new Dictionary<(string, int), TournamentRanking>();
 
-                var rating = await _context.TournamentRankings.AsNoTracking()
-                    .Where(r => r.UserId == userId
-                             && r.TournamentId == tournamentId.Value
-                             && r.UpdatedAt <= matchDate)
-                    .OrderByDescending(r => r.UpdatedAt)
-                    .Select(r => (float?)r.Rating)
-                    .FirstOrDefaultAsync();
+            var userIds = requested.Select(k => k.UserId).Distinct().ToArray();
+            var tournamentIds = requested.Select(k => k.TournamentId).Distinct().ToArray();
+            var rows = await _context.TournamentRankings.AsNoTracking()
+                .Where(r => userIds.Contains(r.UserId) && tournamentIds.Contains(r.TournamentId))
+                .ToListAsync();
 
-                return rating ?? DEFAULT_RATING;
-
-            }
-            catch (Exception ex)
-            {
-                // Log lỗi và trả default
-                Console.WriteLine($"Error in GetRatingBeforeMatch: {ex.Message}");
-                return DEFAULT_RATING;
-            }
+            return rows.Where(r => requested.Contains((r.UserId, r.TournamentId)))
+                .ToDictionary(r => (r.UserId, r.TournamentId));
         }
     }
 

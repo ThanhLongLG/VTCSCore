@@ -25,7 +25,7 @@ public sealed class ScheduleService(
             .OrderBy(m => m.Date)
             .ToListAsync();
 
-        var result = new List<MatchScheduleVM>();
+        var predictable = new List<(Match Match, Participant A, Participant B)>();
 
         foreach (var match in matches)
         {
@@ -37,8 +37,20 @@ public sealed class ScheduleService(
             var pB = scores[1].participant;
             if (pA == null || pB == null) continue;
 
-            var ratingA = await _predictService.GetRatingBeforeMatchAsync(pA.UserId, match.TournamentID, match.Date);
-            var ratingB = await _predictService.GetRatingBeforeMatchAsync(pB.UserId, match.TournamentID, match.Date);
+            predictable.Add((match, pA, pB));
+        }
+
+        var rankings = await _predictService.GetRankingsAsync(predictable.SelectMany(m => new[]
+        {
+            (m.A.UserId, m.Match.TournamentID),
+            (m.B.UserId, m.Match.TournamentID)
+        }));
+
+        var result = new List<MatchScheduleVM>();
+        foreach (var (match, pA, pB) in predictable)
+        {
+            var ratingA = RatingAtMatch(rankings, pA.UserId, match);
+            var ratingB = RatingAtMatch(rankings, pB.UserId, match);
 
             var input = new MatchTrainingSample
             {
@@ -72,6 +84,16 @@ public sealed class ScheduleService(
             });
         }
         return (today, matches, result.ToDictionary(x => x.MatchId, x => x.FighterAWinPercent));
+    }
+
+    private static float RatingAtMatch(
+        IReadOnlyDictionary<(string UserId, int TournamentId), TournamentRanking> rankings,
+        string? userId, Match match)
+    {
+        return !string.IsNullOrWhiteSpace(userId) && match.TournamentID is int tournamentId
+            && rankings.TryGetValue((userId, tournamentId), out var ranking)
+            && ranking.UpdatedAt <= match.Date
+            ? ranking.Rating : 1000f;
     }
 
     public async Task<IReadOnlyList<object>> GetMatchesAsync()
