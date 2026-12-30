@@ -1,7 +1,9 @@
+@using System.Globalization
 @model BaoCaoDACS.Services.TournamentDetailsViewModel
 @{
     var tournament = Model.Tournament;
     ViewData["Title"] = tournament.Name;
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
     var status = tournament.Status switch
     {
         "Upcoming" => "Sắp diễn ra",
@@ -64,6 +66,34 @@
                 </section>
             }
         </div>
+        @if (bracket.Forecast.Count > 0)
+        {
+            <section class="vct-forecast" aria-label="Khả năng vô địch hạng cân @bracket.WeightClass">
+                <div class="vct-forecast__head">
+                    <h4>Khả năng vô địch</h4>
+                    <p class="vct-forecast__note">Ước tính từ điểm Elo, cập nhật sau mỗi trận.</p>
+                </div>
+                <ol class="vct-forecast__list">
+                    @foreach (var item in bracket.Forecast)
+                    {
+                        var percent = Math.Clamp(item.Probability * 100.0, 0.0, 100.0);
+                        var valueAttr = percent.ToString("0.0", CultureInfo.InvariantCulture);
+                        var displayPercent = percent < 0.1 ? "<0,1%" : $"{percent.ToString("0.0", viCulture)}%";
+                        <li class="vct-forecast__item">
+                            <div class="vct-forecast__athlete">
+                                <span class="vct-forecast__name">@item.Name</span>
+                                @if (!string.IsNullOrWhiteSpace(item.Club))
+                                {
+                                    <small class="vct-forecast__club">@item.Club</small>
+                                }
+                            </div>
+                            <progress class="vct-forecast__bar" max="100" value="@valueAttr" aria-label="Khả năng vô địch của @item.Name: @displayPercent"></progress>
+                            <span class="vct-forecast__pct">@displayPercent</span>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
     }
 
     <h2 id="leaderboard-title">Bảng xếp hạng Elo</h2>
