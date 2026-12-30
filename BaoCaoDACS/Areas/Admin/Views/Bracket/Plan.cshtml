@@ -1,0 +1,427 @@
+@model BaoCaoDACS.Areas.Admin.Models.TournamentPlanViewModel
+@{
+    ViewData["Title"] = "Lập lịch toàn giải";
+    Layout = "~/Views/Shared/Admin_layout.cshtml";
+    var canConfirm = Model.Preview?.Fingerprint is not null;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-matches.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pages/admin-plan.css" asp-append-version="true" />
+}
+
+<header class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Lập lịch toàn giải</h1>
+        <p class="ui-page-header__subtitle">Tự động chia nhóm hạng cân, bố trí sân, trọng tài và giờ thi đấu cho toàn bộ giải.</p>
+    </div>
+    <div class="ui-page-header__actions">
+        <a class="vct-btn vct-btn--ghost" asp-action="Index" asp-route-tournamentId="@Model.Request.TournamentId">
+            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+            <span>Tạo sơ đồ từng hạng cân</span>
+        </a>
+    </div>
+</header>
+
+<div class="admin-bracket">
+    <ol class="admin-steps" aria-label="Các bước lập lịch toàn giải">
+        <li class="admin-step @(canConfirm ? "is-done" : "is-active")">
+            <span class="admin-step__num" aria-hidden="true">1</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Thiết lập</span>
+                <span class="admin-step__desc">Chọn giải, sân, trọng tài và khung giờ</span>
+            </div>
+        </li>
+        <li class="admin-step @(canConfirm ? "is-active" : "")">
+            <span class="admin-step__num" aria-hidden="true">2</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Xem trước</span>
+                <span class="admin-step__desc">Kiểm tra từng nhóm và lịch theo sân</span>
+            </div>
+        </li>
+        <li class="admin-step @(canConfirm ? "is-active" : "")">
+            <span class="admin-step__num" aria-hidden="true">3</span>
+            <div class="admin-step__copy">
+                <span class="admin-step__title">Lưu lịch</span>
+                <span class="admin-step__desc">Xác nhận để tạo các trận trong hệ thống</span>
+            </div>
+        </li>
+    </ol>
+
+    <form asp-action="PlanPreview"
+          method="post"
+          class="admin-bracket-form"
+          data-plan-form
+          data-plan-url="@Url.Action("Plan", "Bracket", new { area = "Admin" })"
+          data-has-preview="@(Model.Preview is not null ? "true" : "false")">
+        <section class="vct-panel admin-bracket-picker-panel" aria-label="Bước 1: Thiết lập">
+            <div class="vct-panel__header">
+                <h2><span class="admin-bracket-step-badge">Bước 1</span>Thiết lập</h2>
+            </div>
+            <div class="vct-panel__body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="admin-form-section">
+                    <div class="ui-field">
+                        <label asp-for="Request.TournamentId" class="ui-label">Giải đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                        <select asp-for="Request.TournamentId" asp-items="Model.Tournaments" class="ui-select form-select" data-vct-select="true">
+                            <option value="">Chọn giải đấu</option>
+                        </select>
+                        <span class="ui-help">Thời điểm bắt đầu được điền theo ngày khai mạc của giải.</span>
+                        <span asp-validation-for="Request.TournamentId" class="ui-error"></span>
+                    </div>
+                </div>
+
+                <div class="admin-form-section">
+                    <div class="admin-form-section__head">
+                        <h3 class="admin-form-section__title">Sân và trọng tài</h3>
+                        <p class="admin-form-section__desc">Nhập mỗi tên trên một dòng hoặc phân cách bằng dấu phẩy.</p>
+                    </div>
+                    <div class="admin-form-grid">
+                        <div class="ui-field">
+                            <label asp-for="Request.Courts" class="ui-label">Sân đấu <span class="ui-required" aria-hidden="true">*</span></label>
+                            <textarea asp-for="Request.Courts" class="form-control" rows="4" placeholder="Sàn A&#10;Sàn B"></textarea>
+                            <span asp-validation-for="Request.Courts" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.Referees" class="ui-label">Trọng tài <span class="ui-required" aria-hidden="true">*</span></label>
+                            <textarea asp-for="Request.Referees" class="form-control" rows="4" placeholder="Nguyễn Văn A&#10;Trần Thị B"></textarea>
+                            <span asp-validation-for="Request.Referees" class="ui-error"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-form-section">
+                    <div class="admin-form-section__head">
+                        <h3 class="admin-form-section__title">Thời gian và hạng cân</h3>
+                        <p class="admin-form-section__desc">Khung giờ áp dụng cho mọi ngày thi đấu.</p>
+                    </div>
+                    <div class="plan-fields">
+                        <div class="ui-field">
+                            <label asp-for="Request.StartAt" class="ui-label">Bắt đầu <span class="ui-required" aria-hidden="true">*</span></label>
+                            <input asp-for="Request.StartAt" type="datetime-local" class="ui-input form-control" />
+                            <span asp-validation-for="Request.StartAt" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.DayStart" class="ui-label">Giờ bắt đầu mỗi ngày</label>
+                            <input asp-for="Request.DayStart" type="time" class="ui-input form-control" />
+                            <span asp-validation-for="Request.DayStart" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.DayEnd" class="ui-label">Giờ kết thúc mỗi ngày</label>
+                            <input asp-for="Request.DayEnd" type="time" class="ui-input form-control" />
+                            <span asp-validation-for="Request.DayEnd" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.MatchMinutes" class="ui-label">Thời lượng trận</label>
+                            <div class="admin-input-unit">
+                                <input asp-for="Request.MatchMinutes" class="ui-input form-control" />
+                                <span class="admin-input-unit__addon">phút</span>
+                            </div>
+                            <span asp-validation-for="Request.MatchMinutes" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.RestMinutes" class="ui-label">Thời gian nghỉ</label>
+                            <div class="admin-input-unit">
+                                <input asp-for="Request.RestMinutes" class="ui-input form-control" />
+                                <span class="admin-input-unit__addon">phút</span>
+                            </div>
+                            <span asp-validation-for="Request.RestMinutes" class="ui-error"></span>
+                        </div>
+                        <div class="ui-field">
+                            <label asp-for="Request.WeightStep" class="ui-label">Bước chia hạng cân</label>
+                            <div class="admin-input-unit">
+                                <input asp-for="Request.WeightStep" class="ui-input form-control" />
+                                <span class="admin-input-unit__addon">kg</span>
+                            </div>
+                            <span asp-validation-for="Request.WeightStep" class="ui-error"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="vct-panel__footer admin-bracket-confirm">
+                <p class="admin-bracket-confirm__note">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    Lịch chỉ được lưu sau bước xác nhận.
+                </p>
+                <button type="submit" class="vct-btn @(canConfirm ? "vct-btn--ghost" : "vct-btn--primary")">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                    <span>Xem trước</span>
+                </button>
+            </div>
+        </section>
+    </form>
+
+    @if (Model.Preview is { } plan)
+    {
+        const string ByeCourt = "Miễn đấu";
+        var indexedMatches = plan.Matches
+            .Select((match, index) => (Number: index + 1, Match: match))
+            .ToList();
+        var realMatches = indexedMatches
+            .Where(item => !string.Equals(item.Match.Court, ByeCourt, StringComparison.Ordinal))
+            .ToList();
+        var byeMatches = indexedMatches
+            .Where(item => string.Equals(item.Match.Court, ByeCourt, StringComparison.Ordinal))
+            .ToList();
+        var days = realMatches
+            .GroupBy(item => item.Match.Start.Date)
+            .OrderBy(day => day.Key)
+            .ToList();
+
+        @if (plan.Error != null)
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <span>@plan.Error</span>
+            </div>
+        }
+
+        @if (canConfirm)
+        {
+            <div class="plan-stats">
+                <div class="ui-stat">
+                    <span class="ui-stat__label">Trận đấu</span>
+                    <span class="ui-stat__value">@realMatches.Count</span>
+                    <span class="ui-stat__meta">Thêm @byeMatches.Count lượt miễn đấu</span>
+                </div>
+                <div class="ui-stat">
+                    <span class="ui-stat__label">Nhóm hạng cân</span>
+                    <span class="ui-stat__value">@plan.Groups.Count</span>
+                    <span class="ui-stat__meta">@plan.Groups.Sum(group => group.Athletes.Count) vận động viên</span>
+                </div>
+                <div class="ui-stat">
+                    <span class="ui-stat__label">Dự kiến kết thúc</span>
+                    <span class="ui-stat__value">@(plan.End?.ToString("HH:mm") ?? "—")</span>
+                    <span class="ui-stat__meta">@plan.End?.ToString("dd/MM/yyyy")</span>
+                </div>
+                <div class="ui-stat">
+                    <span class="ui-stat__label">Sớm nhất có thể</span>
+                    <span class="ui-stat__value">@(plan.LowerBoundEnd?.ToString("HH:mm") ?? "—")</span>
+                    <span class="ui-stat__meta">@plan.LowerBoundEnd?.ToString("dd/MM/yyyy")</span>
+                </div>
+            </div>
+        }
+
+        @if (plan.Excluded.Count > 0)
+        {
+            <section class="vct-panel" aria-labelledby="plan-excluded-title">
+                <div class="vct-panel__header">
+                    <h2 id="plan-excluded-title">Vận động viên không được xếp lịch</h2>
+                    <span class="ui-status ui-status--pending">@plan.Excluded.Count VĐV</span>
+                </div>
+                <div class="ui-table-wrap" tabindex="0" role="region" aria-labelledby="plan-excluded-title">
+                    <table class="ui-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Họ tên</th>
+                                <th scope="col">Lý do</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in plan.Excluded)
+                            {
+                                <tr>
+                                    <th scope="row">@a.Name</th>
+                                    <td>@a.Reason</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+
+        @if (plan.Groups.Count > 0)
+        {
+            <section class="vct-panel" aria-labelledby="plan-groups-title">
+                <div class="vct-panel__header">
+                    <h2 id="plan-groups-title"><span class="admin-bracket-step-badge">Bước 2</span>Nhóm hạng cân</h2>
+                    <span class="admin-group__count">@plan.Groups.Count nhóm</span>
+                </div>
+                <div class="vct-panel__body">
+                    <div class="alert alert-warning" role="note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Hồ sơ không có giới tính. Hãy kiểm tra từng nhóm trước khi xác nhận.</span>
+                    </div>
+                    <div class="plan-groups">
+                        @foreach (var group in plan.Groups)
+                        {
+                            <details class="plan-group">
+                                <summary class="plan-group__summary">
+                                    <span class="plan-group__name">@group.Name</span>
+                                    <span class="admin-group__count">@group.Athletes.Count VĐV</span>
+                                    <i class="bi bi-chevron-down plan-group__chevron" aria-hidden="true"></i>
+                                </summary>
+                                <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Vận động viên nhóm @group.Name">
+                                    <table class="ui-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col" class="ui-num">Hạt giống</th>
+                                                <th scope="col">Vận động viên</th>
+                                                <th scope="col">CLB</th>
+                                                <th scope="col" class="ui-num">Cân nặng (kg)</th>
+                                                <th scope="col" class="ui-num">Tuổi</th>
+                                                <th scope="col" class="ui-num">Elo</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (var i = 0; i < group.Athletes.Count; i++)
+                                            {
+                                                var a = group.Athletes[i];
+                                                <tr>
+                                                    <td class="ui-num">@(i + 1)</td>
+                                                    <th scope="row">@a.Name</th>
+                                                    <td>@(string.IsNullOrWhiteSpace(a.Club) ? "—" : a.Club)</td>
+                                                    <td class="ui-num">@a.Weight</td>
+                                                    <td class="ui-num">@a.Age</td>
+                                                    <td class="ui-num">@a.Elo</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        @if (canConfirm)
+        {
+            <section class="vct-panel" aria-labelledby="plan-schedule-title">
+                <div class="vct-panel__header">
+                    <h2 id="plan-schedule-title"><span class="admin-bracket-step-badge">Bước 2</span>Lịch dự kiến</h2>
+                    <span class="ui-status ui-status--pending">
+                        <span class="ui-status__dot" aria-hidden="true"></span>Chưa lưu vào hệ thống
+                    </span>
+                </div>
+                <div class="vct-panel__body plan-schedule">
+                    @foreach (var day in days)
+                    {
+                        var courts = day
+                            .GroupBy(item => item.Match.Court, StringComparer.Ordinal)
+                            .OrderBy(lane => lane.Key, StringComparer.Ordinal)
+                            .ToList();
+
+                        <section class="plan-day">
+                            <h3 class="plan-day__title">Ngày @day.Key.ToString("dd/MM/yyyy")</h3>
+                            <div class="admin-bracket-rounds" tabindex="0" role="region" aria-label="Lịch theo sân ngày @day.Key.ToString("dd/MM/yyyy")">
+                                @foreach (var lane in courts)
+                                {
+                                    var laneMatches = lane
+                                        .OrderBy(item => item.Match.Start)
+                                        .ThenBy(item => item.Number)
+                                        .ToList();
+
+                                    <section class="admin-bracket-round">
+                                        <div class="plan-lane__header">
+                                            <h4 class="admin-bracket-round__title">@lane.Key</h4>
+                                            <span class="admin-group__count">@laneMatches.Count trận</span>
+                                        </div>
+                                        <ol class="plan-lane__list">
+                                            @foreach (var item in laneMatches)
+                                            {
+                                                var m = item.Match;
+                                                <li>
+                                                    <article class="admin-bracket-match">
+                                                        <div class="admin-bracket-match__head">
+                                                            <time class="plan-match__time" datetime="@m.Start.ToString("yyyy-MM-ddTHH:mm")">@m.Start.ToString("HH:mm")</time>
+                                                            <span>Trận @item.Number</span>
+                                                        </div>
+                                                        <p class="plan-match__meta">@m.Group · @m.Round</p>
+                                                        <div class="ui-match__competitors">
+                                                            <div class="ui-match__side ui-match__side--blue">
+                                                                <span class="ui-corner ui-corner--blue">Xanh</span>
+                                                                <span class="ui-match__name">@m.Blue</span>
+                                                            </div>
+                                                            <div class="ui-match__side ui-match__side--red">
+                                                                <span class="ui-corner ui-corner--red">Đỏ</span>
+                                                                <span class="ui-match__name">@m.Red</span>
+                                                            </div>
+                                                        </div>
+                                                        <p class="plan-match__meta">
+                                                            <i class="bi bi-person-badge" aria-hidden="true"></i>
+                                                            Trọng tài: @m.Referee
+                                                        </p>
+                                                    </article>
+                                                </li>
+                                            }
+                                        </ol>
+                                    </section>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (byeMatches.Count > 0)
+                    {
+                        <details class="plan-group">
+                            <summary class="plan-group__summary">
+                                <span class="plan-group__name">Lượt miễn đấu</span>
+                                <span class="admin-group__count">@byeMatches.Count lượt</span>
+                                <i class="bi bi-chevron-down plan-group__chevron" aria-hidden="true"></i>
+                            </summary>
+                            <div class="ui-table-wrap" tabindex="0" role="region" aria-label="Danh sách lượt miễn đấu">
+                                <table class="ui-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="ui-num">Trận</th>
+                                            <th scope="col">Nhóm</th>
+                                            <th scope="col">Vòng</th>
+                                            <th scope="col">Góc xanh</th>
+                                            <th scope="col">Góc đỏ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in byeMatches)
+                                        {
+                                            <tr>
+                                                <td class="ui-num">@item.Number</td>
+                                                <td>@item.Match.Group</td>
+                                                <td>@item.Match.Round</td>
+                                                <td>@item.Match.Blue</td>
+                                                <td>@item.Match.Red</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    }
+                </div>
+            </section>
+
+            <section class="vct-panel" aria-label="Bước 3: Lưu lịch">
+                <div class="vct-panel__header">
+                    <h2><span class="admin-bracket-step-badge">Bước 3</span>Lưu lịch</h2>
+                </div>
+                <div class="vct-panel__body">
+                    <form asp-action="PlanConfirm" method="post" class="admin-bracket-confirm">
+                        <input type="hidden" id="Confirm_TournamentId" asp-for="Request.TournamentId" />
+                        <input type="hidden" id="Confirm_Courts" asp-for="Request.Courts" />
+                        <input type="hidden" id="Confirm_Referees" asp-for="Request.Referees" />
+                        <input type="hidden" id="Confirm_StartAt" asp-for="Request.StartAt" />
+                        <input type="hidden" id="Confirm_DayStart" asp-for="Request.DayStart" />
+                        <input type="hidden" id="Confirm_DayEnd" asp-for="Request.DayEnd" />
+                        <input type="hidden" id="Confirm_MatchMinutes" asp-for="Request.MatchMinutes" />
+                        <input type="hidden" id="Confirm_RestMinutes" asp-for="Request.RestMinutes" />
+                        <input type="hidden" id="Confirm_WeightStep" asp-for="Request.WeightStep" />
+                        <input type="hidden" name="Request.Fingerprint" value="@plan.Fingerprint" />
+                        <p class="admin-bracket-confirm__note">Hệ thống sẽ tạo đúng các trận trong lịch dự kiến ở trên.</p>
+                        <button type="submit" class="vct-btn vct-btn--primary" data-confirm="Xác nhận lưu lịch đã xem trước vào hệ thống?">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                            <span>Xác nhận lưu lịch</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script src="~/js/admin-plan.js" asp-append-version="true"></script>
+}

@@ -3,6 +3,7 @@
 @{
     var tournament = Model.Tournament;
     ViewData["Title"] = tournament.Name;
+    var viCulture = CultureInfo.GetCultureInfo("vi-VN");
     var (statusText, statusClass) = tournament.Status switch
     {
         "Ongoing" => ("Đang diễn ra", "ui-status--live"),
@@ -21,7 +22,7 @@
     <link rel="stylesheet" href="~/css/pages/tournament.css" asp-append-version="true" />
 }
 
-<section class="vct-tournament" aria-labelledby="tournament-title">
+<section class="vct-tournament" aria-labelledby="tournament-title" data-tournament-live="@tournament.TournamentID">
     <nav aria-label="Đường dẫn">
         <ol class="ui-breadcrumb">
             <li class="ui-breadcrumb__item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
@@ -98,6 +99,8 @@
         </dl>
     </header>
 
+    <p class="alert alert-info vct-tournament__notice" role="status" data-tournament-notice hidden></p>
+
     <div class="ui-tabs vct-tournament-tabs" role="tablist" aria-label="Nội dung giải đấu" data-tournament-tabs>
         <button type="button"
                 class="ui-tabs__item is-active"
@@ -133,6 +136,7 @@
 
     <section id="bracket" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-bracket" data-tab-panel="bracket">
         <h2 id="bracket-title" class="vct-section-heading">Sơ đồ thi đấu</h2>
+        <div class="vct-tab-content" data-tournament-content="bracket">
 
         @if (Model.Brackets.Count == 0)
         {
@@ -168,7 +172,7 @@
                                     {
                                         <li>
                                             <article class="vct-bracket__match">
-                                                <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : $"Sàn {match.Venue}")</div>
+                                                <div class="vct-bracket__meta">Trận @match.Number · @match.Date.ToString("HH:mm dd/MM") · @(match.Finished ? "Kết thúc" : BaoCaoDACS.Services.CourtLabel.Format(match.Venue))</div>
                                                 @foreach (var (corner, side, label) in new[] { (match.Blue, "blue", "Xanh"), (match.Red, "red", "Đỏ") })
                                                 {
                                                     <div class="vct-bracket__corner vct-bracket__corner--@side @(corner.Won ? "is-winner" : "") @(corner.IsDecided ? "" : "is-open")">
@@ -188,13 +192,43 @@
                             </section>
                         }
                     </div>
+
+                    @if (bracket.Forecast.Count > 0)
+                    {
+                        <section class="vct-forecast" aria-label="Khả năng vô địch @bracketTitle">
+                            <div class="vct-forecast__head">
+                                <h4 class="vct-forecast__title">Khả năng vô địch</h4>
+                                <p class="vct-forecast__note">Ước tính từ điểm Elo, cập nhật sau mỗi trận.</p>
+                            </div>
+                            <ol class="vct-forecast__list">
+                                @foreach (var item in bracket.Forecast)
+                                {
+                                    var percent = Math.Clamp(item.Probability * 100.0, 0.0, 100.0);
+                                    var displayPercent = percent < 0.1 ? "<0,1%" : $"{percent.ToString("0.0", viCulture)}%";
+                                    <li class="vct-forecast__item">
+                                        <div class="vct-forecast__athlete">
+                                            <span class="vct-forecast__name">@item.Name</span>
+                                            @if (!string.IsNullOrWhiteSpace(item.Club))
+                                            {
+                                                <small class="vct-forecast__club">@item.Club</small>
+                                            }
+                                        </div>
+                                        <progress class="vct-forecast__bar" max="100" value="@percent.ToString("0.0", CultureInfo.InvariantCulture)" aria-label="Khả năng vô địch của @item.Name: @displayPercent"></progress>
+                                        <span class="vct-forecast__pct">@displayPercent</span>
+                                    </li>
+                                }
+                            </ol>
+                        </section>
+                    }
                 </div>
             }
         }
+        </div>
     </section>
 
     <section id="ranking" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-ranking" data-tab-panel="ranking">
         <h2 id="leaderboard-title" class="vct-section-heading">Bảng xếp hạng Elo</h2>
+        <div class="vct-tab-content" data-tournament-content="ranking">
 
         @if (Model.Leaderboard.Count == 0)
         {
@@ -253,6 +287,7 @@
                 </table>
             </div>
         }
+        </div>
     </section>
 
     <section id="info" class="vct-tab-panel" role="tabpanel" aria-labelledby="tab-info" data-tab-panel="info">
@@ -316,4 +351,6 @@
 
 @section Scripts {
     <script src="~/js/tournament.js" asp-append-version="true"></script>
+    <script src="~/lib/microsoft-signalr/dist/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/tournament-live.js" asp-append-version="true"></script>
 }

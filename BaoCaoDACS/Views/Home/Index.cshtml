@@ -116,7 +116,7 @@
                     var details = string.Join(" · ", new[]
                     {
                         string.IsNullOrWhiteSpace(match.Round) ? null : match.Round,
-                        string.IsNullOrWhiteSpace(match.Mat) ? null : $"Sàn {match.Mat}",
+                        string.IsNullOrWhiteSpace(match.Mat) ? null : BaoCaoDACS.Services.CourtLabel.Format(match.Mat),
                         string.IsNullOrWhiteSpace(match.WeightClass) ? null : match.WeightClass
                     }.Where(s => !string.IsNullOrWhiteSpace(s)));
 

@@ -56,25 +56,18 @@ public sealed class BracketPreviewService : IBracketPreviewService
 
         return request.Format switch
         {
-            BracketFormat.SingleElimination => (BuildSingleElimination(participants), null),
+            BracketFormat.SingleElimination => (BuildSingleElimination(participants,
+                await AthleteRatings.LoadAsync(_context, participants.Select(p => p.UserId), request.TournamentId, cancellationToken)), null),
             BracketFormat.RoundRobin => (BuildRoundRobin(participants), null),
             _ => ([], "Thể thức không hợp lệ.")
         };
     }
 
     private static IReadOnlyList<BracketRoundPreview> BuildSingleElimination(
-        IReadOnlyList<Participant> participants)
+        IReadOnlyList<Participant> participants, IReadOnlyDictionary<string, float> ratings)
     {
-        var bracketSize = 1;
-        while (bracketSize < participants.Count)
-        {
-            bracketSize *= 2;
-        }
-
-        var seeded = participants
-            .Select(participant => participant.FullName)
-            .Concat(Enumerable.Repeat("BYE", bracketSize - participants.Count))
-            .ToList();
+        var pairs = BracketSeeding.Pair(BracketSeeding.Rank(participants, ratings));
+        var bracketSize = pairs.Count * 2;
 
         var rounds = new List<BracketRoundPreview>();
         var firstRound = new List<BracketMatchPreview>();
@@ -82,8 +75,8 @@ public sealed class BracketPreviewService : IBracketPreviewService
         {
             firstRound.Add(new BracketMatchPreview(
                 index + 1,
-                seeded[index],
-                seeded[bracketSize - 1 - index]));
+                pairs[index].Blue.FullName,
+                pairs[index].Red?.FullName ?? "BYE"));
         }
 
         rounds.Add(new BracketRoundPreview(GetRoundName(bracketSize), firstRound));

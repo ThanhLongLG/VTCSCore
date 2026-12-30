@@ -11,7 +11,17 @@ public sealed record BracketMatchViewModel(
 
 public sealed record BracketRoundViewModel(string Name, IReadOnlyList<BracketMatchViewModel> Matches);
 
-public sealed record BracketViewModel(string? WeightClass, bool IsElimination, IReadOnlyList<BracketRoundViewModel> Rounds);
+public sealed record BracketForecastViewModel(string Name, string? Club, double Probability);
+
+public sealed record BracketViewModel(
+    string? WeightClass,
+    bool IsElimination,
+    IReadOnlyList<BracketRoundViewModel> Rounds,
+    IReadOnlyList<BracketForecastViewModel> Forecast)
+{
+    public BracketViewModel(string? WeightClass, bool IsElimination, IReadOnlyList<BracketRoundViewModel> Rounds)
+        : this(WeightClass, IsElimination, Rounds, Array.Empty<BracketForecastViewModel>()) { }
+}
 
 public sealed record TournamentDetailsViewModel(
     Tournament Tournament, IReadOnlyList<BracketViewModel> Brackets, IReadOnlyList<LeaderboardRowDto> Leaderboard);
@@ -23,6 +33,9 @@ public interface ITournamentDetailsService
 
 public sealed class TournamentDetailsService(AppDbContext context, IRankingService rankings) : ITournamentDetailsService
 {
+    private static readonly IReadOnlyDictionary<string, float> EmptyStrengths =
+        new Dictionary<string, float>(StringComparer.Ordinal);
+
     public async Task<TournamentDetailsViewModel?> GetAsync(int tournamentId, CancellationToken cancellationToken = default)
     {
         var tournament = await context.Tournaments.AsNoTracking()
@@ -37,14 +50,20 @@ public sealed class TournamentDetailsService(AppDbContext context, IRankingServi
             .Where(match => match.TournamentID == tournamentId && match.BracketId != null)
             .ToListAsync(cancellationToken);
 
+        var userIds = matches
+            .SelectMany(match => match.Participants)
+            .Select(assignment => assignment.Participant?.UserId);
+        var strengths = await AthleteRatings.LoadStrengthAsync(context, userIds, tournamentId, cancellationToken);
+
         var brackets = matches.GroupBy(match => match.BracketId)
             .OrderBy(bracket => bracket.Min(match => match.Date))
-            .Select(bracket => BuildBracket(bracket.ToList()))
+            .Select(bracket => BuildBracket(bracket.ToList(), strengths))
             .ToList();
         return new TournamentDetailsViewModel(tournament, brackets, await rankings.GetLeaderboardAsync(tournamentId));
     }
 
-    internal static BracketViewModel BuildBracket(IReadOnlyList<Match> matches)
+    internal static BracketViewModel BuildBracket(
+        IReadOnlyList<Match> matches, IReadOnlyDictionary<string, float>? strengths = null)
     {
         var byId = matches.ToDictionary(match => match.MatchId);
         var next = matches
@@ -81,12 +100,36 @@ public sealed class TournamentDetailsService(AppDbContext context, IRankingServi
             return new BracketCornerViewModel(athlete.FullName ?? "Chưa có tên", athlete.Club, score?.Diem, score?.Kq == 1, true);
         }
 
-        return new BracketViewModel(
-            matches[0].Hangcan,
-            next.Count > 0 || matches.Count == 1,
-            rounds.Select(round => new BracketRoundViewModel(round.Name, round.Matches.Select(match => new BracketMatchViewModel(
-                numbers[match.MatchId], match.Date, match.SanDau, match.Socre.Any(score => score.Kq != null),
-                Corner(match, MatchParticipantSlot.Blue, match.BlueSourceMatchId),
-                Corner(match, MatchParticipantSlot.Red, match.RedSourceMatchId))).ToList())).ToList());
+        var isElimination = next.Count > 0 || matches.Count == 1;
+        var roundModels = rounds.Select(round => new BracketRoundViewModel(round.Name, round.Matches.Select(match => new BracketMatchViewModel(
+            numbers[match.MatchId], match.Date, match.SanDau, match.Socre.Any(score => score.Kq != null),
+            Corner(match, MatchParticipantSlot.Blue, match.BlueSourceMatchId),
+            Corner(match, MatchParticipantSlot.Red, match.RedSourceMatchId))).ToList())).ToList();
+
+        IReadOnlyList<BracketForecastViewModel> forecast = Array.Empty<BracketForecastViewModel>();
+        var isFinished = roundModels.Count > 0 && roundModels[^1].Matches.All(match => match.Finished);
+        if (isElimination && !isFinished)
+        {
+            var participants = matches
+                .SelectMany(match => match.Participants)
+                .Where(assignment => assignment.Participant != null)
+                .GroupBy(assignment => assignment.ParticipantId, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Participant, StringComparer.Ordinal);
+
+            forecast = ChampionshipForecast.Solve(matches, strengths ?? EmptyStrengths)
+                .Where(entry => entry.Value > 0)
+                .Select(entry =>
+                {
+                    participants.TryGetValue(entry.Key, out var athlete);
+                    var name = string.IsNullOrWhiteSpace(athlete?.FullName) ? "Chưa có tên" : athlete.FullName;
+                    return new BracketForecastViewModel(name, athlete?.Club, entry.Value);
+                })
+                .OrderByDescending(item => item.Probability)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(8)
+                .ToList();
+        }
+
+        return new BracketViewModel(matches[0].Hangcan, isElimination, roundModels, forecast);
     }
 }

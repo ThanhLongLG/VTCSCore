@@ -9,9 +9,11 @@ namespace BaoCaoDACS.Hubs;
 public sealed class LiveScoreHub(ILiveScoreService live) : Hub
 {
     public const string ScoreEvent = "score";
+    public const string TournamentEvent = "tournament";
     public const string AllMatchesGroup = "all";
 
     public static string MatchGroup(string matchId) => $"match:{matchId}";
+    public static string TournamentGroup(int id) => $"tournament:{id}";
 
     /// <summary>Subscribes before reading, so no change is lost in between.</summary>
     public async Task<LiveScoreSnapshot?> Watch(string matchId)
@@ -25,6 +27,9 @@ public sealed class LiveScoreHub(ILiveScoreService live) : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, AllMatchesGroup);
         return (await live.ListAsync()).Select(m => m.Score).OfType<LiveScoreSnapshot>();
     }
+
+    public Task WatchTournament(int tournamentId) =>
+        Groups.AddToGroupAsync(Context.ConnectionId, TournamentGroup(tournamentId));
 
     [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
     public async Task Publish(LiveScoreUpdate update)

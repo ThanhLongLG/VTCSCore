@@ -7,6 +7,7 @@ using BaoCaoDACS.Models;
 
 using BaoCaoDACS.Areas.Admin.Models;
 using BaoCaoDACS.Reponsitory;
+using BaoCaoDACS.Services;
 
 namespace BAO_CAO.Areas.Admin.Controllers
 {
@@ -60,6 +61,7 @@ namespace BAO_CAO.Areas.Admin.Controllers
             var todayMatches = await _context.match
                 .AsNoTracking()
                 .Where(m => m.Date >= todayStart && m.Date < tomorrowStart)
+                .Where(BracketMatches.IsContested)
                 .Include(m => m.Tournament)
                 .Include(m => m.Participants)
                     .ThenInclude(p => p.Participant)

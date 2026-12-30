@@ -40,7 +40,7 @@
             match.loaiHinhThiDau,
             match.vongdau,
             match.date,
-            match.sanDau ? `Sàn ${match.sanDau}` : null
+            match.sanDau ? (/^s[àâ]n/i.test(match.sanDau) ? match.sanDau : `Sàn ${match.sanDau}`) : null
         ].filter(Boolean);
 
         return `${match.matchId} — ${details.join(" · ")}`;

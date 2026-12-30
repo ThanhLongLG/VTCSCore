@@ -35,11 +35,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IScoringService, ScoringService>();
         services.AddSingleton<LiveScoreStore>();
         services.AddScoped<ILiveScoreService, LiveScoreService>();
+        services.AddScoped<IScheduleRepairService, ScheduleRepairService>();
         services.AddScoped<IScoreFormOptionsService, ScoreFormOptionsService>();
         services.AddScoped<IImageUploadService, ImageUploadService>();
         services.AddScoped<IRankingService, EFRankingService>();
         services.AddScoped<IMatchPredictionService, EFMatchPredictionService>();
         services.AddScoped<IMatchCreationService, MatchCreationService>();
+        services.AddScoped<ITournamentPlanService, TournamentPlanService>();
         services.AddScoped<IBracketPreviewService, BracketPreviewService>();
         services.AddScoped<IBracketGenerationService, BracketGenerationService>();
         services.AddScoped<IBracketProgressionService, BracketProgressionService>();

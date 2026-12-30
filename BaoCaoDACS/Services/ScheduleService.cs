@@ -26,6 +26,7 @@ public sealed class ScheduleService(
             .Include(m => m.LoaiHinhThiDau)
             .Include(m => m.Socre).ThenInclude(s => s.participant)
             .Where(m => m.trangthai != 1 || m.Date >= recentCutoff)
+            .Where(BracketMatches.IsContested)
             .OrderBy(m => m.Date)
             .ToListAsync();
 

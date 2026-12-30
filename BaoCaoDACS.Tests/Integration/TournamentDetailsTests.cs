@@ -38,11 +38,11 @@ public class TournamentDetailsTests
 
         Assert.True(bracket.IsElimination);
         Assert.Equal(["Tứ kết", "Bán kết", "Chung kết"], bracket.Rounds.Select(round => round.Name));
-        Assert.Equal(["Player 1 - Miễn đấu", "Player 2 - Miễn đấu", "Player 3 - Miễn đấu", "Player 4 - Player 5"], Pairs(bracket.Rounds[0]));
-        Assert.Equal(["Player 1 - Player 2", "Player 3 - Thắng trận 4"], Pairs(bracket.Rounds[1]));
+        Assert.Equal(["Player 1 - Miễn đấu", "Player 4 - Player 5", "Player 2 - Miễn đấu", "Player 3 - Miễn đấu"], Pairs(bracket.Rounds[0]));
+        Assert.Equal(["Player 1 - Thắng trận 2", "Player 2 - Player 3"], Pairs(bracket.Rounds[1]));
         Assert.Equal(["Thắng trận 5 - Thắng trận 6"], Pairs(bracket.Rounds[2]));
         Assert.True(bracket.Rounds[0].Matches[0].Blue.Won);
-        Assert.False(bracket.Rounds[0].Matches[3].Finished);
+        Assert.False(bracket.Rounds[0].Matches[1].Finished);
     }
 
     [Fact]

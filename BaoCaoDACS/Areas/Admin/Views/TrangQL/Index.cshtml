@@ -97,7 +97,7 @@
                         <article class="ui-match">
                             <div class="ui-match__meta">
                                 <span class="ui-match__time">@match.Date.ToString("HH:mm")</span>
-                                <span>@match.Vongdau · Sàn @match.SanDau</span>
+                                <span>@match.Vongdau · @BaoCaoDACS.Services.CourtLabel.Format(match.SanDau)</span>
                                 @if (match.Tournament != null)
                                 {
                                     <span class="admin-match-tournament" title="@match.Tournament.Name">@match.Tournament.Name</span>

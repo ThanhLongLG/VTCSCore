@@ -17,7 +17,7 @@
             <span class="ui-status__dot vct-live-dot" aria-hidden="true"></span>
             <span data-live="state">@stateText</span>
         </span>
-        <span class="vct-live-match__info">@Model.Round@(string.IsNullOrWhiteSpace(Model.WeightClass) ? "" : $" · {Model.WeightClass}") · Sàn @Model.Court · @Model.Date.ToString("HH:mm dd/MM")</span>
+        <span class="vct-live-match__info">@Model.Round@(string.IsNullOrWhiteSpace(Model.WeightClass) ? "" : $" · {Model.WeightClass}") · @BaoCaoDACS.Services.CourtLabel.Format(Model.Court) · @Model.Date.ToString("HH:mm dd/MM")</span>
     </div>
     <div class="vct-live-match__corners">
         <div class="vct-live-corner vct-live-corner--blue">

@@ -16,6 +16,12 @@
         <h1 class="ui-page-header__title">Tạo sơ đồ thi đấu</h1>
         <p class="ui-page-header__subtitle">Chọn giải đấu, nhóm vận động viên và lịch vận hành, xem trước các cặp đấu rồi xác nhận tạo trận.</p>
     </div>
+    <div class="ui-page-header__actions">
+        <a class="vct-btn vct-btn--ghost" asp-action="Plan" asp-route-tournamentId="@Model.Request.TournamentId">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <span>Lập lịch toàn giải</span>
+        </a>
+    </div>
 </header>
 
 <div class="admin-bracket">

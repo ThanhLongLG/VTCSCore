@@ -253,7 +253,7 @@
                             }
                             if (!string.IsNullOrWhiteSpace(match.SanDau))
                             {
-                                metaParts.Add($"Sàn {match.SanDau}");
+                                metaParts.Add(BaoCaoDACS.Services.CourtLabel.Format(match.SanDau));
                             }
 
                             <article class="ui-match vct-schedule-match"

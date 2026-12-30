@@ -87,13 +87,23 @@
     overflow-wrap: anywhere;
 }
 
+/* Live update notice */
+.vct-tournament__notice {
+    margin: 0;
+}
+
+.vct-tournament__notice[hidden] {
+    display: none;
+}
+
 /* Tabs */
 .vct-tournament-tabs .ui-tabs__item {
     min-height: 44px;
     padding: var(--ui-space-2) var(--ui-space-1);
 }
 
-.vct-tab-panel {
+.vct-tab-panel,
+.vct-tab-content {
     display: flex;
     flex-direction: column;
     gap: var(--ui-space-5);
@@ -313,6 +323,104 @@
     flex-shrink: 0;
 }
 
+/* Championship forecast */
+.vct-forecast {
+    padding: var(--ui-space-4);
+    background-color: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    box-shadow: var(--ui-shadow-sm);
+}
+
+.vct-forecast__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    margin-bottom: var(--ui-space-2);
+}
+
+.vct-forecast__title {
+    margin: 0;
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 700;
+}
+
+.vct-forecast__note {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: var(--ui-text-xs);
+}
+
+.vct-forecast__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.vct-forecast__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(90px, 1fr) 56px;
+    align-items: center;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    padding: var(--ui-space-2) 0;
+}
+
+.vct-forecast__item + .vct-forecast__item {
+    border-top: 1px solid var(--ui-border);
+}
+
+.vct-forecast__athlete {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vct-forecast__name {
+    display: block;
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 600;
+}
+
+.vct-forecast__club {
+    color: var(--ui-muted);
+    font-size: var(--ui-text-xs);
+}
+
+.vct-forecast__bar {
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-surface-2);
+    appearance: none;
+}
+
+.vct-forecast__bar::-webkit-progress-bar {
+    background-color: var(--ui-surface-2);
+}
+
+.vct-forecast__bar::-webkit-progress-value {
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-primary);
+}
+
+.vct-forecast__bar::-moz-progress-bar {
+    border-radius: var(--ui-radius-pill);
+    background-color: var(--ui-primary);
+}
+
+.vct-forecast__pct {
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
 /* Ranking table */
 .vct-ranking-table th.vct-col-rank,
 .vct-ranking-table td.vct-col-rank {
@@ -409,5 +517,14 @@
 
     .vct-bracket {
         padding: var(--ui-space-3);
+    }
+
+    .vct-forecast__item {
+        grid-template-columns: minmax(0, 1fr) 56px;
+    }
+
+    .vct-forecast__bar {
+        grid-column: 1 / -1;
+        order: 3;
     }
 }

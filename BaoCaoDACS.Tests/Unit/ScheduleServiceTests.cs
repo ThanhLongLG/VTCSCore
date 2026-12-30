@@ -103,6 +103,19 @@ public class ScheduleServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetScheduleAsync_hides_byes_but_keeps_open_and_solo_matches()
+    {
+        AddMatch("bye", 0, 1, "An").BracketId = Guid.NewGuid();
+        AddMatch("solo-done", 1, 1, "Binh");
+        AddMatch("final-waiting", 2, 0, "An").BracketId = Guid.NewGuid();
+        await db.SaveChangesAsync();
+
+        var schedule = await new ScheduleService(db, new CountingPrediction()).GetScheduleAsync();
+
+        Assert.Equal(new[] { "solo-done", "final-waiting" }, schedule.Matches.Select(m => m.MatchId));
+    }
+
+    [Fact]
     public async Task GetScheduleAsync_skips_prediction_for_finished_matches()
     {
         AddMatch("recent-done", -2, 1, "An", "Binh");
