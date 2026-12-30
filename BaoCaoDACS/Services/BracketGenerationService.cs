@@ -103,36 +103,11 @@ public sealed class BracketGenerationService : IBracketGenerationService
         await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         var bracketId = Guid.NewGuid();
         var matches = request.Format == BracketFormat.SingleElimination
-            ? CreateSingleEliminationMatches(request, tournament, participants, bracketId)
+            ? CreateSingleEliminationMatches(request, tournament, participants, bracketId,
+                await AthleteRatings.LoadAsync(_context, participants.Select(p => p.UserId), request.TournamentId, cancellationToken))
             : CreateRoundRobinMatches(request, tournament, participants, bracketId);
 
-        _context.match.AddRange(matches);
-        var firstRoundMatches = matches.Where(match => match.Participants.Count > 0).ToList();
-        foreach (var match in firstRoundMatches)
-        {
-            foreach (var assignment in match.Participants)
-            {
-                _context.socre.Add(new Socre
-                {
-                    MatchId = match.MatchId,
-                    ParticipantId = assignment.ParticipantId
-                });
-            }
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-
-        // A BYE is a completed first-round match; its athlete is immediately placed in the next round.
-        foreach (var byeMatch in firstRoundMatches.Where(match => match.Participants.Count == 1))
-        {
-            byeMatch.trangthai = 1;
-            var score = await _context.socre.SingleAsync(item => item.MatchId == byeMatch.MatchId, cancellationToken);
-            score.Kq = 1;
-            score.KietQua = "Thắng do BYE";
-            await _progressionService.AdvanceWinnerAsync(byeMatch.MatchId, cancellationToken);
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
+        await BracketMatches.SaveAsync(_context, _progressionService, matches, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return BracketGenerationResult.Success(matches.Count);
     }
@@ -141,43 +116,20 @@ public sealed class BracketGenerationService : IBracketGenerationService
         BracketPreviewRequest request,
         Tournament tournament,
         IReadOnlyList<Participant> participants,
-        Guid bracketId)
+        Guid bracketId,
+        IReadOnlyDictionary<string, float> ratings)
     {
-        var bracketSize = GetBracketSize(participants.Count);
-        var seeds = participants.Cast<Participant?>()
-            .Concat(Enumerable.Repeat<Participant?>(null, bracketSize - participants.Count))
-            .ToList();
-        var allRounds = new List<List<Match>>();
-        var matchNumber = 0;
+        var matches = BracketMatches.Build(tournament, request.Hangcan.Trim(), bracketId,
+            BracketSeeding.Rank(participants, ratings));
         var scheduledAt = request.StartAt!.Value;
-        var currentSize = bracketSize;
-
-        while (currentSize >= 2)
+        foreach (var match in matches)
         {
-            var round = new List<Match>();
-            for (var index = 0; index < currentSize / 2; index++)
-            {
-                var match = CreateMatch(request, tournament, bracketId, GetRoundName(currentSize), scheduledAt, matchNumber++);
-                scheduledAt = scheduledAt.AddMinutes(request.IntervalMinutes);
-                if (allRounds.Count == 0)
-                {
-                    AddParticipant(match, seeds[index], MatchParticipantSlot.Blue);
-                    AddParticipant(match, seeds[bracketSize - 1 - index], MatchParticipantSlot.Red);
-                }
-                else
-                {
-                    match.BlueSourceMatchId = allRounds[^1][index * 2].MatchId;
-                    match.RedSourceMatchId = allRounds[^1][index * 2 + 1].MatchId;
-                }
-
-                round.Add(match);
-            }
-
-            allRounds.Add(round);
-            currentSize /= 2;
+            match.Date = scheduledAt;
+            match.SanDau = request.SanDau.Trim();
+            match.Trongtai = request.Trongtai.Trim();
+            scheduledAt = scheduledAt.AddMinutes(request.IntervalMinutes);
         }
-
-        return allRounds.SelectMany(round => round).ToList();
+        return matches;
     }
 
     private static List<Match> CreateRoundRobinMatches(
@@ -208,8 +160,8 @@ public sealed class BracketGenerationService : IBracketGenerationService
 
                 var match = CreateMatch(request, tournament, bracketId, $"Vòng {round + 1}", scheduledAt, matchNumber++);
                 scheduledAt = scheduledAt.AddMinutes(request.IntervalMinutes);
-                AddParticipant(match, blue, MatchParticipantSlot.Blue);
-                AddParticipant(match, red, MatchParticipantSlot.Red);
+                BracketMatches.AddParticipant(match, blue, MatchParticipantSlot.Blue);
+                BracketMatches.AddParticipant(match, red, MatchParticipantSlot.Red);
                 matches.Add(match);
             }
 
@@ -234,14 +186,6 @@ public sealed class BracketGenerationService : IBracketGenerationService
         trangthai = 0
     };
 
-    private static void AddParticipant(Match match, Participant? participant, MatchParticipantSlot slot)
-    {
-        if (participant is not null)
-        {
-            match.Participants.Add(new MatchParticipant { ParticipantId = participant.ParticipantID, Slot = slot });
-        }
-    }
-
     private static int GetBracketSize(int participantCount)
     {
         var size = 1;
@@ -250,14 +194,6 @@ public sealed class BracketGenerationService : IBracketGenerationService
     }
 
     private static int GetRoundRobinMatchCount(int participantCount) => participantCount * (participantCount - 1) / 2;
-
-    private static string GetRoundName(int competitorCount) => competitorCount switch
-    {
-        2 => "Chung kết",
-        4 => "Bán kết",
-        8 => "Tứ kết",
-        _ => $"Vòng {competitorCount}"
-    };
 }
 
 public interface IBracketProgressionService
