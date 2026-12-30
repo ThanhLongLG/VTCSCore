@@ -1,10 +1,10 @@
 // Cập nhật sơ đồ thi đấu, lịch giờ và bảng xếp hạng theo thời gian thực qua SignalR.
 (() => {
     const root = document.querySelector('[data-tournament-live]');
-    const content = root?.querySelector('[data-tournament-content]');
+    const contents = root ? [...root.querySelectorAll('[data-tournament-content]')] : [];
     const notice = root?.querySelector('[data-tournament-notice]');
     const tournamentId = Number(root?.dataset.tournamentLive);
-    if (!root || !content || !Number.isInteger(tournamentId) || typeof signalR === 'undefined') return;
+    if (!root || contents.length === 0 || !Number.isInteger(tournamentId) || typeof signalR === 'undefined') return;
 
     let timer = null;
     let refreshing = false;
@@ -41,11 +41,14 @@
             if (response.ok) {
                 const html = await response.text();
                 const doc = new DOMParser().parseFromString(html, 'text/html');
-                const nextContent = doc.querySelector('[data-tournament-content]');
-                if (nextContent) {
-                    const scrollPositions = [...content.querySelectorAll('.vct-bracket')].map(el => el.scrollLeft);
-                    content.replaceChildren(...nextContent.childNodes);
-                    content.querySelectorAll('.vct-bracket').forEach((el, index) => {
+                // Chỉ thay nội dung bên trong từng tab nên tab đang mở không bị đổi.
+                const updates = contents
+                    .map(content => [content, doc.querySelector(`[data-tournament-content="${content.dataset.tournamentContent}"]`)])
+                    .filter(([, next]) => next);
+                if (updates.length > 0) {
+                    const scrollPositions = [...root.querySelectorAll('.vct-bracket')].map(el => el.scrollLeft);
+                    updates.forEach(([content, next]) => content.replaceChildren(...next.childNodes));
+                    root.querySelectorAll('.vct-bracket').forEach((el, index) => {
                         if (index < scrollPositions.length) el.scrollLeft = scrollPositions[index];
                     });
                     if (shouldNotify && notice) {

@@ -3,43 +3,41 @@
 
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
-<ul class="navbar-nav vct-account-nav @(SignInManager.IsSignedIn(User) ? "" : "vct-account-nav--guest")">
-   
+
+<ul class="vct-account-nav @(SignInManager.IsSignedIn(User) ? "" : "vct-account-nav--guest")">
 @if (SignInManager.IsSignedIn(User))
 {
-        <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle vct-account-trigger" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mở menu tài khoản">
-                <span class="vct-seal vct-seal--small" aria-hidden="true"><i class="bi bi-person"></i></span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end vct-user-menu">
-                <li class="vct-account-email">
-                    <span class="vct-seal vct-seal--small vct-seal--brand" aria-hidden="true"><i class="bi bi-person"></i></span>
-                    <span><strong>Tài khoản</strong><small>@UserManager.GetUserName(User)</small></span>
+    <li class="dropdown">
+        <button type="button" class="dropdown-toggle vct-account-trigger" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mở menu tài khoản">
+            <span class="vct-seal vct-seal--small" aria-hidden="true"><i class="bi bi-person"></i></span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end vct-user-menu">
+            <li class="vct-account-email">
+                <span class="vct-seal vct-seal--small vct-seal--brand" aria-hidden="true"><i class="bi bi-person"></i></span>
+                <span><strong>Tài khoản</strong><small>@UserManager.GetUserName(User)</small></span>
+            </li>
+            <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="ThanhToan"><i class="bi bi-credit-card" aria-hidden="true"></i> Thanh toán</a></li>
+            <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Profile"><i class="bi bi-person-vcard" aria-hidden="true"></i> Hồ sơ</a></li>
+            <li><a class="dropdown-item" asp-area="" asp-controller="Predict" asp-action="Index"><i class="bi bi-stars" aria-hidden="true"></i> Dự đoán kết quả</a></li>
+            @if (User.IsInRole("Admin"))
+            {
+                <li>
+                    <a class="dropdown-item" asp-area="Admin" asp-controller="TrangQL" asp-action="Index"><i class="bi bi-grid" aria-hidden="true"></i> Quản trị</a>
                 </li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="ThanhToan"><i class="bi bi-credit-card"></i> Thanh toán</a></li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="Home" asp-action="Profile"><i class="bi bi-person-vcard"></i> Hồ sơ</a></li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="Predict" asp-action="Index"><i class="bi bi-stars"></i> Dự đoán kết quả</a></li>
-                @if (SignInManager.IsSignedIn(User) && User.IsInRole("Admin"))
-                {
-                    <li>
-                        <a class="dropdown-item" href="/Admin/TrangQL/Index"><i class="bi bi-grid"></i> Quản trị</a>
-                        
-                    </li>
-                }
-                <li class="vct-logout">
-                    <form class="dropdown-item p-0" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
-                    </form>
-                </li>
-            </ul>
-        </li>
-
+            }
+            <li class="vct-logout">
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                    <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
+                </form>
+            </li>
+        </ul>
+    </li>
 }
 else
 {
-        <li class="vct-auth-actions">
-            <a class="vct-btn vct-btn--ghost" id="register" asp-area="Identity" asp-page="/Account/Register">Đăng ký</a>
-            <a class="vct-btn vct-btn--primary" id="login" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
-        </li>
+    <li class="vct-auth-actions">
+        <a class="vct-btn vct-btn--ghost vct-btn--sm" id="register" asp-area="Identity" asp-page="/Account/Register">Đăng ký</a>
+        <a class="vct-btn vct-btn--primary vct-btn--sm" id="login" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
+    </li>
 }
 </ul>

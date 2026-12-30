@@ -3,140 +3,166 @@
     ViewData["Title"] = "Chi tiết người tham gia";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
 }
-<head>
 
-    <link href="~/css/site.css" rel="stylesheet" />
-</head>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
+
+<nav aria-label="Đường dẫn">
+    <ol class="ui-breadcrumb">
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="TrangQL" asp-action="Index">Tổng quan</a></li>
+        <li class="ui-breadcrumb__item"><a asp-area="Admin" asp-controller="NguoiDung" asp-action="Index">Người dùng</a></li>
+        <li class="ui-breadcrumb__item" aria-current="page">Chi tiết</li>
+    </ol>
+</nav>
+
 @if (Model == null)
 {
     <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
-        Lỗi: Không tìm thấy thông tin người tham gia!
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span>Không tìm thấy thông tin người tham gia.</span>
     </div>
 }
 else
 {
-    <div class="container-fluid py-4">
-        <nav class="mt-2 mb-4" aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-controller="TrangQL" asp-action="Index">Trang chủ</a></li>
-                <li class="breadcrumb-item active text-white">Danh sách Người Dùng</li>
-            </ol>
-        </nav>
+    var feeLabel = BaoCaoDACS.Models.PaymentStatus.Label(Model.Participant.Thanhtoan, Model.Participant.Tournament?.Phithamgia);
+    var isPaid = BaoCaoDACS.Models.PaymentStatus.IsPaid(Model.Participant.Thanhtoan);
+    var isFree = !isPaid && (Model.Participant.Tournament?.Phithamgia is null or <= 0);
+    var feeStatusClass = isPaid
+        ? "ui-status--paid"
+        : isFree
+            ? "ui-status--cancelled"
+            : "ui-status--pending";
 
-        <div class="row">
-            <div class="col-12">
-                <div class="card mb-4">
-                    <div class="card-header pb-0 bg-primary text-white">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0">Chi tiết người tham gia</h6>
-                            <a class="btn btn-light btn-sm" asp-action="Index">
-                                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Quay lại
-                            </a>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6 mx-auto">
-                                <div class="table-responsive">
-                                    <table class="table table-striped table-hover">
-                                        <tbody>
-                                            <tr>
-                                                <th class="text-primary vct-col-40">Mã người tham gia</th>
-                                                <td>@Model.Participant.ParticipantID</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-primary">Họ và tên</th>
-                                                <td>@Model.Participant.FullName</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-primary">Câu lạc bộ</th>
-                                                <td>@Model.Participant.Club</td>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-primary">Lệ phí</th>
-                                                <td>@BaoCaoDACS.Models.PaymentStatus.Label(Model.Participant.Thanhtoan, Model.Participant.Tournament?.Phithamgia)</td>
-                                            </tr>
-                                            
-                                            @if (Model.Participant.sdt != null)
-                                            {
-                                                <tr>
-                                                    <th class="text-primary">Số điện thoại</th>
-                                                    <td>@Model.Participant.sdt</td>
-                                                </tr>
-                                            }
-                                            @if (Model.Participant.email != null)
-                                            {
-                                                <tr>
-                                                    <th class="text-primary">Email</th>
-                                                    <td>@Model.Participant.email</td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                        <hr class="my-4" />
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="mb-0">Điểm ranking theo giải đấu</h6>
-                            <a class="btn btn-primary btn-sm"
-                               asp-action="Update"
-                               asp-route-id="@Model.Participant.ParticipantID">
-                                <i class="bi bi-pencil me-1"></i> Chỉnh sửa ranking
-                            </a>
-                        </div>
-
-                        @if (Model.Rankings.Count == 0)
-                        {
-                            <div class="alert alert-info mb-0">
-                                Người tham gia này chưa có dữ liệu ranking.
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="table-responsive">
-                                <table class="table table-striped table-hover align-middle">
-                                    <thead>
-                                        <tr>
-                                            <th>Giải đấu</th>
-                                            <th>Điểm</th>
-                                            <th>Hạng</th>
-                                            <th>Số trận</th>
-                                            <th>Thắng</th>
-                                            <th>Thua</th>
-                                            <th>Cập nhật</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var ranking in Model.Rankings)
-                                        {
-                                            var tierName = ranking.Tier switch
-                                            {
-                                                0 => "Đồng",
-                                                1 => "Bạc",
-                                                2 => "Vàng",
-                                                3 => "Bạch kim",
-                                                _ => "Không xác định"
-                                            };
-                                            <tr>
-                                                <td>@ranking.TournamentName</td>
-                                                <td class="vct-mono-value fw-bold">@ranking.Rating.ToString("0.##")</td>
-                                                <td>@tierName</td>
-                                                <td>@ranking.MatchesPlayed</td>
-                                                <td>@ranking.Wins</td>
-                                                <td>@ranking.Losses</td>
-                                                <td>@ranking.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        }
-                        
-                    </div>
-                </div>
-            </div>
+    <div class="ui-page-header">
+        <div class="ui-page-header__copy">
+            <h1 class="ui-page-header__title">@Model.Participant.FullName</h1>
+            <p class="ui-page-header__subtitle">Mã người tham gia: @Model.Participant.ParticipantID</p>
         </div>
+        <div class="ui-page-header__actions">
+            <a asp-action="Index" class="vct-btn vct-btn--ghost">Quay lại</a>
+            <a asp-action="Update" asp-route-id="@Model.Participant.ParticipantID" class="vct-btn vct-btn--primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Chỉnh sửa
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Participant.ParticipantID" class="vct-btn vct-btn--danger">
+                <i class="bi bi-trash" aria-hidden="true"></i> Xóa
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-detail-stack">
+        <section class="vct-panel" aria-labelledby="participantInfoHeading">
+            <div class="vct-panel__header">
+                <h2 id="participantInfoHeading">Thông tin hồ sơ</h2>
+            </div>
+            <div class="vct-panel__body">
+                <dl class="admin-dl">
+                    <div class="admin-dl__item">
+                        <dt>Mã người tham gia</dt>
+                        <dd>@Model.Participant.ParticipantID</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Họ và tên</dt>
+                        <dd>@Model.Participant.FullName</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Câu lạc bộ</dt>
+                        <dd>@Model.Participant.Club</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Giải đấu</dt>
+                        <dd>@(Model.Participant.Tournament?.Name ?? "Chưa gắn giải đấu")</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Lệ phí</dt>
+                        <dd><span class="ui-status @feeStatusClass">@feeLabel</span></dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Số điện thoại</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.Participant.sdt) ? "Chưa cập nhật" : Model.Participant.sdt)</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Email</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.Participant.email) ? "Chưa cập nhật" : Model.Participant.email)</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Địa chỉ</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.Participant.Diachi) ? "Chưa cập nhật" : Model.Participant.Diachi)</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Chiều cao</dt>
+                        <dd>@(Model.Participant.ChieuCao.HasValue ? $"{Model.Participant.ChieuCao} cm" : "Chưa cập nhật")</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Cân nặng</dt>
+                        <dd>@(Model.Participant.CanNang.HasValue ? $"{Model.Participant.CanNang} kg" : "Chưa cập nhật")</dd>
+                    </div>
+                    <div class="admin-dl__item">
+                        <dt>Tuổi</dt>
+                        <dd>@(Model.Participant.tuoi.HasValue ? Model.Participant.tuoi.Value.ToString() : "Chưa cập nhật")</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="vct-panel" aria-labelledby="participantRankingsHeading">
+            <div class="vct-panel__header">
+                <h2 id="participantRankingsHeading">Điểm ranking theo giải đấu</h2>
+                <a class="vct-btn vct-btn--ghost vct-btn--sm"
+                   asp-action="Update"
+                   asp-route-id="@Model.Participant.ParticipantID">
+                    <i class="bi bi-pencil" aria-hidden="true"></i> Chỉnh sửa ranking
+                </a>
+            </div>
+
+            @if (Model.Rankings.Count == 0)
+            {
+                <div class="ui-empty admin-empty--compact">
+                    <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-bar-chart-steps"></i></div>
+                    <h3 class="ui-empty__title">Chưa có dữ liệu ranking</h3>
+                    <p class="ui-empty__text">Người tham gia này chưa có bảng xếp hạng ở giải đấu nào.</p>
+                </div>
+            }
+            else
+            {
+                <div class="ui-table-wrap">
+                    <table class="ui-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Giải đấu</th>
+                                <th scope="col" class="ui-num">Điểm</th>
+                                <th scope="col">Hạng</th>
+                                <th scope="col" class="ui-num">Số trận</th>
+                                <th scope="col" class="ui-num">Thắng</th>
+                                <th scope="col" class="ui-num">Thua</th>
+                                <th scope="col">Cập nhật</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ranking in Model.Rankings)
+                            {
+                                var tierName = ranking.Tier switch
+                                {
+                                    0 => "Đồng",
+                                    1 => "Bạc",
+                                    2 => "Vàng",
+                                    3 => "Bạch kim",
+                                    _ => "Không xác định"
+                                };
+                                <tr>
+                                    <td class="admin-cell-primary">@ranking.TournamentName</td>
+                                    <td class="ui-num admin-cell-primary">@ranking.Rating.ToString("0.##")</td>
+                                    <td><span class="ui-status ui-status--upcoming">@tierName</span></td>
+                                    <td class="ui-num">@ranking.MatchesPlayed</td>
+                                    <td class="ui-num">@ranking.Wins</td>
+                                    <td class="ui-num">@ranking.Losses</td>
+                                    <td class="admin-cell-nowrap">@ranking.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
     </div>
 }

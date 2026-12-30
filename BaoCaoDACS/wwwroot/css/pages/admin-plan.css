@@ -1,0 +1,124 @@
+/* Page styles for Admin/Bracket/Plan. Loaded after admin-matches.css and
+ * reuses its form, lane and match card classes. */
+
+.plan-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: var(--ui-space-4);
+}
+
+.plan-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: var(--ui-space-3);
+}
+
+.plan-groups,
+.plan-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-2);
+}
+
+.plan-schedule {
+    gap: var(--ui-space-5);
+}
+
+.plan-group {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-surface);
+    overflow: hidden;
+}
+
+.plan-group__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    min-height: 48px;
+    padding: var(--ui-space-2) var(--ui-space-4);
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.plan-group__summary::-webkit-details-marker {
+    display: none;
+}
+
+.plan-group__summary:hover {
+    background-color: var(--ui-surface-2);
+}
+
+.plan-group__summary:focus-visible,
+.plan-group .ui-table-wrap:focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: -2px;
+}
+
+.plan-group__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.plan-group__chevron {
+    color: var(--ui-muted);
+    transition: transform var(--ui-duration-fast) var(--ui-ease);
+}
+
+.plan-group[open] .plan-group__chevron {
+    transform: rotate(180deg);
+}
+
+.plan-group[open] .plan-group__summary {
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.plan-day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+    min-width: 0;
+}
+
+.plan-day__title {
+    margin: 0;
+    color: var(--ui-text);
+    font-size: var(--ui-text-base);
+    font-weight: 700;
+}
+
+.plan-day .admin-bracket-rounds {
+    align-items: flex-start;
+}
+
+.plan-lane__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+}
+
+.plan-lane__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-match__time {
+    color: var(--ui-text);
+    font-size: var(--ui-text-sm);
+    font-weight: 700;
+}
+
+.plan-match__meta {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: var(--ui-text-xs);
+}

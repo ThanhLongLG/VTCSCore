@@ -68,14 +68,20 @@ public class UiAssetTests
     [Fact]
     public void AdminLayoutLoadsEachThemeOnceInHead()
     {
-        var layout = Views["Views/Shared/Admin_layout.cshtml"];
-        var head = Regex.Match(layout, @"(?is)<head\b.*?</head>").Value;
-        foreach (var file in new[] { "vct-theme.css", "vct-theme-mobile.css" })
+        var layouts = new[] { "Views/Shared/_Layout.cshtml", "Views/Shared/Admin_layout.cshtml" };
+        var files = new[] { "tokens.css", "components.css", "motion.css", "shell.css" };
+
+        foreach (var path in layouts)
         {
-            var link = $@"<link\b[^>]*{Regex.Escape(file)}[^>]*>";
-            var tag = Assert.Single(Regex.Matches(layout, link));
-            Assert.Contains(tag.Value, head);
-            Assert.Contains("asp-append-version=\"true\"", tag.Value);
+            var layout = Views[path];
+            var head = Regex.Match(layout, @"(?is)<head\b.*?</head>").Value;
+            foreach (var file in files)
+            {
+                var link = $@"<link\b[^>]*{Regex.Escape(file)}[^>]*>";
+                var tag = Assert.Single(Regex.Matches(layout, link));
+                Assert.Contains(tag.Value, head);
+                Assert.Contains("asp-append-version=\"true\"", tag.Value);
+            }
         }
     }
 

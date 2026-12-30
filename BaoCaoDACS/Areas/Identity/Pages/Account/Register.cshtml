@@ -1,68 +1,150 @@
 ﻿@page
 @model RegisterModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Đăng ký";
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/auth.css" asp-append-version="true" />
+}
 
-<div class="row justify-content-center vct-auth-page">
-    <div class="col-md-4 login-container mx-auto">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-            <h2>Đăng ký tài khoản</h2>
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-            <div class="form-group">
-                <label for="FullName" class="form-label">FullName</label>
-                <input asp-for="Input.FullName" class="form-control" autocomplete="FullName" aria-required="true" placeholder="Enter your FullName" />
-                <span asp-validation-for="Input.FullName" class="text-danger"></span>
+<section class="auth-shell" aria-labelledby="registerTitle">
+    <div class="card auth-card auth-card--wide">
+        <div class="auth-card__header">
+            <div class="auth-card__brand">
+                <span class="vct-seal vct-seal--small vct-seal--brand" aria-hidden="true">V</span>
+                <span>VCT Score</span>
             </div>
-            <div class="form-group">
-                <label asp-for="Input.Email">Email:</label>
-                <input asp-for="Input.Email" class="form-control"
-                       autocomplete="username" aria-required="true"
-                       placeholder="Nhập địa chỉ email" />
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
+            <h1 id="registerTitle" class="auth-card__title">Đăng ký tài khoản</h1>
+            <p class="auth-card__subtitle">Tạo tài khoản vận động viên để đăng ký tham dự giải đấu và theo dõi kết quả.</p>
+        </div>
 
-            <div class="form-group">
-                <label asp-for="Input.Password">Mật khẩu:</label>
-                <div class="password-container">
-                    <input asp-for="Input.Password" class="form-control"
-                           autocomplete="new-password" aria-required="true"
-                           placeholder="Tạo mật khẩu" />
-                    <span class="toggle-password" onclick="togglePassword('Input_Password')">👁️</span>
+        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="auth-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-summary" role="alert"></div>
+
+            <div class="auth-grid">
+                <div class="ui-field">
+                    <label asp-for="Input.FullName" class="ui-label">
+                        Họ và tên <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Input.FullName"
+                           class="ui-input"
+                           autocomplete="name"
+                           aria-required="true"
+                           placeholder="Nguyễn Văn A" />
+                    <span asp-validation-for="Input.FullName" class="ui-error"></span>
                 </div>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
 
-            <div class="form-group">
-                <label asp-for="Input.ConfirmPassword">Xác nhận mật khẩu:</label>
-                <div class="password-container">
-                    <input asp-for="Input.ConfirmPassword" class="form-control"
-                           autocomplete="new-password" aria-required="true"
-                           placeholder="Nhập lại mật khẩu" />
-                    <span class="toggle-password" onclick="togglePassword('Input_ConfirmPassword')">👁️</span>
+                <div class="ui-field">
+                    <label asp-for="Input.Email" class="ui-label">
+                        Email <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Input.Email"
+                           class="ui-input"
+                           autocomplete="username"
+                           aria-required="true"
+                           placeholder="ban@example.com" />
+                    <span asp-validation-for="Input.Email" class="ui-error"></span>
                 </div>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-            <button id="registerSubmit" type="submit" class="btn btn-solid">Đăng ký</button>
 
-            <div class="form-footer">
-                Đã có tài khoản? <a asp-page="./Login">Đăng nhập</a>
+                <div class="ui-field">
+                    <label asp-for="Input.Password" class="ui-label">
+                        Mật khẩu <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <div class="auth-password">
+                        <input asp-for="Input.Password"
+                               class="ui-input auth-password__input"
+                               autocomplete="new-password"
+                               aria-required="true"
+                               placeholder="Tạo mật khẩu" />
+                        <button type="button"
+                                class="auth-password__toggle"
+                                data-password-toggle="Input_Password"
+                                aria-pressed="false"
+                                aria-label="Hiện mật khẩu">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span class="ui-help">Tối thiểu 6 ký tự.</span>
+                    <span asp-validation-for="Input.Password" class="ui-error"></span>
+                </div>
+
+                <div class="ui-field">
+                    <label asp-for="Input.ConfirmPassword" class="ui-label">
+                        Xác nhận mật khẩu <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <div class="auth-password">
+                        <input asp-for="Input.ConfirmPassword"
+                               class="ui-input auth-password__input"
+                               autocomplete="new-password"
+                               aria-required="true"
+                               placeholder="Nhập lại mật khẩu" />
+                        <button type="button"
+                                class="auth-password__toggle"
+                                data-password-toggle="Input_ConfirmPassword"
+                                aria-pressed="false"
+                                aria-label="Hiện mật khẩu xác nhận">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Input.ConfirmPassword" class="ui-error"></span>
+                </div>
             </div>
+
+            <button id="registerSubmit" type="submit" class="vct-btn vct-btn--primary auth-submit">
+                Đăng ký
+            </button>
         </form>
-    </div>
-</div>
 
-<script>
-    function togglePassword(inputId) {
-        const input = document.getElementById(inputId);
-        if (input.type === "password") {
-            input.type = "text";
-        } else {
-            input.type = "password";
+        @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+        {
+            <div class="auth-external">
+                <p class="auth-external__title">Hoặc tiếp tục với</p>
+                <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="auth-external__list">
+                    @foreach (var provider in Model.ExternalLogins!)
+                    {
+                        <button type="submit"
+                                class="vct-btn vct-btn--ghost auth-submit"
+                                name="provider"
+                                value="@provider.Name"
+                                title="Đăng ký bằng tài khoản @provider.DisplayName">
+                            @provider.DisplayName
+                        </button>
+                    }
+                </form>
+            </div>
         }
-    }
-</script>
+
+        <p class="auth-footer">
+            Đã có tài khoản?
+            <a class="auth-link" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Đăng nhập</a>
+        </p>
+    </div>
+</section>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            "use strict";
+            document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const targetId = button.getAttribute("data-password-toggle");
+                    const input = targetId ? document.getElementById(targetId) : null;
+                    if (!input) {
+                        return;
+                    }
+                    const isHidden = input.type === "password";
+                    input.type = isHidden ? "text" : "password";
+                    button.setAttribute("aria-pressed", isHidden ? "true" : "false");
+                    button.setAttribute("aria-label", isHidden ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+                    const icon = button.querySelector("i");
+                    if (icon) {
+                        icon.classList.toggle("bi-eye", !isHidden);
+                        icon.classList.toggle("bi-eye-slash", isHidden);
+                    }
+                });
+            });
+        })();
+    </script>
 }

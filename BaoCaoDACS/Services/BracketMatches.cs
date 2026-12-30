@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using BaoCaoDACS.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,6 +6,10 @@ namespace BaoCaoDACS.Services;
 
 internal static class BracketMatches
 {
+    /// <summary>False for byes: finished bracket matches with a single athlete, which nobody can watch.</summary>
+    internal static readonly Expression<Func<Match, bool>> IsContested = match =>
+        match.BracketId == null || match.trangthai != 1 || match.Participants.Count != 1;
+
     internal static List<Match> Build(Tournament tournament, string group, Guid bracketId,
         IReadOnlyList<Participant> ranked)
     {

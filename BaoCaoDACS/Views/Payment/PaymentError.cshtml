@@ -1,22 +1,42 @@
 @{
     ViewData["Title"] = "Lỗi thanh toán";
+    var errorMessage = ViewBag.ErrorMessage as string ?? "Đã có lỗi xảy ra trong quá trình xử lý giao dịch.";
 }
 
-<link href="~/css/Payment.css" rel="stylesheet" asp-append-version="true" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/payment.css" asp-append-version="true" />
+}
 
-<section class="vct-payment-page vct-payment-status-page" aria-labelledby="payment-error-title">
-    <article class="vct-payment-status vct-payment-status--failed">
-        <span class="vct-payment-status__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></span>
-        <div class="vct-page-kicker">Giao dịch gián đoạn</div>
-        <h1 id="payment-error-title">Không thể thanh toán</h1>
-        <p>@(ViewBag.ErrorMessage ?? "Đã có lỗi xảy ra trong quá trình xử lý giao dịch.")</p>
+<section class="payment-page payment-result-wrap" aria-labelledby="payment-error-title">
+    <article class="vct-panel">
+        <div class="vct-panel__body payment-result__body">
+            <span class="payment-result__icon payment-result__icon--danger" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle"></i>
+            </span>
 
-        <div class="vct-payment-status__actions">
-            <a class="vct-payment-secondary" href="javascript:history.back()">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                Quay lại
-            </a>
-            <a class="vct-payment-primary" asp-controller="Home" asp-action="Index">
+            <p class="ui-page-header__kicker">Giao dịch gián đoạn</p>
+            <h1 id="payment-error-title" class="payment-result__title">Không thể thanh toán</h1>
+            <p class="payment-result__message">@errorMessage</p>
+
+            <dl class="payment-receipt">
+                <div class="payment-receipt__row">
+                    <dt>Trạng thái</dt>
+                    <dd>Chưa hoàn tất</dd>
+                </div>
+                <div class="payment-receipt__row">
+                    <dt>Chi tiết</dt>
+                    <dd>@errorMessage</dd>
+                </div>
+            </dl>
+
+            <div class="payment-result__actions">
+                <a class="vct-btn vct-btn--primary" asp-controller="Home" asp-action="ThanhToan">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    Quay lại thanh toán
+                </a>
+            </div>
+
+            <a class="payment-back-link" asp-controller="Home" asp-action="Index">
                 <i class="bi bi-house" aria-hidden="true"></i>
                 Về trang chủ
             </a>

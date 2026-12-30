@@ -1,82 +1,82 @@
 ﻿@model IEnumerable<BaoCaoDACS.Models.Participant>
 @{
-    ViewData["Title"] = "Quản lý người dùng";
+    ViewData["Title"] = "Người dùng";
     Layout = "~/Views/Shared/Admin_layout.cshtml";
     var currentRankings = ViewBag.CurrentRankings as IReadOnlyDictionary<string, BaoCaoDACS.Models.TournamentRanking>
         ?? new Dictionary<string, BaoCaoDACS.Models.TournamentRanking>();
+    var searchValue = ViewBag.searchValue as string;
+    var isSearching = !string.IsNullOrWhiteSpace(searchValue);
+    var participants = Model?.ToList() ?? new List<BaoCaoDACS.Models.Participant>();
+    var pagination = ViewBag.Pagination as BaoCaoDACS.Models.PaginationModel;
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/admin-core.css" asp-append-version="true" />
+}
 
-<head>
-	<link href="~/css/site.css" rel="stylesheet" />
-	<title>@ViewData["Title"] Admin</title>
-	<link href="~/css/admin.css" rel="stylesheet" />
-</head>
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a class="text-white text-decoration-none" asp-area="Admin" asp-controller="TrangQL" asp-action="Index">TrangChu</a></li>
-        <li class="breadcrumb-item"><a class=" text-white text-decoration-none" asp-area="Admin" asp-action="Index">Danh Sách Khach Hang</a></li>
-  
-    </ol>
-</nav>
+<div class="ui-page-header">
+    <div class="ui-page-header__copy">
+        <h1 class="ui-page-header__title">Danh sách người dùng</h1>
+        <p class="ui-page-header__subtitle">Theo dõi hồ sơ vận động viên, trạng thái lệ phí và điểm ranking theo giải đấu.</p>
+    </div>
+    <div class="ui-page-header__actions">
+        <a asp-action="Add" class="vct-btn vct-btn--primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm người tham gia
+        </a>
+    </div>
+</div>
 
-<header class="mb-4">
-    <div class="vct-page-kicker">Quản lý hệ thống</div>
-    <h1 class="vct-page-title">Danh sách người dùng</h1>
-    <p class="vct-page-subtitle">Theo dõi và cập nhật thông tin võ sinh tham gia các giải đấu.</p>
-</header>
-
-<div>
-
-    <div class="card vct-panel">
-        <div class="card-header vct-panel__header d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">Quản lý Người dùng</h4>
-            <button class="vct-btn vct-btn--gold" onclick="location.href='@Url.Action("Add", "NguoiDung")'">
-                <i class="bi bi-plus-lg"></i> Thêm người tham gia
-            </button>
+<section class="vct-panel" aria-label="Danh sách người dùng">
+    <div class="ui-toolbar admin-panel-toolbar">
+        <div class="ui-toolbar__search">
+            <form asp-controller="NguoiDung" asp-action="Index" method="get" class="admin-search-form">
+                <input name="searchValue"
+                       type="search"
+                       class="form-control"
+                       placeholder="Tìm theo tên, CLB, email, SĐT..."
+                       value="@searchValue"
+                       aria-label="Tìm kiếm người dùng" />
+                <button class="vct-btn vct-btn--ghost" type="submit">
+                    <i class="bi bi-search" aria-hidden="true"></i> Tìm
+                </button>
+                @if (isSearching)
+                {
+                    <a asp-controller="NguoiDung" asp-action="Index" class="vct-btn vct-btn--ghost">
+                        Xóa lọc
+                    </a>
+                }
+            </form>
         </div>
-        <div class="card-body">
-            <div class="row align-items-center mb-3">
-                <div class="col-lg-7">
-                    <form asp-controller="NguoiDung" asp-action="Index" method="get">
-                        <div class="vct-search">
-                            <input name="searchValue" type="text" class="form-control" placeholder="Tìm kiếm người dùng..."
-                                   value="@ViewBag.searchValue">
-                            <button class="vct-btn vct-btn--ghost" type="submit"><i class="bi bi-search"></i> Tìm kiếm</button>
-                        </div>
-                    </form>
-                </div>
-                <div class="col-lg-5 mt-3 mt-lg-0">
-                    @if (!string.IsNullOrEmpty(ViewBag.searchValue))
-                    {
-                        <div class="d-flex align-items-center">
-                            <h6 class="mb-0 vct-text-gold">
-                                Kết quả tìm kiếm cho: <strong>"@ViewBag.searchValue"</strong>
-                            </h6>
-                            <a asp-controller="NguoiDung" asp-action="Index" class="vct-btn vct-btn--ghost ms-3">
-                                <i class="bi bi-x-circle me-1"></i> Xóa bộ lọc
-                            </a>
-                        </div>
-                    }
-                </div>
-            </div>
 
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
+        <div class="ui-toolbar__actions">
+            <div class="admin-toolbar-meta">
+                @if (isSearching)
+                {
+                    <span>Kết quả cho <strong>“@searchValue”</strong> ·</span>
+                }
+                <span>Tổng: <strong>@ViewBag.TotalCount</strong> người dùng</span>
+            </div>
+        </div>
+    </div>
+
+    @if (participants.Count > 0)
+    {
+        <div class="ui-table-wrap">
+            <table class="ui-table">
                 <thead>
                     <tr>
-                        <th>Tên</th>
-                        <th>Câu lạc bộ</th>
-                        <th>Số điện thoại</th>
-                        <th>Email</th>
-                        <th>Lệ phí</th>
-                        <th>Điểm ranking</th>
-                        <th>Hạng</th>
-                        <th class="vct-action-column">Thao tác</th>
+                        <th scope="col">Họ và tên</th>
+                        <th scope="col">Câu lạc bộ</th>
+                        <th scope="col">Số điện thoại</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Lệ phí</th>
+                        <th scope="col" class="ui-num">Điểm ranking</th>
+                        <th scope="col">Hạng</th>
+                        <th scope="col" class="admin-col-actions">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var item in Model)
+                    @foreach (var item in participants)
                     {
                         currentRankings.TryGetValue(item.ParticipantID, out var ranking);
                         var tierName = ranking?.Tier switch
@@ -87,37 +87,102 @@
                             3 => "Bạch kim",
                             _ => "Chưa có"
                         };
+                        var feeLabel = BaoCaoDACS.Models.PaymentStatus.Label(item.Thanhtoan, item.Tournament?.Phithamgia);
+                        var isPaid = BaoCaoDACS.Models.PaymentStatus.IsPaid(item.Thanhtoan);
+                        var isFree = !isPaid && (item.Tournament?.Phithamgia is null or <= 0);
+                        var feeStatusClass = isPaid
+                            ? "ui-status--paid"
+                            : isFree
+                                ? "ui-status--cancelled"
+                                : "ui-status--pending";
+
                         <tr>
-                     
-                            <td>@item.FullName</td>
-                            <td>@item.Club</td>
-                            <td class="vct-mono-value">@item.sdt</td>
-                            <td>@item.email</td>
-                            <td>@BaoCaoDACS.Models.PaymentStatus.Label(item.Thanhtoan, item.Tournament?.Phithamgia)</td>
-                            <td class="vct-mono-value">
-                                @(ranking == null ? "Chưa có" : ranking.Rating.ToString("0.##"))
+                            <td>
+                                <span class="admin-cell-primary">@item.FullName</span>
+                                <span class="admin-cell-sub">@item.ParticipantID</span>
                             </td>
-                            <td>@tierName</td>
-                            <td class="vct-action-column">
-                                <div class="vct-actions" role="group" aria-label="Thao tác với @item.FullName">
-                                    <a asp-action="Display" asp-route-id="@item.ParticipantID" class="vct-icon-btn vct-icon-btn--view" title="Xem chi tiết" aria-label="Xem chi tiết @item.FullName"><i class="bi bi-eye"></i></a>
-                                    <a asp-action="Update" asp-route-id="@item.ParticipantID" class="vct-icon-btn vct-icon-btn--edit" title="Chỉnh sửa" aria-label="Chỉnh sửa @item.FullName"><i class="bi bi-pencil"></i></a>
-                                    <a asp-action="Delete" asp-route-id="@item.ParticipantID" class="vct-icon-btn vct-icon-btn--delete" title="Xóa" aria-label="Xóa @item.FullName"><i class="bi bi-trash"></i></a>
+                            <td>@item.Club</td>
+                            <td class="admin-cell-nowrap">@(string.IsNullOrWhiteSpace(item.sdt) ? "—" : item.sdt)</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.email) ? "—" : item.email)</td>
+                            <td>
+                                <span class="ui-status @feeStatusClass">@feeLabel</span>
+                            </td>
+                            <td class="ui-num">
+                                @(ranking == null ? "—" : ranking.Rating.ToString("0.##"))
+                            </td>
+                            <td>
+                                @if (ranking == null)
+                                {
+                                    <span class="vct-text-muted">Chưa có</span>
+                                }
+                                else
+                                {
+                                    <span class="ui-status ui-status--upcoming">@tierName</span>
+                                }
+                            </td>
+                            <td class="admin-col-actions">
+                                <div class="vct-actions admin-row-actions" role="group" aria-label="Thao tác với @item.FullName">
+                                    <a asp-action="Display"
+                                       asp-route-id="@item.ParticipantID"
+                                       class="vct-icon-btn vct-icon-btn--view"
+                                       title="Xem"
+                                       aria-label="Xem @item.FullName">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Update"
+                                       asp-route-id="@item.ParticipantID"
+                                       class="vct-icon-btn vct-icon-btn--edit"
+                                       title="Sửa"
+                                       aria-label="Sửa @item.FullName">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Delete"
+                                       asp-route-id="@item.ParticipantID"
+                                       class="vct-icon-btn vct-icon-btn--delete"
+                                       title="Xóa"
+                                       aria-label="Xóa @item.FullName">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </a>
                                 </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-            </div>
         </div>
-        <div class="card-footer">
-            @await Html.PartialAsync("_Pagination", (BaoCaoDACS.Models.PaginationModel)ViewBag.Pagination)
-            <div class="d-flex justify-content-between align-items-center">
-                <span>Tổng số: @ViewBag.TotalCount người dùng</span>
-                <a asp-controller="TrangQL" asp-action="Index" class="vct-btn vct-btn--ghost"><i class="bi bi-arrow-left"></i> Quay lại trang quản trị</a>
-            </div>
+    }
+    else
+    {
+        <div class="ui-empty admin-empty--panel">
+            <div class="ui-empty__icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+            @if (isSearching)
+            {
+                <h2 class="ui-empty__title">Không tìm thấy người dùng phù hợp</h2>
+                <p class="ui-empty__text">Không có hồ sơ nào khớp với từ khóa “@searchValue”.</p>
+                <div class="ui-empty__action">
+                    <a asp-controller="NguoiDung" asp-action="Index" class="vct-btn vct-btn--ghost">
+                        Xóa tìm kiếm
+                    </a>
+                </div>
+            }
+            else
+            {
+                <h2 class="ui-empty__title">Chưa có người dùng nào</h2>
+                <p class="ui-empty__text">Hãy thêm người tham gia đầu tiên để bắt đầu quản lý hồ sơ vận động viên.</p>
+                <div class="ui-empty__action">
+                    <a asp-action="Add" class="vct-btn vct-btn--primary">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm người tham gia
+                    </a>
+                </div>
+            }
         </div>
-    </div>
+    }
 
-
+    @if (pagination != null && pagination.TotalPages > 1)
+    {
+        <div class="vct-panel__footer">
+            <span>Hiển thị @participants.Count / @ViewBag.TotalCount người dùng</span>
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
+</section>
